@@ -583,7 +583,7 @@ input:checked + .slider:before { transform: translateX(20px); }
    CARDS CLT ESPECIAIS (13º SALÁRIO E FÉRIAS) - INSPIRAÇÃO MOCKUP PREMIUM FINTECH
    ========================================================================== */
 .stat-card.stat-card-clt {
-    display: flex !important;
+    display: flex;
     flex-direction: column !important;
     align-items: stretch !important;
     justify-content: flex-start !important;
