@@ -61,10 +61,10 @@ window.initTimeTrackerDefaults = function() {
     const pontoTipoExtra = document.getElementById('ponto-tipo-extra');
     
     if (pontoJornada) {
-        const savedJornada = getPersistedJornada();
+        const saved = getPersistedJornada();
         const hasOption = (val) => val && Array.from(pontoJornada.options).some(opt => opt.value === val);
-        const preferred = hasOption(savedJornada)
-            ? savedJornada
+        const preferred = hasOption(saved)
+            ? saved
             : (hasOption(currentUser.hourType) ? currentUser.hourType : pontoJornada.value);
 
         if (preferred) {
@@ -163,7 +163,6 @@ const btnRetorno = document.getElementById('btn-reg-retorno');
 
 if(pontoJornada) {
     pontoJornada.addEventListener('change', (e) => {
-        clearTimeInputs();
         const type = e.target.value;
         // Persistir escolha apenas quando alterada pelo usuário (não ao carregar registro em edição)
         if (e.isTrusted && !editingRecordId) {
@@ -180,7 +179,7 @@ if(pontoJornada) {
             // Mostrar bloco flex, ocultar simples
             if (blocoPauseSimples) blocoPauseSimples.style.display = 'none';
             if (blocoPausasFlex)   blocoPausasFlex.style.display   = 'block';
-            // Adicionar a primeira pausa automáticamente
+            // Adicionar a primeira pausa automaticamente
             if (document.getElementById('pausas-flexiveis-container')?.children.length === 0) {
                 addFlexPausa();
             }
@@ -203,12 +202,38 @@ if(pontoJornada) {
         }
 
         if (containerTipoExtra) containerTipoExtra.style.display = 'block';
+
+        // Recalcula imediatamente os cards de resultado se já houver horários preenchidos
+        if (e.isTrusted) {
+            previewCurrentDayCalc();
+        }
     });
 }
 
 const pontoTipoExtraEl = document.getElementById('ponto-tipo-extra');
 if (pontoTipoExtraEl) {
-    pontoTipoExtraEl.addEventListener('change', clearTimeInputs);
+    pontoTipoExtraEl.addEventListener('change', previewCurrentDayCalc);
+}
+
+function previewCurrentDayCalc() {
+    const entrada = document.getElementById('ponto-entrada')?.value || '';
+    const saida   = document.getElementById('ponto-saida')?.value   || '';
+    if (!entrada || !saida) return;
+
+    const jornada   = document.getElementById('ponto-jornada')?.value    || '8h';
+    const tipoExtra = document.getElementById('ponto-tipo-extra')?.value || '50';
+    const rec = {
+        jornada,
+        tipoExtra,
+        entrada,
+        pausa:   document.getElementById('ponto-pausa')?.value   || null,
+        retorno: document.getElementById('ponto-retorno')?.value || null,
+        saida
+    };
+    if (jornada === '7h20flex' && typeof getFlexPausas === 'function') {
+        rec.pausas = getFlexPausas();
+    }
+    showDayResultCards(calculateDay(rec));
 }
 
 // ─────────────────────────────────────────────
@@ -383,6 +408,9 @@ function calcNocturnalMinutes(entrada, saida, pausa, retorno) {
 
 // Calculation Logic
 function calculateDay(data) {
+    if (typeof window.calculateRecordCLT === 'function') {
+        return window.calculateRecordCLT(data);
+    }
     const minEntrada = timeToMinutes(data.entrada);
     let minSaida = timeToMinutes(data.saida);
     let workedMinutes = 0;
@@ -688,10 +716,25 @@ window.updateDashboardStats = async function() {
             employeeId = currentUser.id.toString();
         }
 
-        // Determinar o salário base para cálculo
+        // Garantir jornadas atualizadas do Supabase antes de calcular o Dashboard
+        if (typeof window.loadJornadasConfig === 'function') {
+            try { await window.loadJornadasConfig(); } catch (_) {}
+        }
+
+        // Determinar o salário base e jornada para cálculo
         let targetSalary = currentUser.baseSalary || 0;
         let targetEmployee = currentUser;
-        if (currentUser.role === 'admin') {
+        if (currentUser.role !== 'admin') {
+            try {
+                const freshMe = await db.users.get(currentUser.id);
+                if (freshMe) {
+                    currentUser = freshMe;
+                    window.currentUser = freshMe;
+                    targetSalary = freshMe.baseSalary || 0;
+                    targetEmployee = freshMe;
+                }
+            } catch (_) {}
+        } else {
             if (employeeId === 'all') {
                 // Se o usuário logado tiver salário base ou se for o único, usa currentUser como referência padrão
                 if (currentUser.baseSalary > 0) {
@@ -715,9 +758,17 @@ window.updateDashboardStats = async function() {
         let allDbRecords = await db.timeRecords.toArray();
 
         // Guardar todos os registros do colaborador para apuração de médias anuais (CLT / 13º)
-        const allEmployeeRecords = (employeeId !== 'all')
+        // Recalcula cada registro com a jornada/carga atual para nunca exibir valores obsoletos
+        const allEmployeeRecordsRaw = (employeeId !== 'all')
             ? allDbRecords.filter(r => r.userId === employeeId)
             : allDbRecords;
+
+        const allEmployeeRecords = allEmployeeRecordsRaw.map(r => {
+            const c = (typeof window.getEffectiveRecordCalc === 'function')
+                ? window.getEffectiveRecordCalc(r, employeeId !== 'all' ? targetEmployee : null)
+                : r.calc;
+            return { ...r, calc: c };
+        });
 
         let records = [...allEmployeeRecords];
 

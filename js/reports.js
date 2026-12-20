@@ -9,6 +9,10 @@ let userMap = {};
 window.loadReportsData = async function() {
     if (!currentUser) return;
 
+    if (typeof window.loadJornadasConfig === 'function') {
+        try { await window.loadJornadasConfig(); } catch (_) {}
+    }
+
     // Load users for filter
     try {
         const select = document.getElementById('filter-employee');
@@ -120,6 +124,15 @@ async function applyReportFilters() {
 
         // Sort descending by date
         records.sort((a,b) => new Date(b.date) - new Date(a.date));
+
+        // Recalcula cada registro conforme a jornada e carga horária atuais (mantém tela e exportação sempre 100% sincronizadas)
+        records = records.map(r => {
+            const u = userMap[r.userId] || (String(r.userId) === String(currentUser.id) ? currentUser : null);
+            const freshCalc = (typeof window.getEffectiveRecordCalc === 'function')
+                ? window.getEffectiveRecordCalc(r, u)
+                : r.calc;
+            return { ...r, calc: freshCalc };
+        });
         
         currentReportData = records;
         currentPage = 1;
@@ -252,7 +265,10 @@ async function updateReportTotals() {
                 jornadaStr = `${tipoJornadaStr} (${u.journeyStart} às ${u.journeyEnd})`;
             }
 
-            const valorHora    = (u.baseSalary || 0) / (typeof window.getJornadaDivisor === 'function' ? window.getJornadaDivisor(u?.hourType || '8h') : 220);
+            const divisorInfo = (typeof window.getJornadaDivisor === 'function')
+                ? window.getJornadaDivisor(u?.hourType || '8h')
+                : 220;
+            const valorHora    = (u.baseSalary || 0) / divisorInfo;
             const valorNoturno = (valorHora * 0.20) * (totalNoturnoMinutes / 60);
 
             infoPanel.innerHTML = `
@@ -262,6 +278,7 @@ async function updateReportTotals() {
                     <div><strong>CPF:</strong> ${u.cpf || '-'}</div>
                     <div><strong>Cargo:</strong> ${cargoStr}</div>
                     <div><strong>Jornada:</strong> ${jornadaStr}</div>
+                    <div><strong>Divisor Mensal:</strong> ${divisorInfo}h <small>(Hora: ${formatCurrency(valorHora)})</small></div>
                     <div><strong>Salário Base:</strong> ${formatCurrency(u.baseSalary || 0)}</div>
                     ${(isNoturnoActive && totalNoturnoMinutes > 0) ? `<div style="color: var(--purple-color, #6f42c1);"><strong>⬛ Adic. Noturno:</strong> ${formatCurrency(valorNoturno)} <small>(${minutesToTime(totalNoturnoMinutes)} noturnas)</small></div>` : ''}
                 </div>
@@ -623,4 +640,30 @@ document.getElementById('btn-clear-all-records')?.addEventListener('click', asyn
 
 // Make sure to expose variables for export
 window.getCurrentReportData = () => currentReportData;
+window.refreshReportDataForExport = async function () {
+    if (typeof window.loadJornadasConfig === 'function') {
+        try { await window.loadJornadasConfig(); } catch (_) {}
+    }
+    try {
+        if (currentUser && currentUser.role === 'admin') {
+            const users = await db.users.toArray();
+            users.forEach(u => { userMap[u.id] = u; });
+        } else if (currentUser) {
+            const freshMe = await db.users.get(currentUser.id);
+            if (freshMe) {
+                currentUser = freshMe;
+                window.currentUser = freshMe;
+                userMap[freshMe.id] = freshMe;
+            }
+        }
+    } catch (_) {}
+    currentReportData = currentReportData.map(r => {
+        const u = userMap[r.userId] || (currentUser && String(r.userId) === String(currentUser.id) ? currentUser : null);
+        const freshCalc = (typeof window.getEffectiveRecordCalc === 'function')
+            ? window.getEffectiveRecordCalc(r, u)
+            : r.calc;
+        return { ...r, calc: freshCalc };
+    });
+    return { data: currentReportData, userMap };
+};
 window.getUserMap = () => userMap;

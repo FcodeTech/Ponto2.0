@@ -171,6 +171,8 @@ if (profileForm) {
                 return;
             }
 
+            const prevHourType = currentUser.hourType || '8h';
+
             await db.users.update(currentUser.id, { 
                 name, phone, email, 
                 baseSalary: salary, 
@@ -199,16 +201,25 @@ if (profileForm) {
                 }
             } catch (_) {}
 
+            // Se a jornada foi alterada, recalcular automaticamente os registros existentes
+            let recalcMsg = '';
+            if (hourType !== prevHourType && typeof window.recalculateRecordsForUser === 'function') {
+                const resRecalc = await window.recalculateRecordsForUser(currentUser.id, hourType);
+                if (resRecalc && resRecalc.updated > 0) {
+                    recalcMsg = ` (${resRecalc.updated} registro(s) recalculado(s))`;
+                }
+            }
+
             // Atualiza a sidebar e a view
             const sidebarName = document.getElementById('sidebar-user-name');
             if (sidebarName) sidebarName.textContent = name;
 
             if (typeof window.applyJornadaLabelsToDOM === 'function') {
-        window.applyJornadaLabelsToDOM();
-    }
-    populateProfileView(currentUser);
+                window.applyJornadaLabelsToDOM();
+            }
+            populateProfileView(currentUser);
 
-            showToast('Perfil atualizado com sucesso!', 'success');
+            showToast(`Perfil atualizado com sucesso!${recalcMsg}`, 'success');
         } catch (err) {
             console.error(err);
             showToast('Erro ao atualizar perfil.', 'error');

@@ -23,9 +23,12 @@ async function calcFinanceiro(user, records) {
 
     let tot50 = 0, tot100 = 0, totNoturnoMinutes = 0;
     records.forEach(r => {
-        tot50              += r.calc.extra50              || 0;
-        tot100             += r.calc.extra100             || 0;
-        totNoturnoMinutes  += r.calc.minutosNoturnos      || 0;
+        const c = (typeof window.getEffectiveRecordCalc === 'function')
+            ? window.getEffectiveRecordCalc(r, user)
+            : (r.calc || {});
+        tot50              += c.extra50              || 0;
+        tot100             += c.extra100             || 0;
+        totNoturnoMinutes  += c.minutosNoturnos      || 0;
     });
 
     const recE50        = (valorHora * 1.5) * (tot50  / 60);
@@ -70,7 +73,7 @@ async function calcFinanceiro(user, records) {
 
     const salarioLiquido = salarioBruto - descontoInss - descontoIrrf;
 
-    return { salarioBruto, descontoInss, descontoIrrf, salarioLiquido, adicNoturno, totNoturnoMinutes, isInssActive, isIrrfActive, isNoturnoActive, isFgtsActive, valorFgts, isDecimoActive, valor13, avos13, decimoInfo, isFeriasActive, valorFerias, avosFerias, feriasInfo };
+    return { salarioBruto, descontoInss, descontoIrrf, salarioLiquido, adicNoturno, totNoturnoMinutes, divisorHora, valorHora, isInssActive, isIrrfActive, isNoturnoActive, isFgtsActive, valorFgts, isDecimoActive, valor13, avos13, decimoInfo, isFeriasActive, valorFerias, avosFerias, feriasInfo };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -94,7 +97,7 @@ async function getReportDataArray(singleEmployeeMode, targetUserId) {
             jornadaStr = `${tipoJornadaExcel} (${u.journeyStart} às ${u.journeyEnd})`;
         }
 
-        const { salarioBruto, descontoInss, descontoIrrf, salarioLiquido, adicNoturno, totNoturnoMinutes, isInssActive, isIrrfActive, isNoturnoActive, isFgtsActive, valorFgts, isDecimoActive, valor13, avos13, decimoInfo } =
+        const { salarioBruto, descontoInss, descontoIrrf, salarioLiquido, adicNoturno, totNoturnoMinutes, divisorHora, valorHora, isInssActive, isIrrfActive, isNoturnoActive, isFgtsActive, valorFgts, isDecimoActive, valor13, avos13, decimoInfo, isFeriasActive, feriasInfo } =
             await calcFinanceiro(u, data);
 
         rows.push(['RELATÓRIO DE PONTO ELETRÔNICO - INDIVIDUAL']);
@@ -103,6 +106,7 @@ async function getReportDataArray(singleEmployeeMode, targetUserId) {
         rows.push(['CPF:',        u.cpf       || '-']);
         rows.push(['Cargo:',      cargoStr]);
         rows.push(['Jornada:',    jornadaStr]);
+        rows.push(['Divisor Mensal:', `${divisorHora}h (Valor Hora: ${formatCurrency(valorHora)})`]);
         rows.push([]);
 
         // ── Resumo financeiro ──────────────────────────────────────────────
@@ -147,16 +151,19 @@ async function getReportDataArray(singleEmployeeMode, targetUserId) {
         // ── Registros de ponto ─────────────────────────────────────────────
         rows.push(['Data', 'Entrada', 'Pausa', 'Retorno', 'Saída', 'H. Noturnas', 'Horas Trab.', 'Extras 50%', 'Extras 100%']);
         data.forEach(r => {
+            const c = (typeof window.getEffectiveRecordCalc === 'function')
+                ? window.getEffectiveRecordCalc(r, u)
+                : r.calc;
             rows.push([
                 r.date.split('-').reverse().join('/'),
                 r.entrada               || '--:--',
                 r.pausa                 || '--:--',
                 r.retorno               || '--:--',
                 r.saida                 || '--:--',
-                minutesToTime(r.calc.minutosNoturnos || 0),
-                r.calc.horasTrab,
-                r.calc.horasExtra50,
-                r.calc.horasExtra100
+                minutesToTime(c.minutosNoturnos || 0),
+                c.horasTrab,
+                c.horasExtra50,
+                c.horasExtra100
             ]);
         });
 
@@ -200,6 +207,9 @@ async function getReportDataArray(singleEmployeeMode, targetUserId) {
         rows.push(['Nome', 'Matrícula', 'Data', 'Entrada', 'Pausa', 'Retorno', 'Saída', 'H. Noturnas', 'Horas Trab.', 'Extras 50%', 'Extras 100%']);
         data.forEach(r => {
             const u = userMap[r.userId] || { name: 'N/A', matricula: 'N/A' };
+            const c = (typeof window.getEffectiveRecordCalc === 'function')
+                ? window.getEffectiveRecordCalc(r, u)
+                : r.calc;
             rows.push([
                 u.name,
                 u.matricula,
@@ -208,10 +218,10 @@ async function getReportDataArray(singleEmployeeMode, targetUserId) {
                 r.pausa                 || '--:--',
                 r.retorno               || '--:--',
                 r.saida                 || '--:--',
-                minutesToTime(r.calc.minutosNoturnos || 0),
-                r.calc.horasTrab,
-                r.calc.horasExtra50,
-                r.calc.horasExtra100
+                minutesToTime(c.minutosNoturnos || 0),
+                c.horasTrab,
+                c.horasExtra50,
+                c.horasExtra100
             ]);
         });
     }
@@ -224,6 +234,9 @@ async function getReportDataArray(singleEmployeeMode, targetUserId) {
 // ─────────────────────────────────────────────────────────────────────────────
 document.getElementById('btn-export-excel')?.addEventListener('click', async () => {
     try {
+        if (typeof window.refreshReportDataForExport === 'function') {
+            await window.refreshReportDataForExport();
+        }
         const data = window.getCurrentReportData ? window.getCurrentReportData() : [];
         if (data.length === 0) {
             showToast('Nenhum dado para exportar.', 'warning');
@@ -264,6 +277,9 @@ document.getElementById('btn-export-excel')?.addEventListener('click', async () 
 // ─────────────────────────────────────────────────────────────────────────────
 document.getElementById('btn-export-pdf')?.addEventListener('click', async () => {
     try {
+        if (typeof window.refreshReportDataForExport === 'function') {
+            await window.refreshReportDataForExport();
+        }
         const data = window.getCurrentReportData ? window.getCurrentReportData() : [];
         if (data.length === 0) {
             showToast('Nenhum dado para exportar.', 'warning');
@@ -364,13 +380,16 @@ document.getElementById('btn-export-pdf')?.addEventListener('click', async () =>
             doc.setFontSize(10);
             doc.setTextColor(textColor[0], textColor[1], textColor[2]);
 
-            // Horas totais
+            // Horas totais (recalculadas com a jornada atual)
             let totTrabalhado = 0, totNormal = 0, tot50 = 0, tot100 = 0;
             data.forEach(rec => {
-                totTrabalhado += rec.calc.workedMinutes || 0;
-                totNormal     += rec.calc.normalMinutes || 0;
-                tot50         += rec.calc.extra50       || 0;
-                tot100        += rec.calc.extra100      || 0;
+                const c = (typeof window.getEffectiveRecordCalc === 'function')
+                    ? window.getEffectiveRecordCalc(rec, u)
+                    : rec.calc;
+                totTrabalhado += c.workedMinutes || 0;
+                totNormal     += c.normalMinutes || 0;
+                tot50         += c.extra50       || 0;
+                tot100        += c.extra100      || 0;
             });
 
             const divisorPdf   = (typeof window.getJornadaDivisor === 'function')
@@ -398,6 +417,7 @@ document.getElementById('btn-export-pdf')?.addEventListener('click', async () =>
                 doc.text(String(v2 || '-'), 151, y);
             };
 
+            write2Col("Divisor Mensal",   `${divisorPdf}h`,     "Salário Base",        formatCurrency(u.baseSalary || 0), startY); startY += 7;
             write2Col("Horas Normais",    formatHM(totNormal), "Valor Hora Normal",   formatCurrency(valorHora),    startY); startY += 7;
             write2Col("Horas Extras 50%", formatHM(tot50),     "Valor Hora 50%",      formatCurrency(valorHora50),  startY); startY += 7;
             write2Col("Horas Extras 100%",formatHM(tot100),    "Valor Hora 100%",     formatCurrency(valorHora100), startY); startY += 7;
@@ -579,32 +599,42 @@ document.getElementById('btn-export-pdf')?.addEventListener('click', async () =>
         let tableHeaders, tableBody;
 
         if (singleEmployeeMode) {
+            const userMapPdf = window.getUserMap ? window.getUserMap() : {};
+            const uPdf = userMapPdf[targetUserId] || currentUser;
             tableHeaders = [['Data', 'Entrada', 'Pausa', 'Retorno', 'Saída', 'H. Noturnas', 'H. Trab.', 'HE 50%', 'HE 100%']];
-            tableBody = data.map(r => [
-                r.date.split('-').reverse().join('/'),
-                r.entrada  || '-',
-                r.pausa    || '-',
-                r.retorno  || '-',
-                r.saida    || '-',
-                minutesToTime(r.calc.minutosNoturnos || 0),
-                r.calc.horasTrab.replace(':', 'h ') + 'm',
-                r.calc.horasExtra50.replace(':', 'h ') + 'm',
-                r.calc.horasExtra100.replace(':', 'h ') + 'm'
-            ]);
+            tableBody = data.map(r => {
+                const c = (typeof window.getEffectiveRecordCalc === 'function')
+                    ? window.getEffectiveRecordCalc(r, uPdf)
+                    : r.calc;
+                return [
+                    r.date.split('-').reverse().join('/'),
+                    r.entrada  || '-',
+                    r.pausa    || '-',
+                    r.retorno  || '-',
+                    r.saida    || '-',
+                    minutesToTime(c.minutosNoturnos || 0),
+                    c.horasTrab.replace(':', 'h ') + 'm',
+                    c.horasExtra50.replace(':', 'h ') + 'm',
+                    c.horasExtra100.replace(':', 'h ') + 'm'
+                ];
+            });
         } else {
             const userMap = window.getUserMap ? window.getUserMap() : {};
             tableHeaders = [['Nome', 'Data', 'Entrada', 'Saída', 'H. Noturnas', 'H. Trab.', 'HE 50%', 'HE 100%']];
             tableBody = data.map(r => {
                 const u = userMap[r.userId] || {};
+                const c = (typeof window.getEffectiveRecordCalc === 'function')
+                    ? window.getEffectiveRecordCalc(r, u)
+                    : r.calc;
                 return [
                     u.name || '-',
                     r.date.split('-').reverse().join('/'),
                     r.entrada || '-',
                     r.saida   || '-',
-                    minutesToTime(r.calc.minutosNoturnos || 0),
-                    r.calc.horasTrab.replace(':', 'h ') + 'm',
-                    r.calc.horasExtra50.replace(':', 'h ') + 'm',
-                    r.calc.horasExtra100.replace(':', 'h ') + 'm'
+                    minutesToTime(c.minutosNoturnos || 0),
+                    c.horasTrab.replace(':', 'h ') + 'm',
+                    c.horasExtra50.replace(':', 'h ') + 'm',
+                    c.horasExtra100.replace(':', 'h ') + 'm'
                 ];
             });
         }

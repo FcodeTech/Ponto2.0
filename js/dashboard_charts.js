@@ -368,6 +368,9 @@ async function renderLineChart(userId) {
         if (userId && userId !== 'all') {
             all = all.filter(r => String(r.userId) === String(userId));
         }
+        if (typeof window.getEffectiveRecordCalc === 'function') {
+            all = all.map(r => ({ ...r, calc: window.getEffectiveRecordCalc(r) }));
+        }
 
         const horasTrab  = months.map(m => {
             const recs = all.filter(r => r.month === m);
@@ -876,6 +879,10 @@ async function renderDashboardCharts() {
             records = records.filter(r => r.date >= dateStart && r.date <= dateEnd);
         } else if (filterMonth) {
             records = records.filter(r => r.month === filterMonth);
+        }
+
+        if (typeof window.getEffectiveRecordCalc === 'function') {
+            records = records.map(r => ({ ...r, calc: window.getEffectiveRecordCalc(r) }));
         }
 
         // Renderizar todos os gráficos em paralelo onde possível

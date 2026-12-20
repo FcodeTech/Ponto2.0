@@ -1307,4 +1307,210 @@ window.saveJornadasConfig = async function (newConfig) {
     return clean;
 };
 
+// ─────────────────────────────────────────────────────────────────────────────
+// MOTOR CANÔNICO DE CÁLCULO CLT E RECÁLCULO AUTOMÁTICO DE REGISTROS
+// Garante que Dashboard, Relatórios, Gráficos, PDF e Excel sempre reflitam
+// imediatamente a jornada selecionada e sua carga horária atual.
+// ─────────────────────────────────────────────────────────────────────────────
+
+function _cltTimeToMinutes(timeStr) {
+    if (!timeStr || typeof timeStr !== 'string' || !timeStr.includes(':')) return 0;
+    const [hours, minutes] = timeStr.split(':').map(Number);
+    if (isNaN(hours) || isNaN(minutes)) return 0;
+    return (hours * 60) + minutes;
+}
+
+function _cltMinutesToTime(totalMinutes) {
+    const val = Math.round(Number(totalMinutes) || 0);
+    const hours = Math.floor(Math.abs(val) / 60);
+    const mins  = Math.abs(val) % 60;
+    const sign  = val < 0 ? '-' : '';
+    return `${sign}${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+}
+
+function _cltCalcNocturnalMinutes(entrada, saida, pausa, retorno) {
+    if (!entrada || !saida) return 0;
+    const minEntrada = _cltTimeToMinutes(entrada);
+    let   minSaida   = _cltTimeToMinutes(saida);
+    if (minSaida <= minEntrada) minSaida += 1440;
+
+    let minPausa   = pausa   ? _cltTimeToMinutes(pausa)   : null;
+    let minRetorno = retorno ? _cltTimeToMinutes(retorno) : null;
+
+    if (minPausa !== null && minPausa < minEntrada) minPausa += 1440;
+    if (minRetorno !== null && minRetorno < (minPausa !== null ? minPausa : minEntrada)) minRetorno += 1440;
+
+    const segments = [];
+    if (minPausa !== null && minRetorno !== null && minRetorno > minPausa) {
+        segments.push([minEntrada, minPausa]);
+        segments.push([minRetorno, minSaida]);
+    } else {
+        segments.push([minEntrada, minSaida]);
+    }
+
+    const nightWindows = [
+        [1320, 1440],
+        [1440, 1740]
+    ];
+
+    let nocturnal = 0;
+    segments.forEach(([segStart, segEnd]) => {
+        nightWindows.forEach(([nStart, nEnd]) => {
+            const overlapStart = Math.max(segStart, nStart);
+            const overlapEnd   = Math.min(segEnd,   nEnd);
+            if (overlapEnd > overlapStart) nocturnal += overlapEnd - overlapStart;
+        });
+    });
+    return nocturnal;
+}
+
+window.calculateRecordCLT = function (data, overrideJornada) {
+    const jornadaKey = overrideJornada || data.jornada || '8h';
+    const minEntrada = _cltTimeToMinutes(data.entrada);
+    let   minSaida   = _cltTimeToMinutes(data.saida);
+    let workedMinutes = 0;
+
+    if (data.entrada && data.saida) {
+        if (minSaida <= minEntrada) minSaida += 1440;
+        workedMinutes = minSaida - minEntrada;
+
+        if (jornadaKey === '7h20flex' && Array.isArray(data.pausas) && data.pausas.length > 0) {
+            data.pausas.forEach(({ pausa, retorno }) => {
+                if (pausa && retorno) {
+                    let minP = _cltTimeToMinutes(pausa);
+                    let minR = _cltTimeToMinutes(retorno);
+                    if (minP < minEntrada) minP += 1440;
+                    if (minR < minP)       minR += 1440;
+                    if (minR > minP) workedMinutes -= (minR - minP);
+                }
+            });
+        } else if (data.pausa && data.retorno) {
+            let minPausa   = _cltTimeToMinutes(data.pausa);
+            let minRetorno = _cltTimeToMinutes(data.retorno);
+            if (minPausa < minEntrada) minPausa += 1440;
+            if (minRetorno < minPausa) minRetorno += 1440;
+            if (minRetorno > minPausa) workedMinutes -= (minRetorno - minPausa);
+        }
+    }
+
+    if (workedMinutes < 0) workedMinutes = 0;
+
+    const targetMinutes = (typeof window.getJornadaTargetMinutes === 'function')
+        ? window.getJornadaTargetMinutes(jornadaKey)
+        : 0;
+
+    let normalMinutes = 0;
+    let extra50  = 0;
+    let extra100 = 0;
+
+    if (jornadaKey === 'extra') {
+        if (String(data.tipoExtra) === '100') extra100 = workedMinutes;
+        else extra50 = workedMinutes;
+    } else {
+        const overTime = workedMinutes - targetMinutes;
+        if (overTime > 10) {
+            normalMinutes = targetMinutes;
+            if (String(data.tipoExtra) === '100') extra100 = overTime;
+            else extra50 = overTime;
+        } else {
+            normalMinutes = workedMinutes;
+        }
+    }
+
+    const pausaNoturno   = jornadaKey === '7h20flex' ? (data.pausas?.[0]?.pausa   || null) : (data.pausa   || null);
+    const retornoNoturno = jornadaKey === '7h20flex' ? (data.pausas?.[0]?.retorno || null) : (data.retorno || null);
+    const minutosNoturnos = _cltCalcNocturnalMinutes(data.entrada, data.saida, pausaNoturno, retornoNoturno);
+
+    return {
+        workedMinutes,
+        normalMinutes,
+        extra50,
+        extra100,
+        minutosNoturnos,
+        horasTrab:     _cltMinutesToTime(workedMinutes),
+        horasExtra50:  _cltMinutesToTime(extra50),
+        horasExtra100: _cltMinutesToTime(extra100),
+        horasNoturnas: _cltMinutesToTime(minutosNoturnos)
+    };
+};
+
+window.getEffectiveRecordJornada = function (record, user) {
+    if (!record) return (user && user.hourType) ? user.hourType : '8h';
+    if (record.jornada === 'extra') return 'extra';
+    return record.jornada || (user && user.hourType) || '8h';
+};
+
+window.getEffectiveRecordCalc = function (record, user) {
+    if (!record) {
+        return {
+            workedMinutes: 0, normalMinutes: 0, extra50: 0, extra100: 0, minutosNoturnos: 0,
+            horasTrab: '00:00', horasExtra50: '00:00', horasExtra100: '00:00', horasNoturnas: '00:00'
+        };
+    }
+    if (record.entrada && record.saida) {
+        const effJornada = window.getEffectiveRecordJornada(record, user);
+        return window.calculateRecordCLT(record, effJornada);
+    }
+    return record.calc || {
+        workedMinutes: 0, normalMinutes: 0, extra50: 0, extra100: 0, minutosNoturnos: 0,
+        horasTrab: '00:00', horasExtra50: '00:00', horasExtra100: '00:00', horasNoturnas: '00:00'
+    };
+};
+
+/**
+ * Recalcula no Supabase todos os registros não-"extra" de um usuário
+ * quando sua jornada de trabalho é alterada no Perfil ou em Funcionários.
+ */
+window.recalculateRecordsForUser = async function (userId, newJornadaKey) {
+    if (!userId || !newJornadaKey) return { updated: 0, total: 0 };
+    try {
+        const recs = await db.timeRecords.where('userId').equals(String(userId)).toArray();
+        let updated = 0;
+        for (const r of recs) {
+            if (r.jornada === 'extra') continue; // preserva dias exclusivos de hora extra
+            const nextCalc = window.calculateRecordCLT(r, newJornadaKey);
+            const changed = (r.jornada !== newJornadaKey) || JSON.stringify(r.calc) !== JSON.stringify(nextCalc);
+            if (changed) {
+                try {
+                    await db.timeRecords.put({ ...r, jornada: newJornadaKey, calc: nextCalc });
+                    updated++;
+                } catch (err) {
+                    console.warn('[Jornadas] Falha ao recalcular registro do usuário:', r.id, err);
+                }
+            }
+        }
+        return { updated, total: recs.length };
+    } catch (e) {
+        console.warn('[Jornadas] Erro ao buscar registros para recálculo do usuário:', e);
+        return { updated: 0, total: 0 };
+    }
+};
+
+/**
+ * Recalcula no Supabase o campo `calc` de todos os registros existentes
+ * quando o Admin altera os valores de horas/minutos no Painel Admin.
+ */
+window.recalculateAllStoredRecords = async function () {
+    try {
+        const all = await db.timeRecords.toArray();
+        let updated = 0;
+        for (const r of all) {
+            if (!r.entrada || !r.saida) continue;
+            const nextCalc = window.calculateRecordCLT(r, r.jornada || '8h');
+            if (JSON.stringify(r.calc) !== JSON.stringify(nextCalc)) {
+                try {
+                    await db.timeRecords.put({ ...r, calc: nextCalc });
+                    updated++;
+                } catch (err) {
+                    console.warn('[Jornadas] Falha ao recalcular registro:', r.id, err);
+                }
+            }
+        }
+        return { updated, total: all.length };
+    } catch (e) {
+        console.warn('[Jornadas] Erro ao recalcular todos os registros:', e);
+        return { updated: 0, total: 0 };
+    }
+};
+
 

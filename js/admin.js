@@ -37,11 +37,14 @@ async function renderAdminMetrics() {
         const recordsToday = allRecords.filter(r => r.date === today).length;
         const recordsMonth = allRecords.filter(r => r.month === currentMonth).length;
 
-        // Horas totais no mês
+        // Horas totais no mês (recalculadas com as jornadas atuais)
         let totalMinutesMonth = 0;
         allRecords
             .filter(r => r.month === currentMonth)
-            .forEach(r => { totalMinutesMonth += (r.calc?.workedMinutes || 0); });
+            .forEach(r => {
+                const c = (typeof window.getEffectiveRecordCalc === 'function') ? window.getEffectiveRecordCalc(r) : r.calc;
+                totalMinutesMonth += (c?.workedMinutes || 0);
+            });
 
         const hoursMonth = Math.floor(totalMinutesMonth / 60);
         const minsMonth  = totalMinutesMonth % 60;
@@ -87,7 +90,10 @@ async function renderUsersTable(searchTerm = '') {
             const monthRecords = userRecords.filter(r => r.month === currentMonth);
 
             let totalMinutesMonth = 0;
-            monthRecords.forEach(r => { totalMinutesMonth += (r.calc?.workedMinutes || 0); });
+            monthRecords.forEach(r => {
+                const c = (typeof window.getEffectiveRecordCalc === 'function') ? window.getEffectiveRecordCalc(r, u) : r.calc;
+                totalMinutesMonth += (c?.workedMinutes || 0);
+            });
 
             const lastRecord = userRecords.sort((a, b) => b.date.localeCompare(a.date))[0];
 
@@ -523,10 +529,18 @@ async function saveAllJornadasFromCard(isReset = false) {
 
         await window.saveJornadasConfig(newCfg);
 
+        let recalcInfo = { updated: 0 };
+        if (typeof window.recalculateAllStoredRecords === 'function') {
+            recalcInfo = await window.recalculateAllStoredRecords();
+        }
+        await loadAdminMetrics();
+        await renderUsersTable(document.getElementById('adm-search')?.value.trim() || '');
+
+        const extraMsg = recalcInfo.updated > 0 ? ` (${recalcInfo.updated} registro(s) recalculado(s))` : '';
         showToast(
             isReset
-                ? 'Jornadas restauradas para o padrão original!'
-                : 'Jornadas atualizadas com sucesso em todo o sistema!',
+                ? `Jornadas restauradas para o padrão original!${extraMsg}`
+                : `Jornadas e cálculos atualizados em todo o sistema!${extraMsg}`,
             'success'
         );
     } catch (e) {

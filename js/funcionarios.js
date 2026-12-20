@@ -273,9 +273,35 @@ async function saveEmployee() {
             delete data.password;
             // Email não é editável (gerenciado pelo Supabase Auth)
             delete data.email;
+
+            let prevHourType = null;
+            try {
+                const existingEmp = await db.users.get(editingEmployeeId);
+                prevHourType = existingEmp ? (existingEmp.hourType || '8h') : null;
+            } catch (_) {}
             
             await db.users.update(editingEmployeeId, data);
-            showToast('Funcionário atualizado com sucesso!', 'success');
+
+            // Sincroniza preferência local e recalcula registros caso a jornada tenha sido alterada
+            let recalcMsg = '';
+            try {
+                if (data.hourType) {
+                    localStorage.setItem(`ponto_selected_jornada_${editingEmployeeId}`, String(data.hourType));
+                }
+            } catch (_) {}
+            if (data.hourType && data.hourType !== prevHourType && typeof window.recalculateRecordsForUser === 'function') {
+                const resRecalc = await window.recalculateRecordsForUser(editingEmployeeId, data.hourType);
+                if (resRecalc && resRecalc.updated > 0) {
+                    recalcMsg = ` (${resRecalc.updated} registro(s) recalculado(s))`;
+                }
+            }
+
+            if (typeof currentUser !== 'undefined' && currentUser && String(currentUser.id) === String(editingEmployeeId)) {
+                currentUser.hourType = data.hourType;
+                currentUser.baseSalary = data.baseSalary;
+            }
+
+            showToast(`Funcionário atualizado com sucesso!${recalcMsg}`, 'success');
 
         } else {
             // ── CRIAR NOVO FUNCIONÁRIO ───────────────────────────────────────
