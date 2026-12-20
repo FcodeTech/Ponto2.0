@@ -16,10 +16,15 @@ async function calcFinanceiro(user, records) {
     const isFgtsActive = !!settings.fgtsCalculation;
 
     const baseSalary = user.baseSalary || 0;
+    const activeHourType = (user && user.id && localStorage.getItem(`ponto_selected_jornada_${user.id}`))
+        ? localStorage.getItem(`ponto_selected_jornada_${user.id}`)
+        : (user?.hourType || '8h');
     const divisorHora = (typeof window.getJornadaDivisor === 'function')
-        ? window.getJornadaDivisor(user?.hourType || '8h')
+        ? window.getJornadaDivisor(activeHourType)
         : 220;
     const valorHora  = baseSalary / divisorHora;
+    const valorHora50 = valorHora * 1.5;
+    const valorHora100 = valorHora * 2.0;
 
     let tot50 = 0, tot100 = 0, totNoturnoMinutes = 0;
     records.forEach(r => {
@@ -73,7 +78,7 @@ async function calcFinanceiro(user, records) {
 
     const salarioLiquido = salarioBruto - descontoInss - descontoIrrf;
 
-    return { salarioBruto, descontoInss, descontoIrrf, salarioLiquido, adicNoturno, totNoturnoMinutes, divisorHora, valorHora, isInssActive, isIrrfActive, isNoturnoActive, isFgtsActive, valorFgts, isDecimoActive, valor13, avos13, decimoInfo, isFeriasActive, valorFerias, avosFerias, feriasInfo };
+    return { salarioBruto, descontoInss, descontoIrrf, salarioLiquido, adicNoturno, totNoturnoMinutes, divisorHora, valorHora, valorHora50, valorHora100, activeHourType, isInssActive, isIrrfActive, isNoturnoActive, isFgtsActive, valorFgts, isDecimoActive, valor13, avos13, decimoInfo, isFeriasActive, valorFerias, avosFerias, feriasInfo };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -89,16 +94,16 @@ async function getReportDataArray(singleEmployeeMode, targetUserId) {
         const u = userMap[targetUserId] || currentUser;
 
         let cargoStr   = u.role === 'admin' ? 'Administrador' : (u.role || 'Funcionário');
+        const { salarioBruto, descontoInss, descontoIrrf, salarioLiquido, adicNoturno, totNoturnoMinutes, divisorHora, valorHora, valorHora50, valorHora100, activeHourType, isInssActive, isIrrfActive, isNoturnoActive, isFgtsActive, valorFgts, isDecimoActive, valor13, avos13, decimoInfo, isFeriasActive, feriasInfo } =
+            await calcFinanceiro(u, data);
+
         const tipoJornadaExcel = (typeof window.getJornadaLabel === 'function')
-            ? window.getJornadaLabel(u.hourType || '8h')
-            : (u.hourType === 'horista' ? 'Horista' : 'Mensalista');
+            ? window.getJornadaLabel(activeHourType)
+            : (activeHourType === 'horista' ? 'Horista' : 'Mensalista');
         let jornadaStr = tipoJornadaExcel;
         if (u.journeyStart && u.journeyEnd) {
             jornadaStr = `${tipoJornadaExcel} (${u.journeyStart} às ${u.journeyEnd})`;
         }
-
-        const { salarioBruto, descontoInss, descontoIrrf, salarioLiquido, adicNoturno, totNoturnoMinutes, divisorHora, valorHora, isInssActive, isIrrfActive, isNoturnoActive, isFgtsActive, valorFgts, isDecimoActive, valor13, avos13, decimoInfo, isFeriasActive, feriasInfo } =
-            await calcFinanceiro(u, data);
 
         rows.push(['RELATÓRIO DE PONTO ELETRÔNICO - INDIVIDUAL']);
         rows.push(['Nome:',       u.name      || '-']);
@@ -106,7 +111,10 @@ async function getReportDataArray(singleEmployeeMode, targetUserId) {
         rows.push(['CPF:',        u.cpf       || '-']);
         rows.push(['Cargo:',      cargoStr]);
         rows.push(['Jornada:',    jornadaStr]);
-        rows.push(['Divisor Mensal:', `${divisorHora}h (Valor Hora: ${formatCurrency(valorHora)})`]);
+        rows.push(['Divisor Mensal:', `${divisorHora}h`]);
+        rows.push(['Hora Normal:', formatCurrency(valorHora)]);
+        rows.push(['Hora 50%:', formatCurrency(valorHora50)]);
+        rows.push(['Hora 100%:', formatCurrency(valorHora100)]);
         rows.push([]);
 
         // ── Resumo financeiro ──────────────────────────────────────────────

@@ -257,18 +257,23 @@ async function updateReportTotals() {
         if (singleEmployeeMode) {
             const u = userMap[targetUserId] || currentUser;
             let cargoStr = u.role === 'admin' ? 'Administrador' : (u.role || 'Funcionário');
+            const activeHourType = (u && u.id && localStorage.getItem(`ponto_selected_jornada_${u.id}`))
+                ? localStorage.getItem(`ponto_selected_jornada_${u.id}`)
+                : (u.hourType || '8h');
             const tipoJornadaStr = (typeof window.getJornadaLabel === 'function')
-                ? window.getJornadaLabel(u.hourType || '8h')
-                : (u.hourType === 'horista' ? 'Horista' : 'Mensalista');
+                ? window.getJornadaLabel(activeHourType)
+                : (activeHourType === 'horista' ? 'Horista' : 'Mensalista');
             let jornadaStr = tipoJornadaStr;
             if (u.journeyStart && u.journeyEnd) {
                 jornadaStr = `${tipoJornadaStr} (${u.journeyStart} às ${u.journeyEnd})`;
             }
 
             const divisorInfo = (typeof window.getJornadaDivisor === 'function')
-                ? window.getJornadaDivisor(u?.hourType || '8h')
+                ? window.getJornadaDivisor(activeHourType)
                 : 220;
             const valorHora    = (u.baseSalary || 0) / divisorInfo;
+            const valorHora50  = valorHora * 1.5;
+            const valorHora100 = valorHora * 2.0;
             const valorNoturno = (valorHora * 0.20) * (totalNoturnoMinutes / 60);
 
             infoPanel.innerHTML = `
@@ -278,8 +283,11 @@ async function updateReportTotals() {
                     <div><strong>CPF:</strong> ${u.cpf || '-'}</div>
                     <div><strong>Cargo:</strong> ${cargoStr}</div>
                     <div><strong>Jornada:</strong> ${jornadaStr}</div>
-                    <div><strong>Divisor Mensal:</strong> ${divisorInfo}h <small>(Hora: ${formatCurrency(valorHora)})</small></div>
+                    <div><strong>Divisor Mensal:</strong> ${divisorInfo}h</div>
                     <div><strong>Salário Base:</strong> ${formatCurrency(u.baseSalary || 0)}</div>
+                    <div><strong>Hora Normal:</strong> ${formatCurrency(valorHora)}</div>
+                    <div><strong>Hora 50%:</strong> ${formatCurrency(valorHora50)}</div>
+                    <div><strong>Hora 100%:</strong> ${formatCurrency(valorHora100)}</div>
                     ${(isNoturnoActive && totalNoturnoMinutes > 0) ? `<div style="color: var(--purple-color, #6f42c1);"><strong>⬛ Adic. Noturno:</strong> ${formatCurrency(valorNoturno)} <small>(${minutesToTime(totalNoturnoMinutes)} noturnas)</small></div>` : ''}
                 </div>
             `;
