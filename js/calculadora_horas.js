@@ -17,29 +17,38 @@
     ];
 
     const SCALES = {
-        '5x2_42':     { key: '5x2_42',     label: 'Escala 5×2 — 42h semanais (08:24/dia)',   dailyMinutes: 504,  weeklyHours: 42, divisor: 210, isPlantao: false },
-        '5x2_40':     { key: '5x2_40',     label: 'Escala 5×2 — 40h semanais (08:00/dia)',   dailyMinutes: 480,  weeklyHours: 40, divisor: 200, isPlantao: false },
-        '6x1_42':     { key: '6x1_42',     label: 'Escala 6×1 — 42h semanais (07:00/dia)',   dailyMinutes: 420,  weeklyHours: 42, divisor: 210, isPlantao: false },
-        '6x1_36':     { key: '6x1_36',     label: 'Escala 6×1 — 36h semanais (06:00/dia)',   dailyMinutes: 360,  weeklyHours: 36, divisor: 180, isPlantao: false },
-        '12x36':      { key: '12x36',      label: 'Escala 12×36 — Turnos de 12h (12:00/dia)',dailyMinutes: 720,  weeklyHours: 42, divisor: 210, isPlantao: true  },
-        '5x1_42':     { key: '5x1_42',     label: 'Escala 5×1 — 42h semanais (08:24/dia)',   dailyMinutes: 504,  weeklyHours: 42, divisor: 210, isPlantao: false },
-        '6x2_42':     { key: '6x2_42',     label: 'Escala 6×2 — Turnos de 8h (08:00/dia)',   dailyMinutes: 480,  weeklyHours: 42, divisor: 210, isPlantao: false },
-        '4x2_36':     { key: '4x2_36',     label: 'Escala 4×2 — Turnos de 6h (06:00/dia)',   dailyMinutes: 360,  weeklyHours: 36, divisor: 180, isPlantao: false },
-        '4x3_40':     { key: '4x3_40',     label: 'Escala 4×3 — 40h semanais (10:00/dia)',   dailyMinutes: 600,  weeklyHours: 40, divisor: 200, isPlantao: false },
-        '3x1_42':     { key: '3x1_42',     label: 'Escala 3×1 — Turnos de 8h (08:00/dia)',   dailyMinutes: 480,  weeklyHours: 42, divisor: 210, isPlantao: false },
-        '24x48':      { key: '24x48',      label: 'Escala 24×48 — Plantão 24h',              dailyMinutes: 1440, weeklyHours: 42, divisor: 210, isPlantao: true  },
-        'parcial_30': { key: 'parcial_30', label: 'Jornada Parcial — 30h semanais (06:00/dia)', dailyMinutes: 360, weeklyHours: 30, divisor: 150, isPlantao: false },
-        'parcial_26': { key: 'parcial_26', label: 'Jornada Parcial — 26h semanais (05:12/dia)', dailyMinutes: 312, weeklyHours: 26, divisor: 130, isPlantao: false },
-        'parcial_25': { key: 'parcial_25', label: 'Jornada Parcial — 25h semanais (05:00/dia)', dailyMinutes: 300, weeklyHours: 25, divisor: 125, isPlantao: false }
+        '5x2_42':     { key: '5x2_42',     label: 'Escala 5×2 — 42h semanais (08:24/dia)',                  dailyMinutes: 504,  weeklyHours: 42, divisor: 210, isPlantao: false },
+        '5x2_40':     { key: '5x2_40',     label: 'Escala 5×2 — 40h semanais (08:00/dia)',                  dailyMinutes: 480,  weeklyHours: 40, divisor: 200, isPlantao: false },
+        '6x1_44':     { key: '6x1_44',     label: 'Escala 6×1 — 44h semanais (07:20/dia)',                  dailyMinutes: 440,  weeklyHours: 44, divisor: 220, isPlantao: false },
+        '6x1_44_sab': { key: '6x1_44_sab', label: 'Escala 6×1 — 44h semanais (08:00 Seg–Sex + 04:00 Sáb)', dailyMinutes: 480,  sabadoMinutes: 240, weeklyHours: 44, divisor: 220, isPlantao: false, hasSabadoSplit: true },
+        '6x1_42':     { key: '6x1_42',     label: 'Escala 6×1 — 42h semanais (07:00/dia)',                  dailyMinutes: 420,  weeklyHours: 42, divisor: 210, isPlantao: false },
+        '6x1_36':     { key: '6x1_36',     label: 'Escala 6×1 — 36h semanais (06:00/dia)',                  dailyMinutes: 360,  weeklyHours: 36, divisor: 180, isPlantao: false },
+        '12x36':      { key: '12x36',      label: 'Escala 12×36 — Turnos de 12h (12:00/dia)',               dailyMinutes: 720,  weeklyHours: 42, divisor: 210, isPlantao: true  },
+        '5x1_42':     { key: '5x1_42',     label: 'Escala 5×1 — 42h semanais (08:24/dia)',                  dailyMinutes: 504,  weeklyHours: 42, divisor: 210, isPlantao: false },
+        '6x2_42':     { key: '6x2_42',     label: 'Escala 6×2 — Turnos de 8h (08:00/dia)',                  dailyMinutes: 480,  weeklyHours: 42, divisor: 210, isPlantao: false },
+        '4x2_36':     { key: '4x2_36',     label: 'Escala 4×2 — Turnos de 6h (06:00/dia)',                  dailyMinutes: 360,  weeklyHours: 36, divisor: 180, isPlantao: false },
+        '4x3_40':     { key: '4x3_40',     label: 'Escala 4×3 — 40h semanais (10:00/dia)',                  dailyMinutes: 600,  weeklyHours: 40, divisor: 200, isPlantao: false },
+        '3x1_42':     { key: '3x1_42',     label: 'Escala 3×1 — Turnos de 8h (08:00/dia)',                  dailyMinutes: 480,  weeklyHours: 42, divisor: 210, isPlantao: false },
+        '24x48':      { key: '24x48',      label: 'Escala 24×48 — Plantão 24h',                             dailyMinutes: 1440, weeklyHours: 42, divisor: 210, isPlantao: true  },
+        'parcial_30': { key: 'parcial_30', label: 'Jornada Parcial — 30h semanais (06:00/dia)',             dailyMinutes: 360,  weeklyHours: 30, divisor: 150, isPlantao: false },
+        'parcial_26': { key: 'parcial_26', label: 'Jornada Parcial — 26h semanais (05:12/dia)',             dailyMinutes: 312,  weeklyHours: 26, divisor: 130, isPlantao: false },
+        'parcial_25': { key: 'parcial_25', label: 'Jornada Parcial — 25h semanais (05:00/dia)',             dailyMinutes: 300,  weeklyHours: 25, divisor: 125, isPlantao: false }
     };
 
     const LEGACY_SCALE_MAP = {
         '5x2_44': '5x2_42',
-        '6x1_44': '6x1_42',
         '5x1_44': '5x1_42',
         '6x2_44': '6x2_42',
         '3x1_44': '3x1_42'
     };
+
+    function getScaleDailyMinutes(scale, dayType) {
+        if (!scale) return 504;
+        if (scale.hasSabadoSplit && dayType === 'sabado') {
+            return scale.sabadoMinutes || 240;
+        }
+        return scale.dailyMinutes;
+    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // FUNÇÕES PURAS DE FORMATAÇÃO E CÁLCULO CLT
@@ -180,7 +189,7 @@
         const crossedMidnight = fimMin >= 1440;
 
         // 4. Apuração de Horas Normais vs Extras (CLT Art. 58 §1º — Tolerância de 10 min)
-        const targetMinutes = scale.dailyMinutes;
+        const targetMinutes = getScaleDailyMinutes(scale, input.dayType);
         const rawOvertime = Math.max(0, workedMinutes - targetMinutes);
         const withinTolerance = rawOvertime > 0 && rawOvertime <= 10;
 
@@ -348,6 +357,7 @@
     let _listenersBound = false;
     let _extraPauseCounter = 0;
     let _confirmedState = null;
+    let _selectedDayType = 'segsex';
 
     function getCurrentUserId() {
         const u = globalScope.currentUser || (typeof currentUser !== 'undefined' ? currentUser : null);
@@ -412,9 +422,18 @@
         if (el50)     el50.textContent     = formatCurrencyBR(rates.hourly50);
         if (el100)    el100.textContent    = formatCurrencyBR(rates.hourly100);
 
-        if (elDiaria) elDiaria.textContent = formatMinutesToHHMM(rates.scale.dailyMinutes);
+        if (elDiaria) {
+            elDiaria.textContent = rates.scale.hasSabadoSplit
+                ? '08:00 (Seg–Sex) / 04:00 (Sáb)'
+                : formatMinutesToHHMM(rates.scale.dailyMinutes);
+        }
         if (elSem)    elSem.textContent    = `${rates.scale.weeklyHours}h/sem`;
         if (elDiv)    elDiv.textContent    = `${rates.divisor}h/mês`;
+
+        const dayBox = document.getElementById('calc-6x1-day-box');
+        if (dayBox) {
+            dayBox.style.display = rates.scale.hasSabadoSplit ? 'flex' : 'none';
+        }
 
         if (warnBox) {
             warnBox.style.display = rates.salary <= 0 ? 'flex' : 'none';
@@ -503,6 +522,7 @@
         if (!res || !res.valid) {
             const base = getBaseInputs();
             const scale = SCALES[base.scaleKey] || SCALES['5x2_42'];
+            const targetMin = getScaleDailyMinutes(scale, _selectedDayType);
             if (statusEl) {
                 statusEl.textContent = 'Aguardando horários';
                 statusEl.className = 'calc-status-chip';
@@ -510,7 +530,7 @@
             if (outTrab)  outTrab.textContent = '00:00';
             if (outTrabS) outTrabS.textContent = 'Pausas descontadas: 00:00';
             if (outExt)   outExt.textContent = '00:00';
-            if (outExtS)  outExtS.textContent = `Meta da escala: ${formatMinutesToHHMM(scale.dailyMinutes)}`;
+            if (outExtS)  outExtS.textContent = `Meta da escala: ${formatMinutesToHHMM(targetMin)}`;
             if (outValE)  outValE.textContent = 'R$ 0,00';
             if (outValES) outValES.textContent = `Alíquota: ${document.getElementById('calc-tipo-extra')?.value || '50'}%`;
             if (outValN)  outValN.textContent = 'R$ 0,00';
@@ -576,6 +596,7 @@
             salary: base.salary,
             scaleKey: base.scaleKey,
             divisor: base.divisor,
+            dayType: _selectedDayType,
             noturnoEnabled: base.noturnoEnabled,
             inicio: document.getElementById('calc-inicio')?.value || '',
             fim: document.getElementById('calc-fim')?.value || '',
@@ -598,6 +619,7 @@
                 salary: base.salary,
                 scaleKey: base.scaleKey,
                 divisor: base.divisor,
+                dayType: _selectedDayType,
                 noturnoEnabled: base.noturnoEnabled,
                 extraType: document.getElementById('calc-tipo-extra')?.value || _confirmedState.extraType
             });
@@ -732,6 +754,15 @@
         if (btnClearAll) {
             btnClearAll.addEventListener('click', clearAllWorkdayAndResult);
         }
+
+        document.querySelectorAll('.calc-day-pill').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.calc-day-pill').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                _selectedDayType = btn.dataset.daytype || 'segsex';
+                handleLiveCalculation();
+            });
+        });
     }
 
     globalScope.initCalculadoraHorasScreen = function () {
@@ -747,9 +778,10 @@
         const notEl = document.getElementById('calc-noturno-switch');
 
         if (saved) {
-            // Migração automática das antigas escalas de 44h/div 220 para a nova regra de 42h/div 210 (EC 141/2026)
+            // Migração automática das escalas legadas que foram substituídas (5x2_44 -> 5x2_42, etc.)
             const migratedKey = LEGACY_SCALE_MAP[saved.scaleKey] || saved.scaleKey;
-            const wasLegacy44 = Boolean(LEGACY_SCALE_MAP[saved.scaleKey]) || (saved.scaleKey === '12x36' && Number(saved.divisor) === 220) || (saved.scaleKey === '24x48' && Number(saved.divisor) === 220);
+            const scaleObj = SCALES[migratedKey] || SCALES['5x2_42'];
+            const wasMigrated = Boolean(LEGACY_SCALE_MAP[saved.scaleKey]);
 
             if (salEl && saved.salary > 0) {
                 salEl.value = Number(saved.salary).toFixed(2).replace('.', ',');
@@ -758,9 +790,9 @@
                 escEl.value = migratedKey;
             }
             if (divEl) {
-                if (wasLegacy44 && Number(saved.divisor) === 220) {
-                    divEl.value = 210;
-                } else if (saved.divisor > 0) {
+                if (wasMigrated || !(saved.divisor > 0)) {
+                    divEl.value = scaleObj.divisor;
+                } else {
                     divEl.value = saved.divisor;
                 }
             }

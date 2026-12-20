@@ -16,7 +16,7 @@
     <meta name="theme-color" content="#0066cc">
     <!-- Styles -->
     <link rel="stylesheet" href="css/styles.css">
-    <link rel="stylesheet" href="css/calculadora_horas.css">
+    <link rel="stylesheet" href="css/calculadora_horas.css?v=2">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -126,6 +126,8 @@
                                 <select id="calc-escala" class="calc-select">
                                     <option value="5x2_42">Escala 5×2 — 42h semanais (08:24/dia)</option>
                                     <option value="5x2_40">Escala 5×2 — 40h semanais (08:00/dia)</option>
+                                    <option value="6x1_44">Escala 6×1 — 44h semanais (07:20/dia)</option>
+                                    <option value="6x1_44_sab">Escala 6×1 — 44h semanais (08:00 Seg–Sex + 04:00 Sáb)</option>
                                     <option value="6x1_42">Escala 6×1 — 42h semanais (07:00/dia)</option>
                                     <option value="6x1_36">Escala 6×1 — 36h semanais (06:00/dia)</option>
                                     <option value="12x36">Escala 12×36 — Turnos de 12h (12:00/dia)</option>
@@ -269,6 +271,21 @@
                             </button>
                         </div>
 
+                        <!-- Seletor Contextual para Escala 6x1 (Seg-Sex 8h + Sábado 4h) -->
+                        <div id="calc-6x1-day-box" class="calc-daytype-bar" style="display: none;">
+                            <div class="calc-daytype-info">
+                                <i class="fa-solid fa-calendar-week"></i>
+                                <div>
+                                    <strong>Dia da Semana (Escala 6×1 — 44h)</strong>
+                                    <small>Escolha se o cálculo é de Segunda a Sexta (08:00) ou Sábado (04:00)</small>
+                                </div>
+                            </div>
+                            <div class="calc-daytype-pills">
+                                <button type="button" class="calc-day-pill active" data-daytype="segsex">Seg a Sex (08:00)</button>
+                                <button type="button" class="calc-day-pill" data-daytype="sabado">Sábado (04:00)</button>
+                            </div>
+                        </div>
+
                         <!-- Botões de Ação -->
                         <div class="calc-actions-bar">
                             <button type="button" id="btn-calc-confirmar" class="calc-btn-main">
@@ -340,7 +357,7 @@
     <script src="js/db.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/app.js"></script>
-    <script src="js/calculadora_horas.js"></script>
+    <script src="js/calculadora_horas.js?v=2"></script>
     <script>
         const _origInitCalc = window.initDashboard;
         window.initDashboard = async function() {
