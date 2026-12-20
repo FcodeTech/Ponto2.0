@@ -27,6 +27,31 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+const SELECTED_JORNADA_KEY_PREFIX = 'ponto_selected_jornada_';
+
+function getSavedJornadaKey() {
+    const uid = (currentUser && currentUser.id) ? String(currentUser.id) : null;
+    return uid ? `${SELECTED_JORNADA_KEY_PREFIX}${uid}` : null;
+}
+
+function getPersistedJornada() {
+    const key = getSavedJornadaKey();
+    if (!key) return null;
+    try {
+        return localStorage.getItem(key) || null;
+    } catch (_) {
+        return null;
+    }
+}
+
+function savePersistedJornada(jornadaValue) {
+    const key = getSavedJornadaKey();
+    if (!key || !jornadaValue) return;
+    try {
+        localStorage.setItem(key, String(jornadaValue));
+    } catch (_) {}
+}
+
 window.initTimeTrackerDefaults = function() {
     if (!currentUser) return;
     if (typeof window.applyJornadaLabelsToDOM === 'function') {
@@ -35,9 +60,17 @@ window.initTimeTrackerDefaults = function() {
     const pontoJornada = document.getElementById('ponto-jornada');
     const pontoTipoExtra = document.getElementById('ponto-tipo-extra');
     
-    if (pontoJornada && currentUser.hourType) {
-        pontoJornada.value = currentUser.hourType;
-        pontoJornada.dispatchEvent(new Event('change'));
+    if (pontoJornada) {
+        const savedJornada = getPersistedJornada();
+        const hasOption = (val) => val && Array.from(pontoJornada.options).some(opt => opt.value === val);
+        const preferred = hasOption(savedJornada)
+            ? savedJornada
+            : (hasOption(currentUser.hourType) ? currentUser.hourType : pontoJornada.value);
+
+        if (preferred) {
+            pontoJornada.value = preferred;
+            pontoJornada.dispatchEvent(new Event('change'));
+        }
     }
     if (pontoTipoExtra && currentUser.overtimeType) {
         pontoTipoExtra.value = currentUser.overtimeType;
@@ -132,6 +165,10 @@ if(pontoJornada) {
     pontoJornada.addEventListener('change', (e) => {
         clearTimeInputs();
         const type = e.target.value;
+        // Persistir escolha apenas quando alterada pelo usuário (não ao carregar registro em edição)
+        if (e.isTrusted && !editingRecordId) {
+            savePersistedJornada(type);
+        }
         const blocoPauseSimples   = document.getElementById('bloco-pausa-simples');
         const blocoPausasFlex     = document.getElementById('bloco-pausas-flexiveis');
         const inputPausa   = document.getElementById('ponto-pausa');

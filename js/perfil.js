@@ -192,6 +192,13 @@ if (profileForm) {
             currentUser.journeyPauseEnd = journeyPauseEnd;
             currentUser.journeyEnd = journeyEnd;
 
+            // Sincroniza preferência persistida da tela Registrar Ponto
+            try {
+                if (currentUser.id && hourType) {
+                    localStorage.setItem(`ponto_selected_jornada_${currentUser.id}`, String(hourType));
+                }
+            } catch (_) {}
+
             // Atualiza a sidebar e a view
             const sidebarName = document.getElementById('sidebar-user-name');
             if (sidebarName) sidebarName.textContent = name;
