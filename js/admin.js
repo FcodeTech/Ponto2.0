@@ -389,7 +389,7 @@ async function initAdminJornadasCard() {
     if (_jornadasCardBound) return;
     _jornadasCardBound = true;
 
-    const keys = ['8h', '7h20', '4h', 'extra'];
+    const keys = ['8h', '7h20', '7h20flex', '4h', 'extra'];
 
     keys.forEach(key => {
         const hInput = document.getElementById(`j-hours-${key}`);
@@ -495,7 +495,7 @@ function updateSingleJornadaPreview(key) {
 }
 
 function populateJornadasInputs(cfg) {
-    ['8h', '7h20', '4h', 'extra'].forEach(key => {
+    ['8h', '7h20', '7h20flex', '4h', 'extra'].forEach(key => {
         const item = (cfg && cfg[key]) ? cfg[key] : window.DEFAULT_JORNADAS[key];
         const hInput = document.getElementById(`j-hours-${key}`);
         const mInput = document.getElementById(`j-mins-${key}`);
@@ -515,7 +515,7 @@ async function saveAllJornadasFromCard(isReset = false) {
 
     try {
         const newCfg = {};
-        ['8h', '7h20', '4h', 'extra'].forEach(key => {
+        ['8h', '7h20', '7h20flex', '4h', 'extra'].forEach(key => {
             const { h, m } = clampJornadaInputs(key);
             newCfg[key] = { hours: h, minutes: m };
             updateSingleJornadaPreview(key);

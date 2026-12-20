@@ -323,7 +323,7 @@
         }
         .jornadas-cards-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 16px;
             padding: 20px 24px;
         }
@@ -660,7 +660,34 @@
                                 </div>
                             </div>
 
-                            <!-- 3. Jornada Reduzida Corrida (Padrão 4 Horas Corridas) -->
+                            <!-- 3. Jornada Flexível (Padrão 7h20 Flexível) -->
+                            <div class="jornada-edit-card" style="--j-color: #8b5cf6;" data-jornada-key="7h20flex">
+                                <div class="jornada-card-top">
+                                    <div class="jornada-icon-badge"><i class="fa-solid fa-sliders"></i></div>
+                                    <span class="jornada-type-pill">Flexível</span>
+                                </div>
+                                <div class="jornada-preview-box">
+                                    <span class="jornada-preview-caption">Exibição no Sistema</span>
+                                    <div class="jornada-preview-title" id="j-preview-7h20flex">Jornada 7h20 Flexível</div>
+                                </div>
+                                <div class="jornada-time-editor">
+                                    <div class="jornada-field-unit">
+                                        <input type="number" id="j-hours-7h20flex" min="0" max="24" value="7" inputmode="numeric" aria-label="Horas da jornada flexível">
+                                        <span>h</span>
+                                    </div>
+                                    <span class="jornada-time-sep">:</span>
+                                    <div class="jornada-field-unit">
+                                        <input type="number" id="j-mins-7h20flex" min="0" max="59" value="20" inputmode="numeric" aria-label="Minutos da jornada flexível">
+                                        <span>min</span>
+                                    </div>
+                                </div>
+                                <div class="jornada-meta-footer">
+                                    <span>Carga diária:</span>
+                                    <strong id="j-meta-7h20flex">07h 20m (440 min)</strong>
+                                </div>
+                            </div>
+
+                            <!-- 4. Jornada Reduzida Corrida (Padrão 4 Horas Corridas) -->
                             <div class="jornada-edit-card" style="--j-color: #10b981;" data-jornada-key="4h">
                                 <div class="jornada-card-top">
                                     <div class="jornada-icon-badge"><i class="fa-solid fa-hourglass-half"></i></div>
@@ -687,7 +714,7 @@
                                 </div>
                             </div>
 
-                            <!-- 4. Jornada Horas Extras Corridas -->
+                            <!-- 5. Jornada Horas Extras Corridas -->
                             <div class="jornada-edit-card" style="--j-color: #f59e0b;" data-jornada-key="extra">
                                 <div class="jornada-card-top">
                                     <div class="jornada-icon-badge"><i class="fa-solid fa-bolt"></i></div>

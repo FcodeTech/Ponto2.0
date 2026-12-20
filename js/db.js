@@ -1066,6 +1066,14 @@ window.DEFAULT_JORNADAS = {
         corrida: true,
         isExtraOnly: false
     },
+    '7h20flex': {
+        key: '7h20flex',
+        hours: 7,
+        minutes: 20,
+        corrida: false,
+        flex: true,
+        isExtraOnly: false
+    },
     '4h': {
         key: '4h',
         hours: 4,
@@ -1135,9 +1143,8 @@ window.formatJornadaLabel = function (key, hours, minutes) {
     }
 
     if (key === '7h20flex') {
-        if (h === 7 && m === 20) return 'Jornada 7h20 Flexível';
         if (m === 0) return `Jornada ${h} Horas Flexível`;
-        return `Jornada ${hhmm} Flexível`;
+        return `Jornada ${h}h${String(m).padStart(2, '0')} Flexível`;
     }
 
     const def = window.DEFAULT_JORNADAS[key];
@@ -1155,10 +1162,6 @@ window.formatJornadaLabel = function (key, hours, minutes) {
 
 window.getJornadaLabel = function (key) {
     const cfg = window.getJornadasConfigSync();
-    if (key === '7h20flex') {
-        const ref = cfg['7h20'] || window.DEFAULT_JORNADAS['7h20'];
-        return window.formatJornadaLabel('7h20flex', ref.hours, ref.minutes);
-    }
     if (cfg[key]) {
         return window.formatJornadaLabel(key, cfg[key].hours, cfg[key].minutes);
     }
@@ -1170,15 +1173,11 @@ window.getJornadaTargetMinutes = function (key) {
     if (key === 'extra') {
         return 0;
     }
-    if (key === '7h20flex') {
-        const ref = cfg['7h20'] || window.DEFAULT_JORNADAS['7h20'];
-        return (ref.hours * 60) + ref.minutes;
-    }
     if (cfg[key]) {
         return (cfg[key].hours * 60) + cfg[key].minutes;
     }
     if (key === '8h') return 8 * 60;
-    if (key === '7h20') return (7 * 60) + 20;
+    if (key === '7h20' || key === '7h20flex') return (7 * 60) + 20;
     if (key === '4h') return 4 * 60;
     return 0;
 };
