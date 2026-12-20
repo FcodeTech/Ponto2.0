@@ -770,11 +770,11 @@
 
         const paramRows = [];
         const resultRows = [];
-        const alertRows = [];
+        const alertItems = [];
 
         if (workdayResult && workdayPayload) {
             const pausesSummary = pausesList.length > 0
-                ? pausesList.map((p, i) => `Pausa ${i + 1}: ${p.pausa} às ${p.retorno}`).join(' | ')
+                ? pausesList.map((p, i) => `Pausa ${i + 1}: ${p.pausa} às ${p.retorno}`).join('  |  ')
                 : 'Sem pausas registradas';
 
             paramRows.push(
@@ -813,32 +813,38 @@
             );
 
             if (workdayResult.alerts && workdayResult.alerts.length > 0) {
-                workdayResult.alerts.forEach(a => alertRows.push([a.text]));
+                workdayResult.alerts.forEach(a => alertItems.push({ type: a.type || 'info', text: a.text }));
             } else {
-                alertRows.push(['Nenhum aviso ou pendência de conformidade CLT para esta simulação.']);
+                alertItems.push({ type: 'ok', text: 'Nenhum aviso ou pendência de conformidade CLT para esta simulação.' });
             }
         }
+
+        const alertRows = alertItems.map(a => [a.text]);
 
         const scaleComparisonRows = Object.values(SCALES).map(sc => {
             const r = calculateHourlyRates(base.salary, sc.key, sc.divisor);
             const dailyStr = sc.hasSabadoSplit ? '08:00 / 04:00 (Sáb)' : formatMinutesToHHMM(sc.dailyMinutes);
             return [
+                sc.key === base.scaleKey ? '★ ATIVA' : '—',
                 sc.label,
                 dailyStr,
                 `${sc.weeklyHours}h/sem`,
                 sc.divisor,
                 Number(r.hourlyNormal.toFixed(2)),
                 Number(r.hourly50.toFixed(2)),
-                Number(r.hourly100.toFixed(2))
+                Number(r.hourly100.toFixed(2)),
+                sc.key === base.scaleKey
             ];
         });
 
         return {
             emittedAt,
+            originLabel,
             user,
             baseRows,
             paramRows,
             resultRows,
+            alertItems,
             alertRows,
             scaleComparisonRows
         };
@@ -867,129 +873,391 @@
         const doc = new jsPDFCtor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
         const pageWidth = doc.internal.pageSize.getWidth();
         const pageHeight = doc.internal.pageSize.getHeight();
-        const margin = 14;
+        const margin = 13;
+        const contentW = pageWidth - margin * 2;
 
-        // Cabeçalho visual
-        doc.setFillColor(0, 102, 204);
-        doc.rect(0, 0, pageWidth, 28, 'F');
-        doc.setTextColor(255, 255, 255);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(15);
-        doc.text('Relatório — Calculadora de Horas (CLT)', margin, 12);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9.5);
-        doc.text('Simulação de horas trabalhadas, extras, adicional noturno e comparativo de escala', margin, 19);
-        doc.text(`Emitido em: ${sections.emittedAt}`, pageWidth - margin, 12, { align: 'right' });
-        doc.text(`Usuário: ${sections.user.name} (${sections.user.role})`, pageWidth - margin, 19, { align: 'right' });
+        // Paleta Executiva Moderna
+        const C = {
+            navy:      [15, 23, 42],
+            navySoft:  [30, 41, 59],
+            blue:      [37, 99, 235],
+            blueLight: [239, 246, 255],
+            emerald:   [5, 150, 105],
+            emLight:   [236, 253, 245],
+            emDark:    [6, 95, 70],
+            amber:     [217, 119, 6],
+            ambLight:  [255, 251, 235],
+            violet:    [124, 58, 237],
+            vioLight:  [245, 243, 255],
+            slateBg:   [248, 250, 252],
+            border:    [226, 232, 240],
+            text:      [15, 23, 42],
+            muted:     [100, 116, 139],
+            white:     [255, 255, 255]
+        };
 
-        let y = 35;
+        const hasRounded = typeof doc.roundedRect === 'function';
+        const drawBox = (x, y, w, h, r, style) => {
+            if (hasRounded) doc.roundedRect(x, y, w, h, r, r, style);
+            else doc.rect(x, y, w, h, style);
+        };
 
-        const addSectionTable = (title, head, body, headerColor, opts = {}) => {
-            if (y > pageHeight - 40) {
-                doc.addPage();
-                y = 18;
+        const drawHeader = (isSecondPage) => {
+            doc.setFillColor(...C.navy);
+            doc.rect(0, 0, pageWidth, isSecondPage ? 20 : 34, 'F');
+            doc.setFillColor(...C.blue);
+            doc.rect(0, isSecondPage ? 20 : 34, pageWidth, 2, 'F');
+
+            if (isSecondPage) {
+                doc.setTextColor(...C.white);
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(12);
+                doc.text('Comparativo de Valores por Hora — Todas as Escalas', margin, 12.5);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8.5);
+                doc.setTextColor(203, 213, 225);
+                doc.text(`Salário base: ${formatCurrencyBR(snap.rates.salary)}`, pageWidth - margin, 12.5, { align: 'right' });
+                return;
             }
-            doc.setTextColor(30, 41, 59);
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(11);
-            doc.text(title, margin, y);
-            y += 3;
 
+            // Eyebrow
+            doc.setTextColor(147, 197, 253);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.5);
+            doc.text('RELATÓRIO ANALÍTICO  •  CLT  •  EC 141/2026', margin, 10.5);
+
+            // Título principal
+            doc.setTextColor(...C.white);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(17);
+            doc.text('Calculadora de Horas & Extras', margin, 19);
+
+            // Subtítulo
+            doc.setTextColor(203, 213, 225);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.8);
+            doc.text('Demonstrativo completo de valor-hora, jornada, horas extras e adicional noturno', margin, 26);
+
+            // Cartão de metadados à direita
+            const metaW = 66;
+            const metaX = pageWidth - margin - metaW;
+            doc.setFillColor(...C.navySoft);
+            drawBox(metaX, 6.5, metaW, 21.5, 2.2, 'F');
+            doc.setDrawColor(51, 65, 85);
+            doc.setLineWidth(0.25);
+            drawBox(metaX, 6.5, metaW, 21.5, 2.2, 'S');
+
+            doc.setFontSize(7);
+            doc.setTextColor(148, 163, 184);
+            doc.setFont('helvetica', 'bold');
+            doc.text('EMITIDO EM', metaX + 3.5, 11.2);
+            doc.text('COLABORADOR / USUÁRIO', metaX + 3.5, 19.2);
+
+            doc.setFontSize(8);
+            doc.setTextColor(...C.white);
+            doc.setFont('helvetica', 'normal');
+            doc.text(sections.emittedAt, metaX + 3.5, 15.1);
+            const userLabel = `${sections.user.name} (${sections.user.role})`;
+            doc.text(userLabel.length > 34 ? userLabel.substring(0, 32) + '…' : userLabel, metaX + 3.5, 23.1);
+        };
+
+        const drawSectionTitle = (title, color, yPos) => {
+            doc.setFillColor(...color);
+            drawBox(margin, yPos - 3.6, 2.2, 4.8, 0.8, 'F');
+            doc.setTextColor(...C.text);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(10.5);
+            doc.text(title, margin + 4.5, yPos);
+            doc.setDrawColor(...C.border);
+            doc.setLineWidth(0.3);
+            if (typeof doc.line === 'function') {
+                doc.line(margin, yPos + 2.2, pageWidth - margin, yPos + 2.2);
+            }
+            return yPos + 5;
+        };
+
+        const drawKpiCard = (x, yPos, w, h, label, value, sub, accentColor) => {
+            doc.setFillColor(...C.white);
+            doc.setDrawColor(...C.border);
+            doc.setLineWidth(0.3);
+            drawBox(x, yPos, w, h, 2, 'FD');
+
+            // Barra superior colorida
+            doc.setFillColor(...accentColor);
+            drawBox(x, yPos, w, 1.8, 0.8, 'F');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(6.6);
+            doc.setTextColor(...C.muted);
+            doc.text(label.toUpperCase(), x + 3.2, yPos + 6.2);
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(11.5);
+            doc.setTextColor(...C.text);
+            doc.text(value, x + 3.2, yPos + 12.2);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(6.8);
+            doc.setTextColor(...C.muted);
+            doc.text(sub, x + 3.2, yPos + 16.5);
+        };
+
+        const drawModernTable = (startY, head, body, headBg, opts = {}) => {
             doc.autoTable({
-                startY: y,
+                startY,
                 margin: { left: margin, right: margin },
                 head: [head],
-                body: body,
-                theme: 'grid',
+                body,
+                theme: 'plain',
                 styles: {
-                    fontSize: 9,
-                    cellPadding: 2.8,
-                    textColor: [30, 41, 59],
-                    lineColor: [203, 213, 225],
-                    lineWidth: 0.2
+                    fontSize: opts.fontSize || 8.6,
+                    cellPadding: opts.cellPadding || { top: 2.7, right: 3.5, bottom: 2.7, left: 3.5 },
+                    textColor: C.text,
+                    lineColor: C.border,
+                    lineWidth: { top: 0, right: 0, bottom: 0.2, left: 0 }
                 },
                 headStyles: {
-                    fillColor: headerColor,
-                    textColor: [255, 255, 255],
-                    fontStyle: 'bold'
+                    fillColor: headBg,
+                    textColor: C.white,
+                    fontStyle: 'bold',
+                    fontSize: opts.headFontSize || 8.2,
+                    cellPadding: { top: 2.6, right: 3.5, bottom: 2.6, left: 3.5 }
+                },
+                alternateRowStyles: {
+                    fillColor: C.slateBg
                 },
                 columnStyles: opts.columnStyles || {
-                    0: { cellWidth: 85, fontStyle: 'bold' },
-                    1: { cellWidth: 'auto' }
+                    0: { cellWidth: 88, fontStyle: 'bold', textColor: C.navySoft },
+                    1: { cellWidth: 'auto', halign: 'right' }
                 },
                 didParseCell: opts.didParseCell || undefined
             });
-            y = doc.lastAutoTable.finalY + 9;
+            return doc.lastAutoTable.finalY;
         };
 
-        // 1. Base Salarial
-        addSectionTable(
-            '1. Base Salarial e Escala de Trabalho',
-            ['Informação', 'Valor'],
-            sections.baseRows,
-            [0, 102, 204]
-        );
+        // ── PÁGINA 1 ──────────────────────────────────────────────────────────
+        drawHeader(false);
+        let y = 43;
 
-        // 2 e 3. Jornada Apurada (quando disponível)
+        // Cards KPI da Base Salarial (3 colunas)
+        const gap = 3.5;
+        const card3W = (contentW - gap * 2) / 3;
+        drawKpiCard(margin, y, card3W, 19.5, 'Hora Normal', formatCurrencyBR(snap.rates.hourlyNormal), `Divisor ${snap.rates.divisor}h/mês`, C.blue);
+        drawKpiCard(margin + card3W + gap, y, card3W, 19.5, 'Hora Extra 50%', formatCurrencyBR(snap.rates.hourly50), 'Fator 1,5× sobre a hora normal', C.amber);
+        drawKpiCard(margin + (card3W + gap) * 2, y, card3W, 19.5, 'Hora Extra 100%', formatCurrencyBR(snap.rates.hourly100), 'Fator 2,0× (Domingos / Feriados)', C.emerald);
+        y += 26;
+
+        // Seção 1: Base Salarial e Escala
+        y = drawSectionTitle('1. Base Salarial e Escala de Trabalho', C.blue, y);
+        y = drawModernTable(y, ['Informação', 'Valor'], sections.baseRows, C.navySoft) + 7;
+
+        // Quando houver jornada calculada
         if (sections.paramRows.length > 0 && sections.resultRows.length > 0) {
-            addSectionTable(
-                '2. Parâmetros da Jornada e Pausas',
-                ['Parâmetro', 'Detalhe'],
-                sections.paramRows,
-                [51, 65, 85]
+            const wr = snap.workdayResult;
+
+            // Banner Total a Receber (destaque executivo)
+            doc.setFillColor(...C.emLight);
+            doc.setDrawColor(...C.emerald);
+            doc.setLineWidth(0.35);
+            drawBox(margin, y, contentW, 17, 2.2, 'FD');
+            doc.setFillColor(...C.emerald);
+            drawBox(margin, y, 2.5, 17, 1, 'F');
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.2);
+            doc.setTextColor(...C.emDark);
+            doc.text('TOTAL APURADO A RECEBER NO DIA', margin + 6, y + 6.5);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(7.4);
+            doc.setTextColor(...C.muted);
+            doc.text(
+                `Normais (${formatCurrencyBR(wr.normalPay)})  +  Extras (${formatCurrencyBR(wr.extraBasePay)})  +  Noturno (${formatCurrencyBR(wr.nightPayTotal)})`,
+                margin + 6,
+                y + 12.2
             );
 
-            addSectionTable(
-                '3. Resultado Apurado (CLT)',
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(15.5);
+            doc.setTextColor(...C.emDark);
+            doc.text(formatCurrencyBR(wr.totalDayPay), pageWidth - margin - 5, y + 10.8, { align: 'right' });
+            y += 23;
+
+            // Cards KPI do Resultado (4 colunas)
+            const card4W = (contentW - gap * 3) / 4;
+            drawKpiCard(margin, y, card4W, 19, 'Horas Trabalhadas', formatMinutesToHHMM(wr.workedMinutes), `Pausas: ${formatMinutesToHHMM(wr.totalPauseMinutes)}`, C.blue);
+            drawKpiCard(margin + card4W + gap, y, card4W, 19, 'Horas Extras', formatMinutesToHHMM(wr.extraMinutes), `Meta: ${formatMinutesToHHMM(wr.targetMinutes)}`, C.amber);
+            drawKpiCard(margin + (card4W + gap) * 2, y, card4W, 19, 'Valor Extra', formatCurrencyBR(wr.extraBasePay), `Alíquota ${wr.extraPct}%`, C.emerald);
+            drawKpiCard(
+                margin + (card4W + gap) * 3,
+                y,
+                card4W,
+                19,
+                'Adic. Noturno',
+                formatCurrencyBR(wr.nightPayTotal),
+                wr.noturnoEnabled ? `${formatMinutesToHHMM(wr.totalNightComputedMin)} comp.` : 'Desativado',
+                C.violet
+            );
+            y += 25;
+
+            // Seção 2: Parâmetros da Jornada
+            y = drawSectionTitle('2. Parâmetros da Jornada e Pausas', C.navySoft, y);
+            y = drawModernTable(
+                y,
+                ['Parâmetro', 'Detalhe'],
+                sections.paramRows,
+                C.navySoft,
+                {
+                    columnStyles: {
+                        0: { cellWidth: 68, fontStyle: 'bold', textColor: C.navySoft },
+                        1: { cellWidth: 'auto', halign: 'left' }
+                    }
+                }
+            ) + 7;
+
+            // Quebra de página limpa se necessário
+            if (y > pageHeight - 95) {
+                doc.addPage();
+                y = 20;
+            }
+
+            // Seção 3: Resultado Apurado
+            y = drawSectionTitle('3. Detalhamento da Apuração (CLT)', C.emerald, y);
+            y = drawModernTable(
+                y,
                 ['Indicador', 'Apuração'],
                 sections.resultRows,
-                [22, 163, 74],
+                C.emerald,
                 {
                     didParseCell: (data) => {
                         if (data.section === 'body' && data.row.index === sections.resultRows.length - 1) {
-                            data.cell.styles.fillColor = [220, 252, 231];
-                            data.cell.styles.textColor = [20, 83, 45];
+                            data.cell.styles.fillColor = C.emLight;
+                            data.cell.styles.textColor = C.emDark;
                             data.cell.styles.fontStyle = 'bold';
-                            data.cell.styles.fontSize = 10;
+                            data.cell.styles.fontSize = 9.4;
                         }
                     }
                 }
-            );
+            ) + 7;
 
-            addSectionTable(
-                '4. Avisos e Conformidade CLT',
-                ['Observação'],
-                sections.alertRows,
-                [124, 58, 237],
-                {
-                    columnStyles: { 0: { cellWidth: 'auto', fontStyle: 'normal' } }
+            // Seção 4: Avisos e Conformidade CLT (Callout cards modernos)
+            if (y > pageHeight - 40) {
+                doc.addPage();
+                y = 20;
+            }
+            y = drawSectionTitle('4. Avisos e Conformidade CLT', C.violet, y);
+            sections.alertItems.forEach(item => {
+                const styleMap = {
+                    warn:   { bg: C.ambLight, bar: C.amber },
+                    purple: { bg: C.vioLight, bar: C.violet },
+                    ok:     { bg: C.emLight,  bar: C.emerald },
+                    info:   { bg: C.blueLight, bar: C.blue }
+                };
+                const st = styleMap[item.type] || styleMap.info;
+                const lines = typeof doc.splitTextToSize === 'function'
+                    ? doc.splitTextToSize(item.text, contentW - 10)
+                    : [item.text];
+                const boxH = Math.max(9.5, lines.length * 4.1 + 4.5);
+
+                if (y + boxH > pageHeight - 16) {
+                    doc.addPage();
+                    y = 20;
                 }
-            );
+                doc.setFillColor(...st.bg);
+                drawBox(margin, y, contentW, boxH, 1.5, 'F');
+                doc.setFillColor(...st.bar);
+                drawBox(margin, y, 2, boxH, 0.8, 'F');
+
+                doc.setTextColor(...C.text);
+                doc.setFont('helvetica', 'normal');
+                doc.setFontSize(8.2);
+                doc.text(lines, margin + 5, y + 5.6);
+                y += boxH + 2.8;
+            });
         } else {
-            doc.setTextColor(100, 116, 139);
+            doc.setFillColor(...C.slateBg);
+            doc.setDrawColor(...C.border);
+            drawBox(margin, y, contentW, 14, 2, 'FD');
+            doc.setTextColor(...C.muted);
             doc.setFont('helvetica', 'italic');
-            doc.setFontSize(9.5);
-            doc.text('Observação: nenhuma jornada (Início e Fim) foi informada até o momento. Apenas a base salarial e valores por hora foram exportados.', margin, y, { maxWidth: pageWidth - margin * 2 });
+            doc.setFontSize(8.8);
+            doc.text(
+                'Nenhuma jornada (Início e Fim) foi informada até o momento. Este relatório apresenta a base salarial e o comparativo de valores por hora na página seguinte.',
+                margin + 4,
+                y + 6.2,
+                { maxWidth: contentW - 8 }
+            );
         }
 
-        // Rodapé em todas as páginas
+        // ── PÁGINA 2: COMPARATIVO DE ESCALAS ─────────────────────────────────
+        doc.addPage();
+        drawHeader(true);
+        let y2 = 30;
+        y2 = drawSectionTitle('Comparativo de Valor-Hora em Todas as Escalas', C.blue, y2);
+
+        const pdfCompBody = sections.scaleComparisonRows.map(r => [
+            r[0] === '★ ATIVA' ? 'ATIVA' : '',
+            r[1],
+            r[2],
+            r[3],
+            `${r[4]}h`,
+            formatCurrencyBR(r[5]),
+            formatCurrencyBR(r[6]),
+            formatCurrencyBR(r[7])
+        ]);
+
+        drawModernTable(
+            y2,
+            ['Status', 'Escala de Trabalho', 'Carga Diária', 'Semanal', 'Divisor', 'Normal', 'Extra 50%', 'Extra 100%'],
+            pdfCompBody,
+            C.navySoft,
+            {
+                fontSize: 7.7,
+                headFontSize: 7.6,
+                cellPadding: { top: 2.5, right: 2.2, bottom: 2.5, left: 2.2 },
+                columnStyles: {
+                    0: { cellWidth: 13, halign: 'center', fontStyle: 'bold', textColor: C.blue },
+                    1: { cellWidth: 66, halign: 'left' },
+                    2: { cellWidth: 23, halign: 'center' },
+                    3: { cellWidth: 15, halign: 'center' },
+                    4: { cellWidth: 13, halign: 'center' },
+                    5: { cellWidth: 18, halign: 'right' },
+                    6: { cellWidth: 18, halign: 'right' },
+                    7: { cellWidth: 18, halign: 'right' }
+                },
+                didParseCell: (data) => {
+                    if (data.section === 'body' && sections.scaleComparisonRows[data.row.index]?.[8]) {
+                        data.cell.styles.fillColor = C.blueLight;
+                        data.cell.styles.fontStyle = 'bold';
+                        data.cell.styles.textColor = C.navy;
+                    }
+                }
+            }
+        );
+
+        // Rodapé refinado em todas as páginas
         const totalPages = doc.internal.getNumberOfPages();
         for (let p = 1; p <= totalPages; p++) {
             doc.setPage(p);
+            doc.setDrawColor(...C.border);
+            doc.setLineWidth(0.25);
+            if (typeof doc.line === 'function') {
+                doc.line(margin, pageHeight - 12, pageWidth - margin, pageHeight - 12);
+            }
             doc.setFont('helvetica', 'normal');
-            doc.setFontSize(7.5);
-            doc.setTextColor(100, 116, 139);
+            doc.setFontSize(7.2);
+            doc.setTextColor(...C.muted);
             doc.text(
                 'Simulação informativa baseada na CLT, EC 141/2026, Decreto 13.173/2026 e Súmula 60, II do TST.',
                 margin,
-                pageHeight - 8
+                pageHeight - 7.5
             );
-            doc.text(`Página ${p} de ${totalPages}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
+            doc.setFont('helvetica', 'bold');
+            doc.text(`Página ${p} de ${totalPages}`, pageWidth - margin, pageHeight - 7.5, { align: 'right' });
         }
 
         const filename = `relatorio_calculadora_horas_${getExportFileStamp()}.pdf`;
         doc.save(filename);
-        notifyExport('Relatório em PDF exportado com sucesso!', 'success');
+        notifyExport('Relatório executivo em PDF exportado com sucesso!', 'success');
     }
 
     function exportCalcToExcel() {
@@ -1008,17 +1276,36 @@
         const sections = buildExportSections(snap);
         const wb = XLSXLib.utils.book_new();
 
-        // Aba 1: Relatório Completo
+        // ── Aba 1: Relatório Completo (layout executivo estruturado) ─────────
         const sheetRows = [
-            ['RELATÓRIO — CALCULADORA DE HORAS E EXTRAS (CLT)'],
+            ['RELATÓRIO EXECUTIVO — CALCULADORA DE HORAS E EXTRAS (CLT • EC 141/2026)'],
             ['Emitido em:', sections.emittedAt],
-            ['Usuário:', `${sections.user.name} (${sections.user.role})`],
+            ['Usuário / Cargo:', `${sections.user.name} (${sections.user.role})`],
             ['E-mail:', sections.user.email],
+            ['Origem da Apuração:', sections.originLabel],
+            [],
+            ['RESUMO RÁPIDO (INDICADORES PRINCIPAIS)'],
+            ['Indicador', 'Valor'],
+            ['Valor da Hora Normal', formatCurrencyBR(snap.rates.hourlyNormal)],
+            ['Valor da Hora Extra 50%', formatCurrencyBR(snap.rates.hourly50)],
+            ['Valor da Hora Extra 100%', formatCurrencyBR(snap.rates.hourly100)]
+        ];
+
+        if (snap.workdayResult) {
+            sheetRows.push(
+                ['Horas Trabalhadas (Líquidas)', formatMinutesToHHMM(snap.workdayResult.workedMinutes)],
+                ['Horas Extras Apuradas', formatMinutesToHHMM(snap.workdayResult.extraMinutes)],
+                ['Adicional Noturno Total', formatCurrencyBR(snap.workdayResult.nightPayTotal)],
+                ['TOTAL A RECEBER NO DIA', formatCurrencyBR(snap.workdayResult.totalDayPay)]
+            );
+        }
+
+        sheetRows.push(
             [],
             ['1. BASE SALARIAL E ESCALA DE TRABALHO'],
             ['Informação', 'Valor'],
             ...sections.baseRows
-        ];
+        );
 
         if (sections.paramRows.length > 0 && sections.resultRows.length > 0) {
             sheetRows.push(
@@ -1038,26 +1325,34 @@
         } else {
             sheetRows.push(
                 [],
-                ['Observação: nenhuma jornada (Início e Fim) foi informada até o momento. Apenas a base salarial e valores por hora foram exportados.']
+                ['Observação: nenhuma jornada (Início e Fim) foi informada até o momento. Apenas a base salarial e o comparativo de escalas foram exportados.']
             );
         }
 
+        sheetRows.push(
+            [],
+            ['Simulação informativa baseada na CLT, EC 141/2026, Decreto 13.173/2026 e Súmula 60, II do TST.']
+        );
+
         const ws1 = XLSXLib.utils.aoa_to_sheet(sheetRows);
         ws1['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 1 } }];
-        ws1['!cols'] = [{ wch: 46 }, { wch: 62 }];
+        ws1['!cols'] = [{ wch: 48 }, { wch: 64 }];
+        ws1['!rows'] = [{ hpt: 28 }];
         XLSXLib.utils.book_append_sheet(wb, ws1, 'Relatório Completo');
 
-        // Aba 2: Comparativo de Valores por Hora em todas as escalas
+        // ── Aba 2: Comparativo de Escalas (com coluna de Status e AutoFiltro) ─
+        const compHeaderRowIdx = 3;
         const compRows = [
             ['COMPARATIVO DE VALORES POR HORA — TODAS AS ESCALAS'],
-            ['Salário Mensal Base:', formatCurrencyBR(snap.rates.salary)],
+            ['Salário Mensal Base:', formatCurrencyBR(snap.rates.salary), 'Escala Atual:', snap.rates.scale.label],
             [],
-            ['Escala de Trabalho', 'Carga Diária', 'Carga Semanal', 'Divisor (h)', 'Hora Normal (R$)', 'Hora Extra 50% (R$)', 'Hora Extra 100% (R$)'],
-            ...sections.scaleComparisonRows
+            ['Status', 'Escala de Trabalho', 'Carga Diária', 'Carga Semanal', 'Divisor (h)', 'Hora Normal (R$)', 'Hora Extra 50% (R$)', 'Hora Extra 100% (R$)'],
+            ...sections.scaleComparisonRows.map(r => r.slice(0, 8))
         ];
         const ws2 = XLSXLib.utils.aoa_to_sheet(compRows);
-        ws2['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }];
+        ws2['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } }];
         ws2['!cols'] = [
+            { wch: 11 },
             { wch: 52 },
             { wch: 20 },
             { wch: 15 },
@@ -1066,11 +1361,26 @@
             { wch: 20 },
             { wch: 21 }
         ];
+        ws2['!rows'] = [{ hpt: 26 }, { hpt: 20 }, { hpt: 8 }, { hpt: 22 }];
+        ws2['!autofilter'] = { ref: `A${compHeaderRowIdx + 1}:H${compHeaderRowIdx + 1 + sections.scaleComparisonRows.length}` };
+
+        // Aplicar formato monetário nativo do Excel nas colunas F, G, H
+        const firstDataRow = compHeaderRowIdx + 2; // 1-indexed
+        const lastDataRow = compHeaderRowIdx + 1 + sections.scaleComparisonRows.length;
+        for (let row = firstDataRow; row <= lastDataRow; row++) {
+            ['F', 'G', 'H'].forEach(col => {
+                const cell = ws2[`${col}${row}`];
+                if (cell && typeof cell.v === 'number') {
+                    cell.z = '"R$" #,##0.00';
+                }
+            });
+        }
+
         XLSXLib.utils.book_append_sheet(wb, ws2, 'Valores por Hora');
 
         const filename = `relatorio_calculadora_horas_${getExportFileStamp()}.xlsx`;
         XLSXLib.writeFile(wb, filename);
-        notifyExport('Relatório em Excel exportado com sucesso!', 'success');
+        notifyExport('Relatório executivo em Excel exportado com sucesso!', 'success');
     }
 
     function bindEvents() {
