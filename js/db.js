@@ -1087,6 +1087,26 @@ window.DEFAULT_JORNADAS = {
         minutes: 0,
         corrida: true,
         isExtraOnly: true
+    },
+    '8h24_2026': {
+        key: '8h24_2026',
+        hours: 8,
+        minutes: 24,
+        corrida: false,
+        isExtraOnly: false,
+        weeklyHours: 42,
+        divisor: 210,
+        vigencia: '16/12/2026'
+    },
+    '8h_2027': {
+        key: '8h_2027',
+        hours: 8,
+        minutes: 0,
+        corrida: false,
+        isExtraOnly: false,
+        weeklyHours: 40,
+        divisor: 200,
+        vigencia: '16/12/2027'
     }
 };
 
@@ -1103,13 +1123,20 @@ function _sanitizeJornadasConfig(raw) {
         if (m > 59) m = 59;
         if (h === 24 && m > 0) m = 0;
 
-        result[key] = {
+        const entry = {
             key: key,
             hours: h,
             minutes: m,
             corrida: def.corrida,
             isExtraOnly: def.isExtraOnly
         };
+
+        if (def.flex) entry.flex = true;
+        if (def.divisor) entry.divisor = def.divisor;
+        if (def.weeklyHours) entry.weeklyHours = def.weeklyHours;
+        if (def.vigencia) entry.vigencia = def.vigencia;
+
+        result[key] = entry;
     });
     return result;
 }
@@ -1147,6 +1174,16 @@ window.formatJornadaLabel = function (key, hours, minutes) {
         return `Jornada ${h}h${String(m).padStart(2, '0')} Flexível`;
     }
 
+    if (key === '8h24_2026') {
+        const timeTxt = m === 0 ? `${h}h` : hhmm;
+        return `Jornada ${timeTxt} — 16/12/2026 (42h/sem • Div. 210)`;
+    }
+
+    if (key === '8h_2027') {
+        const timeTxt = m === 0 ? `${h}h` : hhmm;
+        return `Jornada ${timeTxt} — 16/12/2027 (40h/sem • Div. 200)`;
+    }
+
     const def = window.DEFAULT_JORNADAS[key];
     const isCorrida = def ? def.corrida : (key === '7h20' || key === '4h');
 
@@ -1177,9 +1214,26 @@ window.getJornadaTargetMinutes = function (key) {
         return (cfg[key].hours * 60) + cfg[key].minutes;
     }
     if (key === '8h') return 8 * 60;
+    if (key === '8h24_2026') return (8 * 60) + 24;
+    if (key === '8h_2027') return 8 * 60;
     if (key === '7h20' || key === '7h20flex') return (7 * 60) + 20;
     if (key === '4h') return 4 * 60;
     return 0;
+};
+
+/**
+ * Retorna o divisor mensal para cálculo do salário-hora conforme a jornada.
+ * - Novas jornadas (Decreto nº 13.173/2026): 8h24_2026 -> 210 | 8h_2027 -> 200
+ * - Jornadas antigas (8h, 7h20, 7h20flex, 4h, extra): preserva 220 (sem alterar cálculos legados).
+ */
+window.getJornadaDivisor = function (key) {
+    const cfg = window.getJornadasConfigSync();
+    if (cfg && cfg[key] && cfg[key].divisor > 0) {
+        return cfg[key].divisor;
+    }
+    if (key === '8h24_2026') return 210;
+    if (key === '8h_2027') return 200;
+    return 220;
 };
 
 window.applyJornadaLabelsToDOM = function () {

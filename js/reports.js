@@ -211,7 +211,10 @@ async function updateReportTotals() {
     currentReportData.forEach(r => {
         const user = userMap[r.userId];
         const baseSalary = user ? (user.baseSalary || 0) : 0;
-        const valorHora = baseSalary / 220;
+        const divisorUser = (typeof window.getJornadaDivisor === 'function')
+            ? window.getJornadaDivisor(user?.hourType || '8h')
+            : 220;
+        const valorHora = baseSalary / divisorUser;
         
         totalWorked            += r.calc.workedMinutes;
         totalE50               += r.calc.extra50;
@@ -249,7 +252,7 @@ async function updateReportTotals() {
                 jornadaStr = `${tipoJornadaStr} (${u.journeyStart} às ${u.journeyEnd})`;
             }
 
-            const valorHora    = (u.baseSalary || 0) / 220;
+            const valorHora    = (u.baseSalary || 0) / (typeof window.getJornadaDivisor === 'function' ? window.getJornadaDivisor(u?.hourType || '8h') : 220);
             const valorNoturno = (valorHora * 0.20) * (totalNoturnoMinutes / 60);
 
             infoPanel.innerHTML = `
@@ -271,7 +274,7 @@ async function updateReportTotals() {
 
     if (singleEmployeeMode && currentReportData.length > 0) {
         const u = userMap[targetUserId] || currentUser;
-        const valorHora    = (u.baseSalary || 0) / 220;
+        const valorHora    = (u.baseSalary || 0) / (typeof window.getJornadaDivisor === 'function' ? window.getJornadaDivisor(u?.hourType || '8h') : 220);
         const valorNoturno = (valorHora * 0.20) * (totalNoturnoMinutes / 60);
         totalMoney += (u.baseSalary || 0);
         // valorNoturno já foi acumulado no loop acima
@@ -300,7 +303,7 @@ async function updateReportTotals() {
         if (relTotInss) relTotInss.textContent = `- ${formatCurrency(inssDiscount)}`;
         if (relInssNoturno) {
             const u = userMap[targetUserId] || currentUser;
-            const valorHora    = (u.baseSalary || 0) / 220;
+            const valorHora    = (u.baseSalary || 0) / (typeof window.getJornadaDivisor === 'function' ? window.getJornadaDivisor(u?.hourType || '8h') : 220);
             const valorNoturno = isNoturnoActive ? ((valorHora * 0.20) * (totalNoturnoMinutes / 60)) : 0;
             relInssNoturno.style.display = (isNoturnoActive && totalNoturnoMinutes > 0) ? 'block' : 'none';
             relInssNoturno.innerHTML = `Adic. Noturno incl.: <strong>${formatCurrency(valorNoturno)}</strong>`;
@@ -380,7 +383,7 @@ async function updateReportTotals() {
         const filterMonth = document.getElementById('filter-month')?.value;
 
         // Calcular média de horas extras e adicionais apurados no relatório
-        const valorHoraU = (u.baseSalary || 0) / 220;
+        const valorHoraU = (u.baseSalary || 0) / (typeof window.getJornadaDivisor === 'function' ? window.getJornadaDivisor(u?.hourType || '8h') : 220);
         const vE50 = (valorHoraU * 1.5) * (totalE50 / 60);
         const vE100 = (valorHoraU * 2.0) * (totalE100 / 60);
         const vNot = isNoturnoActive ? ((valorHoraU * 0.20) * (totalNoturnoMinutes / 60)) : 0;
@@ -482,7 +485,7 @@ async function updateReportTotals() {
         const filterMonth = document.getElementById('filter-month')?.value;
 
         // Média de horas extras apurada para o relatório
-        const valorHoraU = (u.baseSalary || 0) / 220;
+        const valorHoraU = (u.baseSalary || 0) / (typeof window.getJornadaDivisor === 'function' ? window.getJornadaDivisor(u?.hourType || '8h') : 220);
         const vE50 = (valorHoraU * 1.5) * (totalE50 / 60);
         const vE100 = (valorHoraU * 2.0) * (totalE100 / 60);
         const vNot = isNoturnoActive ? ((valorHoraU * 0.20) * (totalNoturnoMinutes / 60)) : 0;

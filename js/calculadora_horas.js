@@ -17,8 +17,8 @@
     ];
 
     const SCALES = {
-        '5x2_42':     { key: '5x2_42',     label: 'Escala 5×2 — 42h semanais (08:24/dia)',                  dailyMinutes: 504,  weeklyHours: 42, divisor: 210, isPlantao: false },
-        '5x2_40':     { key: '5x2_40',     label: 'Escala 5×2 — 40h semanais (08:00/dia)',                  dailyMinutes: 480,  weeklyHours: 40, divisor: 200, isPlantao: false },
+        '5x2_42':     { key: '5x2_42',     label: 'Escala 5×2 — 42h semanais (08:24/dia • Vig. 16/12/2026)',     dailyMinutes: 504,  weeklyHours: 42, divisor: 210, isPlantao: false },
+        '5x2_40':     { key: '5x2_40',     label: 'Escala 5×2 — 40h semanais (08:00/dia • Vig. 16/12/2027)',     dailyMinutes: 480,  weeklyHours: 40, divisor: 200, isPlantao: false },
         '6x1_44':     { key: '6x1_44',     label: 'Escala 6×1 — 44h semanais (07:20/dia)',                  dailyMinutes: 440,  weeklyHours: 44, divisor: 220, isPlantao: false },
         '6x1_44_sab': { key: '6x1_44_sab', label: 'Escala 6×1 — 44h semanais (08:00 Seg–Sex + 04:00 Sáb)', dailyMinutes: 480,  sabadoMinutes: 240, weeklyHours: 44, divisor: 220, isPlantao: false, hasSabadoSplit: true },
         '6x1_42':     { key: '6x1_42',     label: 'Escala 6×1 — 42h semanais (07:00/dia)',                  dailyMinutes: 420,  weeklyHours: 42, divisor: 210, isPlantao: false },

@@ -640,16 +640,23 @@ async function renderFinanceChart(records, employeeId) {
     setChartEmpty(canvas, emptyEl, false);
 
     let targetSalary = 0;
+    let empHourType = '8h';
     try {
         const emp = await db.users.get(String(employeeId));
-        if (emp) targetSalary = emp.baseSalary || 0;
+        if (emp) {
+            targetSalary = emp.baseSalary || 0;
+            empHourType = emp.hourType || '8h';
+        }
     } catch (_) {}
 
     const totalE50  = records.reduce((s, r) => s + (r.calc?.extra50  || 0), 0);
     const totalE100 = records.reduce((s, r) => s + (r.calc?.extra100 || 0), 0);
     const totalNot  = records.reduce((s, r) => s + (r.calc?.minutosNoturnos || 0), 0);
 
-    const valorHora   = targetSalary / 220;
+    const divisorHora = (typeof window.getJornadaDivisor === 'function')
+        ? window.getJornadaDivisor(empHourType)
+        : 220;
+    const valorHora   = targetSalary / divisorHora;
     const valorE50    = (valorHora * 1.5) * (totalE50  / 60);
     const valorE100   = (valorHora * 2.0) * (totalE100 / 60);
     const totalExtras = valorE50 + valorE100;

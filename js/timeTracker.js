@@ -385,11 +385,13 @@ function calculateDay(data) {
     if (typeof window.getJornadaTargetMinutes === 'function') {
         targetMinutes = window.getJornadaTargetMinutes(data.jornada);
     } else {
-        if (data.jornada === '8h')       targetMinutes = 8 * 60;
-        if (data.jornada === '7h20')     targetMinutes = (7 * 60) + 20;
-        if (data.jornada === '7h20flex') targetMinutes = (7 * 60) + 20; // mesma meta: 7h20
-        if (data.jornada === '4h')       targetMinutes = 4 * 60;
-        if (data.jornada === 'extra')    targetMinutes = 0;
+        if (data.jornada === '8h')        targetMinutes = 8 * 60;
+        if (data.jornada === '8h24_2026') targetMinutes = (8 * 60) + 24;
+        if (data.jornada === '8h_2027')   targetMinutes = 8 * 60;
+        if (data.jornada === '7h20')      targetMinutes = (7 * 60) + 20;
+        if (data.jornada === '7h20flex')  targetMinutes = (7 * 60) + 20; // mesma meta: 7h20
+        if (data.jornada === '4h')        targetMinutes = 4 * 60;
+        if (data.jornada === 'extra')     targetMinutes = 0;
     }
 
     let normalMinutes = 0;
@@ -714,7 +716,10 @@ window.updateDashboardStats = async function() {
         const isNoturnoActive = !!settings.noturnoCalculation;
 
         // Money calculations
-        const valorHora    = targetSalary / 220;
+        const divisorHora  = (typeof window.getJornadaDivisor === 'function')
+            ? window.getJornadaDivisor(targetEmployee ? (targetEmployee.hourType || '8h') : '8h')
+            : 220;
+        const valorHora    = targetSalary / divisorHora;
         const valorE50     = (valorHora * 1.5) * (totalE50  / 60);
         const valorE100    = (valorHora * 2)   * (totalE100 / 60);
         const valorNoturno = isNoturnoActive ? ((valorHora * 0.20) * (totalNoturnoMinutes / 60)) : 0;

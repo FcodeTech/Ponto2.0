@@ -16,7 +16,10 @@ async function calcFinanceiro(user, records) {
     const isFgtsActive = !!settings.fgtsCalculation;
 
     const baseSalary = user.baseSalary || 0;
-    const valorHora  = baseSalary / 220;
+    const divisorHora = (typeof window.getJornadaDivisor === 'function')
+        ? window.getJornadaDivisor(user?.hourType || '8h')
+        : 220;
+    const valorHora  = baseSalary / divisorHora;
 
     let tot50 = 0, tot100 = 0, totNoturnoMinutes = 0;
     records.forEach(r => {
@@ -370,7 +373,10 @@ document.getElementById('btn-export-pdf')?.addEventListener('click', async () =>
                 tot100        += rec.calc.extra100      || 0;
             });
 
-            const valorHora    = (u.baseSalary || 0) / 220;
+            const divisorPdf   = (typeof window.getJornadaDivisor === 'function')
+                ? window.getJornadaDivisor(u?.hourType || '8h')
+                : 220;
+            const valorHora    = (u.baseSalary || 0) / divisorPdf;
             const valorHora50  = valorHora * 1.5;
             const valorHora100 = valorHora * 2.0;
             const valorHoraNoturno = valorHora * 1.20; // hora + 20%
