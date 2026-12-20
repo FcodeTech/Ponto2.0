@@ -241,9 +241,12 @@ async function updateReportTotals() {
         if (singleEmployeeMode) {
             const u = userMap[targetUserId] || currentUser;
             let cargoStr = u.role === 'admin' ? 'Administrador' : (u.role || 'Funcionário');
-            let jornadaStr = u.hourType === 'horista' ? 'Horista' : 'Mensalista';
+            const tipoJornadaStr = (typeof window.getJornadaLabel === 'function')
+                ? window.getJornadaLabel(u.hourType || '8h')
+                : (u.hourType === 'horista' ? 'Horista' : 'Mensalista');
+            let jornadaStr = tipoJornadaStr;
             if (u.journeyStart && u.journeyEnd) {
-                jornadaStr = `${u.journeyStart} às ${u.journeyEnd}`;
+                jornadaStr = `${tipoJornadaStr} (${u.journeyStart} às ${u.journeyEnd})`;
             }
 
             const valorHora    = (u.baseSalary || 0) / 220;

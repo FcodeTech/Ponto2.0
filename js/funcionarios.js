@@ -14,6 +14,9 @@ window.initEmployeesScreen = function() {
         setTimeout(() => { window.location.href = 'index.html'; }, 1000);
         return;
     }
+    if (typeof window.applyJornadaLabelsToDOM === 'function') {
+        window.applyJornadaLabelsToDOM();
+    }
     loadEmployees();
 
     // Event Listeners for switching views
@@ -144,7 +147,7 @@ async function loadEmployees() {
                     </div>
                 </td>
                 <td data-label="Cargo">${roleBadge}</td>
-                <td data-label="Jornada">${emp.hourType || '8h'}</td>
+                <td data-label="Jornada">${typeof window.getJornadaLabel === 'function' ? window.getJornadaLabel(emp.hourType || '8h') : (emp.hourType || '8h')}</td>
                 <td data-label="Ações">
                     <button class="btn btn-primary" style="padding: 5px 10px;" data-action="edit" data-id="${emp.id}" title="Editar funcionário">
                         <i class="fa-solid fa-pen"></i>

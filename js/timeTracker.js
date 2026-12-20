@@ -29,6 +29,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
 window.initTimeTrackerDefaults = function() {
     if (!currentUser) return;
+    if (typeof window.applyJornadaLabelsToDOM === 'function') {
+        window.applyJornadaLabelsToDOM();
+    }
     const pontoJornada = document.getElementById('ponto-jornada');
     const pontoTipoExtra = document.getElementById('ponto-tipo-extra');
     
@@ -379,11 +382,15 @@ function calculateDay(data) {
     if (workedMinutes < 0) workedMinutes = 0;
 
     let targetMinutes = 0;
-    if (data.jornada === '8h')       targetMinutes = 8 * 60;
-    if (data.jornada === '7h20')     targetMinutes = (7 * 60) + 20;
-    if (data.jornada === '7h20flex') targetMinutes = (7 * 60) + 20; // mesma meta: 7h20
-    if (data.jornada === '4h')       targetMinutes = 4 * 60;
-    if (data.jornada === 'extra')    targetMinutes = 0;
+    if (typeof window.getJornadaTargetMinutes === 'function') {
+        targetMinutes = window.getJornadaTargetMinutes(data.jornada);
+    } else {
+        if (data.jornada === '8h')       targetMinutes = 8 * 60;
+        if (data.jornada === '7h20')     targetMinutes = (7 * 60) + 20;
+        if (data.jornada === '7h20flex') targetMinutes = (7 * 60) + 20; // mesma meta: 7h20
+        if (data.jornada === '4h')       targetMinutes = 4 * 60;
+        if (data.jornada === 'extra')    targetMinutes = 0;
+    }
 
     let normalMinutes = 0;
     let extra50  = 0;

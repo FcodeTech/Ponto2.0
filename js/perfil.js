@@ -14,6 +14,9 @@ window.initPerfilScreen = async function () {
         console.error('Erro ao atualizar dados do usuário:', e);
     }
 
+    if (typeof window.applyJornadaLabelsToDOM === 'function') {
+        window.applyJornadaLabelsToDOM();
+    }
     populateProfileView(currentUser);
     populateProfileForms(currentUser);
 };
@@ -69,14 +72,11 @@ function populateProfileView(user) {
         : 'R$ 0,00';
     setText('info-salary', salary);
 
-    const journeyMap = {
-        '8h':    'Jornada 8 Horas',
-        '7h20':  'Jornada 07:20 Horas Corridas',
-        '4h':    'Jornada 4 Horas Corridas',
-        'extra': 'Jornada Horas Extras Corridas'
-    };
     const effectiveHourType = user.hourType || '8h';
-    setText('info-journey-type', journeyMap[effectiveHourType] || effectiveHourType);
+    const journeyLabel = (typeof window.getJornadaLabel === 'function')
+        ? window.getJornadaLabel(effectiveHourType)
+        : effectiveHourType;
+    setText('info-journey-type', journeyLabel);
     setText('info-overtime',     (user.overtimeType || '50') + '%');
 
     // Data de Admissão
@@ -196,7 +196,10 @@ if (profileForm) {
             const sidebarName = document.getElementById('sidebar-user-name');
             if (sidebarName) sidebarName.textContent = name;
 
-            populateProfileView(currentUser);
+            if (typeof window.applyJornadaLabelsToDOM === 'function') {
+        window.applyJornadaLabelsToDOM();
+    }
+    populateProfileView(currentUser);
 
             showToast('Perfil atualizado com sucesso!', 'success');
         } catch (err) {

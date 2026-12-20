@@ -83,9 +83,12 @@ async function getReportDataArray(singleEmployeeMode, targetUserId) {
         const u = userMap[targetUserId] || currentUser;
 
         let cargoStr   = u.role === 'admin' ? 'Administrador' : (u.role || 'Funcionário');
-        let jornadaStr = u.hourType === 'horista' ? 'Horista' : 'Mensalista';
+        const tipoJornadaExcel = (typeof window.getJornadaLabel === 'function')
+            ? window.getJornadaLabel(u.hourType || '8h')
+            : (u.hourType === 'horista' ? 'Horista' : 'Mensalista');
+        let jornadaStr = tipoJornadaExcel;
         if (u.journeyStart && u.journeyEnd) {
-            jornadaStr = `${u.journeyStart} às ${u.journeyEnd}`;
+            jornadaStr = `${tipoJornadaExcel} (${u.journeyStart} às ${u.journeyEnd})`;
         }
 
         const { salarioBruto, descontoInss, descontoIrrf, salarioLiquido, adicNoturno, totNoturnoMinutes, isInssActive, isIrrfActive, isNoturnoActive, isFgtsActive, valorFgts, isDecimoActive, valor13, avos13, decimoInfo } =
@@ -333,9 +336,12 @@ document.getElementById('btn-export-pdf')?.addEventListener('click', async () =>
             let cargoStr = u.role === 'admin' ? 'Administrador' : (u.role || 'Funcionário');
             writeField("Cargo", cargoStr, startY); startY += 7;
 
-            let jornadaStr = u.hourType === 'horista' ? 'Horista' : 'Mensalista';
+            const tipoJornadaPdf = (typeof window.getJornadaLabel === 'function')
+                ? window.getJornadaLabel(u.hourType || '8h')
+                : (u.hourType === 'horista' ? 'Horista' : 'Mensalista');
+            let jornadaStr = tipoJornadaPdf;
             if (u.journeyStart && u.journeyEnd) {
-                jornadaStr = `${u.journeyStart} às ${u.journeyEnd}`;
+                jornadaStr = `${tipoJornadaPdf} (${u.journeyStart} às ${u.journeyEnd})`;
             }
             writeField("Jornada", jornadaStr, startY); startY += 12;
 

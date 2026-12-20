@@ -120,6 +120,14 @@ async function applyGlobalSettings() {
         const feriasSwitch = document.getElementById('checkbox-ferias');
         if (feriasSwitch) feriasSwitch.checked = (settings.feriasCalculation !== undefined && settings.feriasCalculation !== null) ? !!settings.feriasCalculation : (localStorage.getItem('ponto_ferias_calculation') !== 'false');
 
+        // ── Jornadas de Trabalho (Rótulos globais) ───────────
+        if (typeof window.applyJornadaLabelsToDOM === 'function') {
+            window.applyJornadaLabelsToDOM();
+        }
+        if (typeof window.loadJornadasConfig === 'function') {
+            await window.loadJornadasConfig();
+        }
+
     } catch (e) {
         console.error('[applyGlobalSettings] Erro ao carregar settings:', e);
     }
@@ -175,6 +183,11 @@ async function initDashboard() {
     const profileSalario = document.getElementById('profile-salario');
     if (profileSalario && currentUser.baseSalary) {
         profileSalario.value = currentUser.baseSalary;
+    }
+
+    // Sincronizar configuração global de jornadas antes de inicializar as telas
+    if (typeof window.loadJornadasConfig === 'function') {
+        await window.loadJornadasConfig();
     }
 
     // Initialize specific pages

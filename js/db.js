@@ -1043,3 +1043,215 @@ window.calculateIRRF = function(grossSalary, inssDiscount) {
     };
 };
 
+// ─────────────────────────────────────────────────────────────────────────────
+// GERENCIADOR GLOBAL DE JORNADAS DE TRABALHO EDITÁVEIS
+// Permite ao Administrador editar a carga horária (horas e minutos) de cada
+// jornada mantendo intactas todas as regras de pausa e horas extras (CLT).
+// ─────────────────────────────────────────────────────────────────────────────
+
+const JORNADAS_STORAGE_KEY = 'ponto_jornadas_config';
+
+window.DEFAULT_JORNADAS = {
+    '8h': {
+        key: '8h',
+        hours: 8,
+        minutes: 0,
+        corrida: false,
+        isExtraOnly: false
+    },
+    '7h20': {
+        key: '7h20',
+        hours: 7,
+        minutes: 20,
+        corrida: true,
+        isExtraOnly: false
+    },
+    '4h': {
+        key: '4h',
+        hours: 4,
+        minutes: 0,
+        corrida: true,
+        isExtraOnly: false
+    },
+    'extra': {
+        key: 'extra',
+        hours: 0,
+        minutes: 0,
+        corrida: true,
+        isExtraOnly: true
+    }
+};
+
+function _sanitizeJornadasConfig(raw) {
+    const result = {};
+    Object.keys(window.DEFAULT_JORNADAS).forEach(key => {
+        const def = window.DEFAULT_JORNADAS[key];
+        const src = (raw && typeof raw === 'object' && raw[key]) ? raw[key] : def;
+        let h = parseInt(src.hours, 10);
+        let m = parseInt(src.minutes, 10);
+        if (isNaN(h) || h < 0) h = def.hours;
+        if (h > 24) h = 24;
+        if (isNaN(m) || m < 0) m = def.minutes;
+        if (m > 59) m = 59;
+        if (h === 24 && m > 0) m = 0;
+
+        result[key] = {
+            key: key,
+            hours: h,
+            minutes: m,
+            corrida: def.corrida,
+            isExtraOnly: def.isExtraOnly
+        };
+    });
+    return result;
+}
+
+let _jornadasMemoryCache = null;
+
+window.getJornadasConfigSync = function () {
+    if (_jornadasMemoryCache) return _jornadasMemoryCache;
+    try {
+        const saved = localStorage.getItem(JORNADAS_STORAGE_KEY);
+        if (saved) {
+            _jornadasMemoryCache = _sanitizeJornadasConfig(JSON.parse(saved));
+            return _jornadasMemoryCache;
+        }
+    } catch (e) {
+        console.warn('[Jornadas] Aviso ao ler cache local:', e);
+    }
+    _jornadasMemoryCache = _sanitizeJornadasConfig(window.DEFAULT_JORNADAS);
+    return _jornadasMemoryCache;
+};
+
+window.formatJornadaLabel = function (key, hours, minutes) {
+    const h = Math.max(0, Math.floor(Number(hours) || 0));
+    const m = Math.max(0, Math.min(59, Math.floor(Number(minutes) || 0)));
+    const hhmm = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+
+    if (key === 'extra') {
+        if (h === 0 && m === 0) return 'Jornada Horas Extras Corridas';
+        if (m === 0) return `Jornada ${h} Horas Extras Corridas`;
+        return `Jornada ${hhmm} Horas Extras Corridas`;
+    }
+
+    if (key === '7h20flex') {
+        if (h === 7 && m === 20) return 'Jornada 7h20 Flexível';
+        if (m === 0) return `Jornada ${h} Horas Flexível`;
+        return `Jornada ${hhmm} Flexível`;
+    }
+
+    const def = window.DEFAULT_JORNADAS[key];
+    const isCorrida = def ? def.corrida : (key === '7h20' || key === '4h');
+
+    if (isCorrida) {
+        if (m === 0) return `Jornada ${h} Horas Corridas`;
+        return `Jornada ${hhmm} Horas Corridas`;
+    }
+
+    // Jornada normal (com intervalo/pausa)
+    if (m === 0) return `Jornada ${h} Horas`;
+    return `Jornada ${hhmm} Horas`;
+};
+
+window.getJornadaLabel = function (key) {
+    const cfg = window.getJornadasConfigSync();
+    if (key === '7h20flex') {
+        const ref = cfg['7h20'] || window.DEFAULT_JORNADAS['7h20'];
+        return window.formatJornadaLabel('7h20flex', ref.hours, ref.minutes);
+    }
+    if (cfg[key]) {
+        return window.formatJornadaLabel(key, cfg[key].hours, cfg[key].minutes);
+    }
+    return key || 'Jornada 8 Horas';
+};
+
+window.getJornadaTargetMinutes = function (key) {
+    const cfg = window.getJornadasConfigSync();
+    if (key === 'extra') {
+        return 0;
+    }
+    if (key === '7h20flex') {
+        const ref = cfg['7h20'] || window.DEFAULT_JORNADAS['7h20'];
+        return (ref.hours * 60) + ref.minutes;
+    }
+    if (cfg[key]) {
+        return (cfg[key].hours * 60) + cfg[key].minutes;
+    }
+    if (key === '8h') return 8 * 60;
+    if (key === '7h20') return (7 * 60) + 20;
+    if (key === '4h') return 4 * 60;
+    return 0;
+};
+
+window.applyJornadaLabelsToDOM = function () {
+    if (typeof document === 'undefined') return;
+    const selectIds = ['ponto-jornada', 'emp-journey', 'profile-journey'];
+    selectIds.forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        Array.from(sel.options).forEach(opt => {
+            if (opt.value) {
+                opt.textContent = window.getJornadaLabel(opt.value);
+            }
+        });
+    });
+
+    // Atualiza texto de jornada exibido no perfil caso esteja na tela de perfil
+    if (document.getElementById('info-journey-type') && window.currentUser) {
+        const effectiveType = window.currentUser.hourType || '8h';
+        document.getElementById('info-journey-type').textContent = window.getJornadaLabel(effectiveType);
+    }
+};
+
+window.loadJornadasConfig = async function () {
+    try {
+        const { data, error } = await _supabase
+            .from('settings')
+            .select('reset_tokens')
+            .eq('id', 'jornadas_config')
+            .maybeSingle();
+
+        if (!error && data && data.reset_tokens) {
+            const parsed = JSON.parse(data.reset_tokens);
+            _jornadasMemoryCache = _sanitizeJornadasConfig(parsed);
+            localStorage.setItem(JORNADAS_STORAGE_KEY, JSON.stringify(_jornadasMemoryCache));
+        } else {
+            window.getJornadasConfigSync();
+        }
+    } catch (e) {
+        window.getJornadasConfigSync();
+    }
+    window.applyJornadaLabelsToDOM();
+    return _jornadasMemoryCache;
+};
+
+window.saveJornadasConfig = async function (newConfig) {
+    const clean = _sanitizeJornadasConfig(newConfig);
+    _jornadasMemoryCache = clean;
+    const serialized = JSON.stringify(clean);
+    localStorage.setItem(JORNADAS_STORAGE_KEY, serialized);
+
+    try {
+        const { data: updated, error: updErr } = await _supabase
+            .from('settings')
+            .update({ reset_tokens: serialized })
+            .eq('id', 'jornadas_config')
+            .select();
+
+        if (updErr) throw updErr;
+
+        if (!updated || updated.length === 0) {
+            const { error: insErr } = await _supabase
+                .from('settings')
+                .insert({ id: 'jornadas_config', reset_tokens: serialized });
+            if (insErr) throw insErr;
+        }
+    } catch (e) {
+        console.warn('[Jornadas] Aviso ao sincronizar no Supabase (mantido localmente):', e);
+    }
+
+    window.applyJornadaLabelsToDOM();
+    return clean;
+};
+
+

@@ -222,20 +222,28 @@ h1, h2, h3, h4 {
 }
 .input-group i {
     position: absolute;
-    left: 15px;
+    left: 14px;
     top: 50%;
     transform: translateY(-50%);
     color: var(--text-muted);
+    pointer-events: none;
+    z-index: 2;
 }
 .input-group i.toggle-password {
     left: auto;
-    right: 15px;
+    right: 14px;
     cursor: pointer;
+    pointer-events: auto;
     z-index: 10;
 }
-.input-group input, .input-group select {
+.input-group input,
+.input-group select,
+.form-group .input-group input,
+.form-group .input-group select,
+.filter-group .input-group input,
+.filter-group .input-group select {
     width: 100%;
-    padding: 0.75rem 2.5rem 0.75rem 2.5rem;
+    padding: 0.75rem 2.75rem 0.75rem 2.75rem;
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius);
     background-color: var(--secondary-color);

@@ -15,6 +15,7 @@ window.initAdminPanel = async function () {
     }
 
     await renderAdminMetrics();
+    await initAdminJornadasCard();
     await renderUsersTable();
     bindAdminSearch();
 };
@@ -367,3 +368,174 @@ window.deleteUser = async function(userId) {
         showToast('Erro ao excluir usuário.', 'error');
     }
 };
+
+// ─────────────────────────────────────────────
+// CARD DE JORNADAS DE TRABALHO EDITÁVEIS (ADMIN)
+// ─────────────────────────────────────────────
+let _jornadasCardBound = false;
+
+async function initAdminJornadasCard() {
+    const panel = document.getElementById('adm-jornadas-panel');
+    if (!panel) return;
+
+    let cfg = (typeof window.loadJornadasConfig === 'function')
+        ? await window.loadJornadasConfig()
+        : (typeof window.getJornadasConfigSync === 'function' ? window.getJornadasConfigSync() : null);
+
+    if (!cfg) return;
+
+    populateJornadasInputs(cfg);
+
+    if (_jornadasCardBound) return;
+    _jornadasCardBound = true;
+
+    const keys = ['8h', '7h20', '4h', 'extra'];
+
+    keys.forEach(key => {
+        const hInput = document.getElementById(`j-hours-${key}`);
+        const mInput = document.getElementById(`j-mins-${key}`);
+
+        const onUpdate = () => {
+            updateSingleJornadaPreview(key);
+        };
+
+        const onKeyDown = (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveAllJornadasFromCard();
+            }
+        };
+
+        if (hInput) {
+            hInput.addEventListener('input', onUpdate);
+            hInput.addEventListener('change', () => {
+                clampJornadaInputs(key);
+                onUpdate();
+            });
+            hInput.addEventListener('keydown', onKeyDown);
+        }
+        if (mInput) {
+            mInput.addEventListener('input', onUpdate);
+            mInput.addEventListener('change', () => {
+                clampJornadaInputs(key);
+                onUpdate();
+            });
+            mInput.addEventListener('keydown', onKeyDown);
+        }
+    });
+
+    const btnSave = document.getElementById('btn-save-jornadas');
+    if (btnSave) {
+        btnSave.addEventListener('click', saveAllJornadasFromCard);
+    }
+
+    const btnReset = document.getElementById('btn-reset-jornadas');
+    if (btnReset) {
+        btnReset.addEventListener('click', async () => {
+            if (!confirm('Restaurar todas as jornadas para os valores padrão originais do sistema?')) return;
+            const defaults = window.DEFAULT_JORNADAS;
+            populateJornadasInputs(defaults);
+            await saveAllJornadasFromCard(true);
+        });
+    }
+}
+
+function clampJornadaInputs(key) {
+    const hInput = document.getElementById(`j-hours-${key}`);
+    const mInput = document.getElementById(`j-mins-${key}`);
+    if (!hInput || !mInput) return { h: 0, m: 0 };
+
+    let h = parseInt(hInput.value, 10);
+    let m = parseInt(mInput.value, 10);
+    if (isNaN(h) || h < 0) h = 0;
+    if (h > 24) h = 24;
+    if (isNaN(m) || m < 0) m = 0;
+    if (m > 59) m = 59;
+    if (h === 24 && m > 0) m = 0;
+
+    hInput.value = h;
+    mInput.value = String(m).padStart(2, '0');
+    return { h, m };
+}
+
+function readJornadaInputsRaw(key) {
+    const hInput = document.getElementById(`j-hours-${key}`);
+    const mInput = document.getElementById(`j-mins-${key}`);
+    let h = hInput ? parseInt(hInput.value, 10) : 0;
+    let m = mInput ? parseInt(mInput.value, 10) : 0;
+    if (isNaN(h) || h < 0) h = 0;
+    if (h > 24) h = 24;
+    if (isNaN(m) || m < 0) m = 0;
+    if (m > 59) m = 59;
+    if (h === 24 && m > 0) m = 0;
+    return { h, m };
+}
+
+function updateSingleJornadaPreview(key) {
+    const { h, m } = readJornadaInputsRaw(key);
+    const previewEl = document.getElementById(`j-preview-${key}`);
+    const metaEl = document.getElementById(`j-meta-${key}`);
+
+    if (previewEl && typeof window.formatJornadaLabel === 'function') {
+        previewEl.textContent = window.formatJornadaLabel(key, h, m);
+    }
+
+    if (metaEl) {
+        const totalMin = (h * 60) + m;
+        const hStr = String(h).padStart(2, '0');
+        const mStr = String(m).padStart(2, '0');
+        if (key === 'extra') {
+            metaEl.textContent = totalMin > 0
+                ? `${hStr}h ${mStr}m • 100% Extras`
+                : '100% Horas Extras';
+        } else {
+            metaEl.textContent = `${hStr}h ${mStr}m (${totalMin} min)`;
+        }
+    }
+}
+
+function populateJornadasInputs(cfg) {
+    ['8h', '7h20', '4h', 'extra'].forEach(key => {
+        const item = (cfg && cfg[key]) ? cfg[key] : window.DEFAULT_JORNADAS[key];
+        const hInput = document.getElementById(`j-hours-${key}`);
+        const mInput = document.getElementById(`j-mins-${key}`);
+        if (hInput) hInput.value = item.hours;
+        if (mInput) mInput.value = String(item.minutes).padStart(2, '0');
+        updateSingleJornadaPreview(key);
+    });
+}
+
+async function saveAllJornadasFromCard(isReset = false) {
+    const btnSave = document.getElementById('btn-save-jornadas');
+    const origHtml = btnSave ? btnSave.innerHTML : '';
+    if (btnSave) {
+        btnSave.disabled = true;
+        btnSave.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Salvando...';
+    }
+
+    try {
+        const newCfg = {};
+        ['8h', '7h20', '4h', 'extra'].forEach(key => {
+            const { h, m } = clampJornadaInputs(key);
+            newCfg[key] = { hours: h, minutes: m };
+            updateSingleJornadaPreview(key);
+        });
+
+        await window.saveJornadasConfig(newCfg);
+
+        showToast(
+            isReset
+                ? 'Jornadas restauradas para o padrão original!'
+                : 'Jornadas atualizadas com sucesso em todo o sistema!',
+            'success'
+        );
+    } catch (e) {
+        console.error('[Admin Jornadas] Erro ao salvar:', e);
+        showToast('Erro ao salvar jornadas de trabalho.', 'error');
+    } finally {
+        if (btnSave) {
+            btnSave.disabled = false;
+            btnSave.innerHTML = origHtml;
+        }
+    }
+}
