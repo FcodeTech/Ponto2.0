@@ -17,20 +17,28 @@
     ];
 
     const SCALES = {
-        '5x2_44':     { key: '5x2_44',     label: 'Escala 5×2 — 44h semanais (08:48/dia)',   dailyMinutes: 528,  weeklyHours: 44, divisor: 220, isPlantao: false },
+        '5x2_42':     { key: '5x2_42',     label: 'Escala 5×2 — 42h semanais (08:24/dia)',   dailyMinutes: 504,  weeklyHours: 42, divisor: 210, isPlantao: false },
         '5x2_40':     { key: '5x2_40',     label: 'Escala 5×2 — 40h semanais (08:00/dia)',   dailyMinutes: 480,  weeklyHours: 40, divisor: 200, isPlantao: false },
-        '6x1_44':     { key: '6x1_44',     label: 'Escala 6×1 — 44h semanais (07:20/dia)',   dailyMinutes: 440,  weeklyHours: 44, divisor: 220, isPlantao: false },
+        '6x1_42':     { key: '6x1_42',     label: 'Escala 6×1 — 42h semanais (07:00/dia)',   dailyMinutes: 420,  weeklyHours: 42, divisor: 210, isPlantao: false },
         '6x1_36':     { key: '6x1_36',     label: 'Escala 6×1 — 36h semanais (06:00/dia)',   dailyMinutes: 360,  weeklyHours: 36, divisor: 180, isPlantao: false },
-        '12x36':      { key: '12x36',      label: 'Escala 12×36 — Turnos de 12h (12:00/dia)',dailyMinutes: 720,  weeklyHours: 44, divisor: 220, isPlantao: true  },
-        '5x1_44':     { key: '5x1_44',     label: 'Escala 5×1 — 44h semanais (08:48/dia)',   dailyMinutes: 528,  weeklyHours: 44, divisor: 220, isPlantao: false },
-        '6x2_44':     { key: '6x2_44',     label: 'Escala 6×2 — Turnos de 8h (08:00/dia)',   dailyMinutes: 480,  weeklyHours: 44, divisor: 220, isPlantao: false },
+        '12x36':      { key: '12x36',      label: 'Escala 12×36 — Turnos de 12h (12:00/dia)',dailyMinutes: 720,  weeklyHours: 42, divisor: 210, isPlantao: true  },
+        '5x1_42':     { key: '5x1_42',     label: 'Escala 5×1 — 42h semanais (08:24/dia)',   dailyMinutes: 504,  weeklyHours: 42, divisor: 210, isPlantao: false },
+        '6x2_42':     { key: '6x2_42',     label: 'Escala 6×2 — Turnos de 8h (08:00/dia)',   dailyMinutes: 480,  weeklyHours: 42, divisor: 210, isPlantao: false },
         '4x2_36':     { key: '4x2_36',     label: 'Escala 4×2 — Turnos de 6h (06:00/dia)',   dailyMinutes: 360,  weeklyHours: 36, divisor: 180, isPlantao: false },
         '4x3_40':     { key: '4x3_40',     label: 'Escala 4×3 — 40h semanais (10:00/dia)',   dailyMinutes: 600,  weeklyHours: 40, divisor: 200, isPlantao: false },
-        '3x1_44':     { key: '3x1_44',     label: 'Escala 3×1 — Turnos de 8h (08:00/dia)',   dailyMinutes: 480,  weeklyHours: 44, divisor: 220, isPlantao: false },
-        '24x48':      { key: '24x48',      label: 'Escala 24×48 — Plantão 24h',              dailyMinutes: 1440, weeklyHours: 44, divisor: 220, isPlantao: true  },
+        '3x1_42':     { key: '3x1_42',     label: 'Escala 3×1 — Turnos de 8h (08:00/dia)',   dailyMinutes: 480,  weeklyHours: 42, divisor: 210, isPlantao: false },
+        '24x48':      { key: '24x48',      label: 'Escala 24×48 — Plantão 24h',              dailyMinutes: 1440, weeklyHours: 42, divisor: 210, isPlantao: true  },
         'parcial_30': { key: 'parcial_30', label: 'Jornada Parcial — 30h semanais (06:00/dia)', dailyMinutes: 360, weeklyHours: 30, divisor: 150, isPlantao: false },
         'parcial_26': { key: 'parcial_26', label: 'Jornada Parcial — 26h semanais (05:12/dia)', dailyMinutes: 312, weeklyHours: 26, divisor: 130, isPlantao: false },
         'parcial_25': { key: 'parcial_25', label: 'Jornada Parcial — 25h semanais (05:00/dia)', dailyMinutes: 300, weeklyHours: 25, divisor: 125, isPlantao: false }
+    };
+
+    const LEGACY_SCALE_MAP = {
+        '5x2_44': '5x2_42',
+        '6x1_44': '6x1_42',
+        '5x1_44': '5x1_42',
+        '6x2_44': '6x2_42',
+        '3x1_44': '3x1_42'
     };
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -71,7 +79,8 @@
     }
 
     function calculateHourlyRates(salary, scaleKey, customDivisor) {
-        const scale = SCALES[scaleKey] || SCALES['5x2_44'];
+        const resolvedKey = LEGACY_SCALE_MAP[scaleKey] || scaleKey;
+        const scale = SCALES[resolvedKey] || SCALES['5x2_42'];
         const div = (Number(customDivisor) > 0) ? Math.round(Number(customDivisor)) : scale.divisor;
         const sal = Math.max(0, Number(salary) || 0);
         const hourlyNormal = div > 0 ? sal / div : 0;
@@ -106,7 +115,8 @@
             return { valid: false };
         }
 
-        const scale = SCALES[input.scaleKey] || SCALES['5x2_44'];
+        const resolvedKey = LEGACY_SCALE_MAP[input.scaleKey] || input.scaleKey;
+        const scale = SCALES[resolvedKey] || SCALES['5x2_42'];
         const rates = calculateHourlyRates(input.salary, scale.key, input.divisor);
         const extraPct = input.extraType === '100' ? 100 : 50;
         const extraFactor = extraPct === 100 ? 2.0 : 1.5;
@@ -376,7 +386,7 @@
         const divEl = document.getElementById('calc-divisor');
         const notEl = document.getElementById('calc-noturno-switch');
 
-        const scaleKey = escEl && SCALES[escEl.value] ? escEl.value : '5x2_44';
+        const scaleKey = escEl && SCALES[escEl.value] ? escEl.value : '5x2_42';
         const scale = SCALES[scaleKey];
         const salary = parseMoney(salEl ? salEl.value : 0);
         const divVal = divEl ? parseInt(divEl.value, 10) : scale.divisor;
@@ -492,7 +502,7 @@
 
         if (!res || !res.valid) {
             const base = getBaseInputs();
-            const scale = SCALES[base.scaleKey] || SCALES['5x2_44'];
+            const scale = SCALES[base.scaleKey] || SCALES['5x2_42'];
             if (statusEl) {
                 statusEl.textContent = 'Aguardando horários';
                 statusEl.className = 'calc-status-chip';
@@ -666,7 +676,7 @@
 
         if (escEl) {
             escEl.addEventListener('change', () => {
-                const scale = SCALES[escEl.value] || SCALES['5x2_44'];
+                const scale = SCALES[escEl.value] || SCALES['5x2_42'];
                 if (divEl) divEl.value = scale.divisor;
                 renderBaseCard();
                 handleLiveCalculation();
@@ -682,7 +692,7 @@
 
         if (btnRst) {
             btnRst.addEventListener('click', () => {
-                const scale = SCALES[escEl?.value] || SCALES['5x2_44'];
+                const scale = SCALES[escEl?.value] || SCALES['5x2_42'];
                 if (divEl) divEl.value = scale.divisor;
                 renderBaseCard();
                 handleLiveCalculation();
@@ -737,20 +747,28 @@
         const notEl = document.getElementById('calc-noturno-switch');
 
         if (saved) {
+            // Migração automática das antigas escalas de 44h/div 220 para a nova regra de 42h/div 210 (EC 141/2026)
+            const migratedKey = LEGACY_SCALE_MAP[saved.scaleKey] || saved.scaleKey;
+            const wasLegacy44 = Boolean(LEGACY_SCALE_MAP[saved.scaleKey]) || (saved.scaleKey === '12x36' && Number(saved.divisor) === 220) || (saved.scaleKey === '24x48' && Number(saved.divisor) === 220);
+
             if (salEl && saved.salary > 0) {
                 salEl.value = Number(saved.salary).toFixed(2).replace('.', ',');
             }
-            if (escEl && saved.scaleKey && SCALES[saved.scaleKey]) {
-                escEl.value = saved.scaleKey;
+            if (escEl && migratedKey && SCALES[migratedKey]) {
+                escEl.value = migratedKey;
             }
-            if (divEl && saved.divisor > 0) {
-                divEl.value = saved.divisor;
+            if (divEl) {
+                if (wasLegacy44 && Number(saved.divisor) === 220) {
+                    divEl.value = 210;
+                } else if (saved.divisor > 0) {
+                    divEl.value = saved.divisor;
+                }
             }
             if (notEl && saved.noturnoEnabled !== undefined) {
                 notEl.checked = !!saved.noturnoEnabled;
             }
         } else if (escEl && divEl) {
-            const scale = SCALES[escEl.value] || SCALES['5x2_44'];
+            const scale = SCALES[escEl.value] || SCALES['5x2_42'];
             divEl.value = scale.divisor;
         }
 

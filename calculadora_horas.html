@@ -88,7 +88,8 @@
                             </div>
                         </div>
                         <div class="calc-hero-badges">
-                            <span class="calc-clt-badge"><i class="fa-solid fa-scale-balanced"></i> CLT Arts. 58, 59, 71 e 73</span>
+                            <span class="calc-clt-badge"><i class="fa-solid fa-scale-balanced"></i> CLT + EC 141/2026 (42h/sem)</span>
+                            <span class="calc-clt-badge"><i class="fa-solid fa-file-contract"></i> Decreto 13.173/2026 (Divisor 210)</span>
                             <span class="calc-clt-badge"><i class="fa-solid fa-moon"></i> Súmula 60 TST</span>
                         </div>
                     </div>
@@ -123,16 +124,16 @@
                                     <span class="calc-field-hint">Carga diária e semanal</span>
                                 </label>
                                 <select id="calc-escala" class="calc-select">
-                                    <option value="5x2_44">Escala 5×2 — 44h semanais (08:48/dia)</option>
+                                    <option value="5x2_42">Escala 5×2 — 42h semanais (08:24/dia)</option>
                                     <option value="5x2_40">Escala 5×2 — 40h semanais (08:00/dia)</option>
-                                    <option value="6x1_44">Escala 6×1 — 44h semanais (07:20/dia)</option>
+                                    <option value="6x1_42">Escala 6×1 — 42h semanais (07:00/dia)</option>
                                     <option value="6x1_36">Escala 6×1 — 36h semanais (06:00/dia)</option>
                                     <option value="12x36">Escala 12×36 — Turnos de 12h (12:00/dia)</option>
-                                    <option value="5x1_44">Escala 5×1 — 44h semanais (08:48/dia)</option>
-                                    <option value="6x2_44">Escala 6×2 — Turnos de 8h (08:00/dia)</option>
+                                    <option value="5x1_42">Escala 5×1 — 42h semanais (08:24/dia)</option>
+                                    <option value="6x2_42">Escala 6×2 — Turnos de 8h (08:00/dia)</option>
                                     <option value="4x2_36">Escala 4×2 — Turnos de 6h (06:00/dia)</option>
                                     <option value="4x3_40">Escala 4×3 — 40h semanais (10:00/dia)</option>
-                                    <option value="3x1_44">Escala 3×1 — Turnos de 8h (08:00/dia)</option>
+                                    <option value="3x1_42">Escala 3×1 — Turnos de 8h (08:00/dia)</option>
                                     <option value="24x48">Escala 24×48 — Plantão 24h (24:00/plantão)</option>
                                     <option value="parcial_30">Jornada Parcial — 30h semanais (06:00/dia)</option>
                                     <option value="parcial_26">Jornada Parcial — 26h semanais (05:12/dia)</option>
@@ -145,7 +146,7 @@
                                     <span>Divisor Mensal</span>
                                     <button type="button" id="btn-reset-divisor" class="calc-divisor-action" title="Usar divisor padrão da escala">Padrão</button>
                                 </label>
-                                <input type="number" id="calc-divisor" class="calc-input" min="1" max="360" step="1" value="220" inputmode="numeric">
+                                <input type="number" id="calc-divisor" class="calc-input" min="1" max="360" step="1" value="210" inputmode="numeric">
                             </div>
                         </div>
 
@@ -179,9 +180,9 @@
                         </div>
 
                         <div class="calc-scale-summary" id="calc-scale-summary">
-                            <span><i class="fa-solid fa-clock"></i> Carga diária da escala: <strong id="sum-carga-diaria">08:48</strong></span>
-                            <span><i class="fa-solid fa-calendar-week"></i> Carga semanal: <strong id="sum-carga-semanal">44h/sem</strong></span>
-                            <span><i class="fa-solid fa-divide"></i> Divisor aplicado: <strong id="sum-divisor">220h/mês</strong></span>
+                            <span><i class="fa-solid fa-clock"></i> Carga diária da escala: <strong id="sum-carga-diaria">08:24</strong></span>
+                            <span><i class="fa-solid fa-calendar-week"></i> Carga semanal: <strong id="sum-carga-semanal">42h/sem</strong></span>
+                            <span><i class="fa-solid fa-divide"></i> Divisor aplicado: <strong id="sum-divisor">210h/mês</strong></span>
                         </div>
                     </section>
 
@@ -295,7 +296,7 @@
                                 <div class="calc-kpi-box" style="--kpi-color: var(--warning-color);">
                                     <span class="calc-kpi-title">Horas Extras</span>
                                     <span class="calc-kpi-value" id="out-horas-extras">00:00</span>
-                                    <span class="calc-kpi-sub" id="out-horas-extras-sub">Meta da escala: 08:48</span>
+                                    <span class="calc-kpi-sub" id="out-horas-extras-sub">Meta da escala: 08:24</span>
                                 </div>
 
                                 <div class="calc-kpi-box" style="--kpi-color: var(--success-color);">
