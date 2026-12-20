@@ -1176,12 +1176,12 @@ window.formatJornadaLabel = function (key, hours, minutes) {
 
     if (key === '8h24_2026') {
         const timeTxt = m === 0 ? `${h}h` : hhmm;
-        return `Jornada ${timeTxt} — 16/12/2026 (42h/sem • Div. 210)`;
+        return `Jornada ${timeTxt} — 16/12/2026`;
     }
 
     if (key === '8h_2027') {
         const timeTxt = m === 0 ? `${h}h` : hhmm;
-        return `Jornada ${timeTxt} — 16/12/2027 (40h/sem • Div. 200)`;
+        return `Jornada ${timeTxt} — 16/12/2027`;
     }
 
     const def = window.DEFAULT_JORNADAS[key];
