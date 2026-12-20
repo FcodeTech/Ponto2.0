@@ -1,5 +1,5 @@
 // sw.js - Service Worker para PWA do Ponto Eletrônico
-const CACHE_NAME = 'ponto-pwa-v1.0.4';
+const CACHE_NAME = 'ponto-pwa-v1.0.5';
 
 const ASSETS_TO_CACHE = [
   './',

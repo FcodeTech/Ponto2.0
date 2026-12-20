@@ -7,13 +7,32 @@
 (function () {
     // Estado local
     let currentGender = 'm';
+    let _imcListenersBound = false;
     const STORAGE_KEY = 'ponto_imc_history';
+    const PROFILE_STORAGE_KEY = 'ponto_imc_profile';
+
+    function getAuthenticatedUserId() {
+        const u = window.currentUser || (typeof currentUser !== 'undefined' ? currentUser : null);
+        return (u && u.id) ? String(u.id) : null;
+    }
 
     // Inicialização da Tela
-    window.initIMCScreen = function () {
-        setupEventListeners();
+    window.initIMCScreen = async function () {
+        const uid = getAuthenticatedUserId();
+        if (!uid) {
+            window.location.href = 'login.html';
+            return;
+        }
+
+        if (!_imcListenersBound) {
+            setupEventListeners();
+            _imcListenersBound = true;
+        }
+
+        await syncUserIMCDataFromCloud();
+        restoreUserLastProfile();
         loadHistory();
-        calculateIMC(); // Cálculo inicial com valores padrão
+        calculateIMC(); // Cálculo inicial com os dados do próprio usuário
     };
 
     function setupEventListeners() {
@@ -130,10 +149,13 @@
         // Botão Limpar Todo o Histórico
         const btnClearHist = document.getElementById('btn-clear-history');
         if (btnClearHist) {
-            btnClearHist.addEventListener('click', (e) => {
+            btnClearHist.addEventListener('click', async (e) => {
                 e.preventDefault();
-                if (confirm('Deseja realmente limpar todo o histórico de avaliações de IMC?')) {
-                    localStorage.removeItem(getStorageKey());
+                const key = getStorageKey();
+                if (!key) return;
+                if (confirm('Deseja realmente limpar todo o seu histórico de avaliações de IMC?')) {
+                    localStorage.removeItem(key);
+                    await persistUserIMCDataToCloud([], readCurrentFormProfile());
                     loadHistory();
                     if (typeof showToast === 'function') {
                         showToast('Histórico limpo com sucesso.', 'info');
@@ -190,6 +212,7 @@
         if (inputAge) inputAge.value = '28';
         if (sliderAge) sliderAge.value = 28;
 
+        saveUserLastProfileLocal();
         calculateIMC();
         if (typeof showToast === 'function') {
             showToast('Valores restaurados para o padrão.', 'info');
@@ -300,6 +323,8 @@
             classification: info.label,
             color: info.color
         };
+
+        saveUserLastProfileLocal();
     }
 
     // ─────────────────────────────────────────────
@@ -395,18 +420,137 @@
     }
 
     // ─────────────────────────────────────────────
-    // HISTÓRICO DE MEDIÇÕES NO LOCALSTORAGE
+    // ISOLAMENTO POR USUÁRIO (LOCALSTORAGE + SUPABASE)
     // ─────────────────────────────────────────────
     function getStorageKey() {
-        const userId = window.currentUser ? window.currentUser.id : 'global';
+        const userId = getAuthenticatedUserId();
+        if (!userId) return null;
         return `${STORAGE_KEY}_${userId}`;
     }
 
-    function saveCurrentEvaluation() {
-        if (!window.currentEvaluation) return;
+    function getProfileStorageKey() {
+        const userId = getAuthenticatedUserId();
+        if (!userId) return null;
+        return `${PROFILE_STORAGE_KEY}_${userId}`;
+    }
+
+    function readCurrentFormProfile() {
+        const inputHeight = document.getElementById('imc-height');
+        const inputWeight = document.getElementById('imc-weight');
+        const inputAge    = document.getElementById('imc-age');
+        return {
+            height: inputHeight ? normalizeNumber(inputHeight.value) || 1.70 : 1.70,
+            weight: inputWeight ? normalizeNumber(inputWeight.value) || 70.0 : 70.0,
+            age:    inputAge ? (parseInt(inputAge.value, 10) || 28) : 28,
+            gender: currentGender || 'm'
+        };
+    }
+
+    function saveUserLastProfileLocal() {
+        const pKey = getProfileStorageKey();
+        if (!pKey) return;
+        try {
+            localStorage.setItem(pKey, JSON.stringify(readCurrentFormProfile()));
+        } catch (e) {}
+    }
+
+    function restoreUserLastProfile() {
+        const pKey = getProfileStorageKey();
+        const inputHeight  = document.getElementById('imc-height');
+        const inputWeight  = document.getElementById('imc-weight');
+        const inputAge     = document.getElementById('imc-age');
+        const sliderHeight = document.getElementById('slider-height');
+        const sliderWeight = document.getElementById('slider-weight');
+        const sliderAge    = document.getElementById('slider-age');
+        const genderBtns   = document.querySelectorAll('.gender-btn');
+
+        let prof = { height: 1.70, weight: 70.0, age: 28, gender: 'm' };
+        if (pKey) {
+            try {
+                const raw = localStorage.getItem(pKey);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        prof = {
+                            height: Number(parsed.height) || 1.70,
+                            weight: Number(parsed.weight) || 70.0,
+                            age:    parseInt(parsed.age, 10) || 28,
+                            gender: parsed.gender === 'f' ? 'f' : 'm'
+                        };
+                    }
+                }
+            } catch (e) {}
+        }
+
+        currentGender = prof.gender;
+        genderBtns.forEach(b => {
+            b.classList.toggle('active', b.dataset.gender === currentGender);
+        });
+        if (inputHeight)  inputHeight.value  = prof.height.toFixed(2);
+        if (sliderHeight) sliderHeight.value = prof.height;
+        if (inputWeight)  inputWeight.value  = prof.weight.toFixed(1);
+        if (sliderWeight) sliderWeight.value = prof.weight;
+        if (inputAge)     inputAge.value     = String(prof.age);
+        if (sliderAge)    sliderAge.value    = prof.age;
+    }
+
+    async function syncUserIMCDataFromCloud() {
+        const hKey = getStorageKey();
+        const pKey = getProfileStorageKey();
+        if (!hKey || !pKey || typeof db === 'undefined' || !db.settings) return;
+
+        // Remove eventual chave legada global sem dono para impedir vazamento entre contas
+        try { localStorage.removeItem(`${STORAGE_KEY}_global`); } catch (e) {}
+
+        try {
+            const settings = await db.settings.get('global');
+            const filters = (settings && settings.filters) ? settings.filters : {};
+
+            if (Array.isArray(filters.imcHistory)) {
+                localStorage.setItem(hKey, JSON.stringify(filters.imcHistory));
+            } else {
+                // Se já tinha histórico local deste userId mas ainda não estava na nuvem, sobe para a conta dele
+                const localRaw = localStorage.getItem(hKey);
+                if (localRaw) {
+                    const localHist = JSON.parse(localRaw);
+                    if (Array.isArray(localHist) && localHist.length > 0) {
+                        await persistUserIMCDataToCloud(localHist, null);
+                    }
+                }
+            }
+
+            if (filters.imcProfile && typeof filters.imcProfile === 'object') {
+                localStorage.setItem(pKey, JSON.stringify(filters.imcProfile));
+            }
+        } catch (e) {
+            console.warn('[IMC] Aviso ao sincronizar dados do usuário:', e);
+        }
+    }
+
+    async function persistUserIMCDataToCloud(historyArr, profileObj) {
+        if (!getAuthenticatedUserId() || typeof db === 'undefined' || !db.settings) return;
+        try {
+            const settings = (await db.settings.get('global')) || {};
+            const filters = settings.filters || {};
+            if (Array.isArray(historyArr)) {
+                filters.imcHistory = historyArr;
+            }
+            if (profileObj && typeof profileObj === 'object') {
+                filters.imcProfile = profileObj;
+            }
+            await db.settings.update('global', { filters });
+        } catch (e) {
+            console.warn('[IMC] Aviso ao salvar histórico na conta do usuário:', e);
+        }
+    }
+
+    async function saveCurrentEvaluation() {
+        const storageKey = getStorageKey();
+        if (!window.currentEvaluation || !storageKey) return;
 
         const record = {
             id: Date.now(),
+            userId: getAuthenticatedUserId(),
             date: new Date().toLocaleDateString('pt-BR'),
             time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
             height: window.currentEvaluation.height,
@@ -420,7 +564,7 @@
 
         let history = [];
         try {
-            const raw = localStorage.getItem(getStorageKey());
+            const raw = localStorage.getItem(storageKey);
             if (raw) history = JSON.parse(raw);
         } catch (e) {
             history = [];
@@ -429,11 +573,14 @@
         history.unshift(record); // Inserir no topo
         if (history.length > 20) history = history.slice(0, 20); // Limitar a 20 registros
 
-        localStorage.setItem(getStorageKey(), JSON.stringify(history));
+        localStorage.setItem(storageKey, JSON.stringify(history));
+        saveUserLastProfileLocal();
         loadHistory();
 
+        await persistUserIMCDataToCloud(history, readCurrentFormProfile());
+
         if (typeof showToast === 'function') {
-            showToast('Avaliação salva no seu histórico!', 'success');
+            showToast('Avaliação salva no seu histórico pessoal!', 'success');
         }
     }
 
@@ -441,12 +588,15 @@
         const container = document.getElementById('imc-history-container');
         if (!container) return;
 
+        const storageKey = getStorageKey();
         let history = [];
-        try {
-            const raw = localStorage.getItem(getStorageKey());
-            if (raw) history = JSON.parse(raw);
-        } catch (e) {
-            history = [];
+        if (storageKey) {
+            try {
+                const raw = localStorage.getItem(storageKey);
+                if (raw) history = JSON.parse(raw);
+            } catch (e) {
+                history = [];
+            }
         }
 
         if (!history || history.length === 0) {
@@ -491,18 +641,23 @@
         container.innerHTML = html;
     }
 
-    window.deleteIMCHistoryItem = function (id) {
+    window.deleteIMCHistoryItem = async function (id) {
+        const storageKey = getStorageKey();
+        if (!storageKey) return;
+
         let history = [];
         try {
-            const raw = localStorage.getItem(getStorageKey());
+            const raw = localStorage.getItem(storageKey);
             if (raw) history = JSON.parse(raw);
         } catch (e) {
             history = [];
         }
 
         history = history.filter(item => item.id !== id);
-        localStorage.setItem(getStorageKey(), JSON.stringify(history));
+        localStorage.setItem(storageKey, JSON.stringify(history));
         loadHistory();
+
+        await persistUserIMCDataToCloud(history, readCurrentFormProfile());
 
         if (typeof showToast === 'function') {
             showToast('Registro excluído.', 'info');

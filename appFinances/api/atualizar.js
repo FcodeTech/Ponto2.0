@@ -19,18 +19,21 @@ export default async function handler(req, res) {
   };
 
   try {
-    // 1. MOVIMENTAÇÃO DE QUARENTENA OU RESTAURAÇÃO (POST)
+    // 1. MOVIMENTAÇÃO DE QUARENTENA OU RESTAURAÇÃO (POST) ISOLADA POR USUÁRIO
     if (req.method === 'POST') {
       const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
-      const { action, ticker, motivo } = body;
-      const tickerLimpo = (ticker || '').toUpperCase().trim();
+      const { action, ticker, motivo, uid } = body;
+      const tickerRaw = (ticker || '').toUpperCase().trim();
+      const tickerLimpo = tickerRaw.split('::').pop();
+      const uidClean = String(uid || req.query?.uid || '').trim();
+      const dbKey = uidClean ? `${uidClean}::${tickerLimpo}` : tickerRaw;
 
       if (!tickerLimpo) {
         return res.status(400).json({ sucesso: false, erro: 'Ticker não informado.' });
       }
 
       const respAtual = await fetch(
-        `${SUPABASE_URL}/rest/v1/mp_ativos?ticker=eq.${encodeURIComponent(tickerLimpo)}&select=*`,
+        `${SUPABASE_URL}/rest/v1/mp_ativos?ticker=eq.${encodeURIComponent(dbKey)}&select=*`,
         { headers: headersSupabase }
       );
       const rows = respAtual.ok ? await respAtual.json() : [];
@@ -58,7 +61,7 @@ export default async function handler(req, res) {
       }
 
       const respPatch = await fetch(
-        `${SUPABASE_URL}/rest/v1/mp_ativos?ticker=eq.${encodeURIComponent(tickerLimpo)}`,
+        `${SUPABASE_URL}/rest/v1/mp_ativos?ticker=eq.${encodeURIComponent(dbKey)}`,
         {
           method: 'PATCH',
           headers: headersSupabase,
@@ -78,15 +81,18 @@ export default async function handler(req, res) {
       return res.status(200).json({ sucesso: true, ticker: tickerLimpo, tipo: novoTipo, nome: novoNome });
     }
 
-    // 2. REMOÇÃO DEFINITIVA DE ATIVO (DELETE)
+    // 2. REMOÇÃO DEFINITIVA DE ATIVO (DELETE) ISOLADA POR USUÁRIO
     if (req.method === 'DELETE') {
-      const tickerRemover = (req.query?.ticker || '').toUpperCase().trim();
+      const tickerRemoverRaw = (req.query?.ticker || '').toUpperCase().trim();
+      const tickerRemover = tickerRemoverRaw.split('::').pop();
+      const uidDel = String(req.query?.uid || '').trim();
+      const dbKeyDel = uidDel ? `${uidDel}::${tickerRemover}` : tickerRemoverRaw;
       if (!tickerRemover) {
         return res.status(400).json({ sucesso: false, erro: 'Ticker não informado para remoção.' });
       }
 
       const respDel = await fetch(
-        `${SUPABASE_URL}/rest/v1/mp_ativos?ticker=eq.${encodeURIComponent(tickerRemover)}&tipo=neq.MEMORIA`,
+        `${SUPABASE_URL}/rest/v1/mp_ativos?ticker=eq.${encodeURIComponent(dbKeyDel)}&tipo=neq.MEMORIA`,
         { method: 'DELETE', headers: headersSupabase }
       );
 
@@ -98,42 +104,54 @@ export default async function handler(req, res) {
       return res.status(200).json({ sucesso: true, removido: tickerRemover });
     }
 
-    // 3. CONSULTA DE MAPA EXISTENTE (PARA PRESERVAR QUARENTENA NA ATUALIZAÇÃO)
+    // 3. CONSULTA DE MAPA EXISTENTE ISOLADA POR USUÁRIO
+    const uid = String(req.query?.uid || '').trim();
+    const readonly = req.query?.readonly === 'true';
     const mapaExistentes = {};
-    const respTodos = await fetch(
-      `${SUPABASE_URL}/rest/v1/mp_ativos?select=ticker,tipo,nome,preco_atual,dividend_yield&tipo=neq.MEMORIA`,
-      { headers: headersSupabase }
-    );
-    if (respTodos.ok) {
-      const lista = await respTodos.json();
-      lista.forEach(item => {
-        mapaExistentes[item.ticker] = item;
-      });
+    if (!readonly) {
+      const filtroUid = uid ? `&ticker=like.${encodeURIComponent(uid + '::')}*` : '';
+      const respTodos = await fetch(
+        `${SUPABASE_URL}/rest/v1/mp_ativos?select=ticker,tipo,nome,preco_atual,dividend_yield&tipo=neq.MEMORIA${filtroUid}`,
+        { headers: headersSupabase }
+      );
+      if (respTodos.ok) {
+        const lista = await respTodos.json();
+        lista.forEach(item => {
+          mapaExistentes[item.ticker] = item;
+        });
+      }
     }
 
     // 4. DEFINIÇÃO DOS TICKERS A ATUALIZAR
-    let tickers = [];
-    const tickerUnico = req.query?.ticker?.toUpperCase().trim();
-    const atualizarTodos = req.query?.todos === 'true';
+    let itensAlvo = [];
+    const tickerUnicoRaw = req.query?.ticker?.toUpperCase().trim() || '';
+    const tickerUnico = tickerUnicoRaw ? tickerUnicoRaw.split('::').pop() : '';
 
     if (tickerUnico) {
-      tickers = [tickerUnico];
-    } else if (atualizarTodos) {
-      tickers = Object.keys(mapaExistentes);
-      if (tickers.length === 0) {
-        tickers = ['BBAS3', 'PETR4', 'VALE3', 'HGLG11', 'MXRF11'];
-      }
+      const dbK = uid ? `${uid}::${tickerUnico}` : tickerUnico;
+      itensAlvo = [{ dbKey: dbK, ticker: tickerUnico }];
+    } else if (uid) {
+      const prefix = `${uid}::`;
+      itensAlvo = Object.keys(mapaExistentes)
+        .filter(k => k.startsWith(prefix))
+        .map(k => ({ dbKey: k, ticker: k.slice(prefix.length) }));
     } else {
-      tickers = ['BBAS3', 'PETR4', 'VALE3', 'HGLG11', 'MXRF11'];
+      itensAlvo = Object.keys(mapaExistentes).map(k => ({ dbKey: k, ticker: k.split('::').pop() }));
     }
 
-    // 5. CONSULTA DE DADOS DE MERCADO (COM BOLSAI E RESILIENTE A STATUSINVEST / FUNDAMENTUS / GOOGLE FINANCE / BRAPI)
+    if (itensAlvo.length === 0 && !tickerUnico) {
+      return res.status(200).json({ sucesso: true, atualizados: [] });
+    }
+
+    // 5. CONSULTA DE DADOS DE MERCADO
     const resultados = [];
     const sbPayload = [];
 
-    for (const ticker of tickers) {
+    for (const alvo of itensAlvo) {
+      const ticker = alvo.ticker;
+      const dbKey = alvo.dbKey;
       if (!ticker) continue;
-      const existente = mapaExistentes[ticker];
+      const existente = mapaExistentes[dbKey];
       const emQuarentena = existente?.tipo?.startsWith('QUARENTENA:');
       const tipoPadrao = ticker.endsWith('11') ? 'FII' : 'Ação';
       const tipoFinal = emQuarentena ? existente.tipo : tipoPadrao;
@@ -365,14 +383,16 @@ export default async function handler(req, res) {
         }
 
         resultados.push(ativo);
-        sbPayload.push({
-          ticker: ativo.ticker,
-          tipo: tipoFinal,
-          nome: nomeFinal,
-          preco_atual: ativo.preco_atual,
-          dividend_yield: ativo.dividend_yield,
-          atualizado_em: ativo.atualizado_em
-        });
+        if (!readonly) {
+          sbPayload.push({
+            ticker: dbKey,
+            tipo: tipoFinal,
+            nome: nomeFinal,
+            preco_atual: ativo.preco_atual,
+            dividend_yield: ativo.dividend_yield,
+            atualizado_em: ativo.atualizado_em
+          });
+        }
       }
     }
 

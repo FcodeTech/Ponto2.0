@@ -206,7 +206,7 @@ async function initDashboard() {
         await initPerfilScreen();
     }
     if (document.getElementById('imc-content') && typeof initIMCScreen === 'function') {
-        initIMCScreen();
+        await initIMCScreen();
     }
 }
 

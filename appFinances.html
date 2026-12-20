@@ -92,7 +92,7 @@
             </header>
 
             <div class="finance-wrapper">
-                <iframe id="frame-app-finances" class="finance-iframe" src="appFinances/index.html?v=4" title="FC Finanças"></iframe>
+                <iframe id="frame-app-finances" class="finance-iframe" src="appFinances/index.html?v=5" title="FC Finanças"></iframe>
             </div>
         </main>
     </section>
@@ -129,15 +129,44 @@
             });
         }
 
+        function syncFinanceFrameUser() {
+            const frame = document.getElementById('frame-app-finances');
+            const u = window.currentUser || (typeof currentUser !== 'undefined' ? currentUser : null);
+            if (!frame || !u || !u.id) return;
+            try {
+                if (frame.contentWindow) {
+                    frame.contentWindow.postMessage({
+                        type: 'SET_USER_CONTEXT',
+                        user: {
+                            id: u.id,
+                            name: u.name || 'Investidor',
+                            email: u.email || '',
+                            role: u.role || 'employee'
+                        }
+                    }, '*');
+                }
+            } catch (e) {}
+        }
+
+        const _origInitFinDash = window.initDashboard;
+        window.initDashboard = async function () {
+            if (_origInitFinDash) await _origInitFinDash();
+            syncFinanceFrameUser();
+        };
+
         const frameEl = document.getElementById('frame-app-finances');
         if (frameEl) {
             frameEl.addEventListener('load', () => {
                 const cur = document.documentElement.getAttribute('data-theme') || localStorage.getItem('user_theme') || 'light';
                 syncFinanceFrameTheme(cur);
+                syncFinanceFrameUser();
             });
         }
 
         window.addEventListener('message', (e) => {
+            if (e.data && e.data.type === 'REQUEST_USER_CONTEXT') {
+                syncFinanceFrameUser();
+            }
             if (e.data && e.data.type === 'FINANCE_THEME_CHANGED' && e.data.theme) {
                 const newT = e.data.theme;
                 document.documentElement.setAttribute('data-theme', newT);

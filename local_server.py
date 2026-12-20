@@ -298,9 +298,10 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
             action = body.get('action')
             ticker = (body.get('ticker') or '').upper().strip()
             motivo = body.get('motivo')
+            uid = (body.get('uid') or '').strip()
 
             if action in ('quarantine', 'restore') and ticker:
-                self.handle_quarantine(action, ticker, motivo)
+                self.handle_quarantine(action, ticker, motivo, uid)
             else:
                 self.handle_api(parsed.query)
         else:
@@ -311,9 +312,13 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
         if parsed.path == '/api/atualizar':
             params = urllib.parse.parse_qs(parsed.query)
             ticker = params.get('ticker', [''])[0].upper().strip()
+            uid = params.get('uid', [''])[0].strip()
             if not ticker:
                 self.send_json({'sucesso': False, 'erro': 'Ticker não informado.'}, status=400)
                 return
+
+            clean_ticker = ticker.split('::')[-1]
+            db_key = f"{uid}::{clean_ticker}" if uid else ticker
 
             headers = {
                 'apikey': SUPABASE_KEY,
@@ -321,30 +326,32 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
                 'Content-Type': 'application/json'
             }
             try:
-                del_url = f"{SUPABASE_URL}/rest/v1/mp_ativos?ticker=eq.{urllib.parse.quote(ticker)}&tipo=neq.MEMORIA"
+                del_url = f"{SUPABASE_URL}/rest/v1/mp_ativos?ticker=eq.{urllib.parse.quote(db_key)}&tipo=neq.MEMORIA"
                 req_del = urllib.request.Request(del_url, headers=headers, method='DELETE')
                 with urllib.request.urlopen(req_del, timeout=6):
                     pass
-                self.send_json({'sucesso': True, 'removido': ticker})
+                self.send_json({'sucesso': True, 'removido': clean_ticker})
             except Exception as e:
                 self.send_json({'sucesso': False, 'erro': str(e)}, status=500)
         else:
             self.send_error(404, "Not Found")
 
-    def handle_quarantine(self, action, ticker, motivo):
+    def handle_quarantine(self, action, ticker, motivo, uid=''):
+        clean_ticker = ticker.split('::')[-1]
+        db_key = f"{uid}::{clean_ticker}" if uid else ticker
         headers = {
             'apikey': SUPABASE_KEY,
             'Authorization': f'Bearer {SUPABASE_KEY}',
             'Content-Type': 'application/json'
         }
         try:
-            get_url = f"{SUPABASE_URL}/rest/v1/mp_ativos?ticker=eq.{urllib.parse.quote(ticker)}&select=*"
+            get_url = f"{SUPABASE_URL}/rest/v1/mp_ativos?ticker=eq.{urllib.parse.quote(db_key)}&select=*"
             req = urllib.request.Request(get_url, headers=headers)
             with urllib.request.urlopen(req, timeout=6) as resp:
                 rows = json.loads(resp.read().decode('utf-8'))
 
             if not rows:
-                self.send_json({'sucesso': False, 'erro': f'Ativo {ticker} não encontrado'}, status=404)
+                self.send_json({'sucesso': False, 'erro': f'Ativo {clean_ticker} não encontrado'}, status=404)
                 return
 
             item_atual = rows[0]
@@ -352,9 +359,9 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
             while tipo_base.startswith('QUARENTENA:'):
                 tipo_base = tipo_base[len('QUARENTENA:'):].strip()
             if not tipo_base:
-                tipo_base = 'FII' if ticker.endswith('11') else 'Ação'
+                tipo_base = 'FII' if clean_ticker.endswith('11') else 'Ação'
 
-            nome_base = (item_atual.get('nome') or ticker).split(' :: ')[0].strip()
+            nome_base = (item_atual.get('nome') or clean_ticker).split(' :: ')[0].strip()
 
             if action == 'quarantine':
                 novo_tipo = f"QUARENTENA:{tipo_base}"
@@ -364,7 +371,7 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
                 novo_tipo = tipo_base
                 novo_nome = nome_base
 
-            patch_url = f"{SUPABASE_URL}/rest/v1/mp_ativos?ticker=eq.{urllib.parse.quote(ticker)}"
+            patch_url = f"{SUPABASE_URL}/rest/v1/mp_ativos?ticker=eq.{urllib.parse.quote(db_key)}"
             patch_data = json.dumps({
                 'tipo': novo_tipo,
                 'nome': novo_nome,
@@ -375,7 +382,7 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
             with urllib.request.urlopen(req_patch, timeout=6):
                 pass
 
-            self.send_json({'sucesso': True, 'ticker': ticker, 'tipo': novo_tipo, 'nome': novo_nome})
+            self.send_json({'sucesso': True, 'ticker': clean_ticker, 'tipo': novo_tipo, 'nome': novo_nome})
         except Exception as e:
             self.send_json({'sucesso': False, 'erro': str(e)}, status=500)
 
@@ -383,6 +390,8 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
         params = urllib.parse.parse_qs(query_string)
         ticker_unico = params.get('ticker', [''])[0].upper().strip()
         atualizar_todos = params.get('todos', [''])[0].lower() == 'true'
+        uid = params.get('uid', [''])[0].strip()
+        readonly = params.get('readonly', [''])[0].lower() == 'true'
 
         mapa_existentes = {}
         headers_sb = {
@@ -390,65 +399,89 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
             'Authorization': f'Bearer {SUPABASE_KEY}',
             'Content-Type': 'application/json'
         }
-        try:
-            req_all = urllib.request.Request(
-                f"{SUPABASE_URL}/rest/v1/mp_ativos?select=ticker,tipo,nome,preco_atual,dividend_yield&tipo=neq.MEMORIA",
-                headers=headers_sb
-            )
-            with urllib.request.urlopen(req_all, timeout=6) as r:
-                for row in json.loads(r.read().decode('utf-8')):
-                    mapa_existentes[row['ticker']] = row
-        except Exception as e:
-            print(f"[local_server] Aviso mapa_existentes: {e}")
+        if not readonly:
+            try:
+                filtro_uid = f"&ticker=like.{urllib.parse.quote(uid + '::')}*" if uid else ""
+                req_all = urllib.request.Request(
+                    f"{SUPABASE_URL}/rest/v1/mp_ativos?select=ticker,tipo,nome,preco_atual,dividend_yield&tipo=neq.MEMORIA{filtro_uid}",
+                    headers=headers_sb
+                )
+                with urllib.request.urlopen(req_all, timeout=6) as r:
+                    for row in json.loads(r.read().decode('utf-8')):
+                        mapa_existentes[row['ticker']] = row
+            except Exception as e:
+                print(f"[local_server] Aviso mapa_existentes: {e}")
 
+        itens_alvo = []
         if ticker_unico:
-            tickers = [ticker_unico]
-        elif atualizar_todos and mapa_existentes:
-            tickers = list(mapa_existentes.keys())
-        else:
-            tickers = ['BBAS3', 'PETR4', 'VALE3', 'HGLG11', 'MXRF11']
+            clean_tk = ticker_unico.split('::')[-1]
+            db_k = f"{uid}::{clean_tk}" if uid else clean_tk
+            itens_alvo = [(db_k, clean_tk)]
+        elif uid:
+            prefix = f"{uid}::"
+            itens_alvo = [
+                (rk, rk[len(prefix):])
+                for rk in mapa_existentes.keys()
+                if rk.startswith(prefix)
+            ]
+        elif mapa_existentes:
+            itens_alvo = [
+                (rk, rk.split('::')[-1])
+                for rk in mapa_existentes.keys()
+            ]
 
+        if not itens_alvo and not ticker_unico:
+            self.send_json({'sucesso': True, 'atualizados': []})
+            return
+
+        cache_cotacoes = {}
         resultados = []
         sb_payload = []
-        for t in tickers:
-            if t:
-                existente = mapa_existentes.get(t)
+        for db_k, clean_t in itens_alvo:
+            if clean_t:
+                existente = mapa_existentes.get(db_k)
                 em_quarentena = existente and existente.get('tipo', '').startswith('QUARENTENA:')
-                cot = buscar_cotacao_precisa(t)
+                if clean_t not in cache_cotacoes:
+                    cache_cotacoes[clean_t] = buscar_cotacao_precisa(clean_t)
+                cot_base = cache_cotacoes[clean_t]
+                cot = dict(cot_base) if cot_base else None
+
                 if not cot and existente and float(existente.get('preco_atual', 0)) > 0:
                     cot = {
-                        'ticker': t,
-                        'tipo': existente.get('tipo', 'FII' if t.endswith('11') else 'Ação'),
-                        'nome': existente.get('nome', t),
+                        'ticker': clean_t,
+                        'tipo': existente.get('tipo', 'FII' if clean_t.endswith('11') else 'Ação'),
+                        'nome': existente.get('nome', clean_t),
                         'preco_atual': float(existente.get('preco_atual', 0)),
                         'dividend_yield': float(existente.get('dividend_yield', 0)),
                         'atualizado_em': datetime.datetime.now(datetime.timezone.utc).isoformat()
                     }
 
                 if cot:
+                    cot['ticker'] = clean_t
                     resultados.append(cot)
-                    tipo_final = existente['tipo'] if em_quarentena else ('FII' if t.endswith('11') else 'Ação')
-                    meta_nome = json.dumps({
-                        'n': cot['nome'],
-                        'min': cot.get('min_52'),
-                        'max': cot.get('max_52'),
-                        'pvp': cot.get('pvp'),
-                        'pl': cot.get('pl'),
-                        'var': cot.get('variacao_12m')
-                    }, ensure_ascii=False)
+                    if not readonly:
+                        tipo_final = existente['tipo'] if em_quarentena else ('FII' if clean_t.endswith('11') else 'Ação')
+                        meta_nome = json.dumps({
+                            'n': cot['nome'],
+                            'min': cot.get('min_52'),
+                            'max': cot.get('max_52'),
+                            'pvp': cot.get('pvp'),
+                            'pl': cot.get('pl'),
+                            'var': cot.get('variacao_12m')
+                        }, ensure_ascii=False)
 
-                    if em_quarentena and ' :: ' in (existente.get('nome') or ''):
-                        motivo_salvo = existente['nome'].split(' :: ')[1]
-                        meta_nome = f"{meta_nome} :: {motivo_salvo}"
+                        if em_quarentena and ' :: ' in (existente.get('nome') or ''):
+                            motivo_salvo = existente['nome'].split(' :: ')[1]
+                            meta_nome = f"{meta_nome} :: {motivo_salvo}"
 
-                    sb_payload.append({
-                        'ticker': cot['ticker'],
-                        'tipo': tipo_final,
-                        'nome': meta_nome,
-                        'preco_atual': cot['preco_atual'],
-                        'dividend_yield': cot['dividend_yield'],
-                        'atualizado_em': cot['atualizado_em']
-                    })
+                        sb_payload.append({
+                            'ticker': db_k,
+                            'tipo': tipo_final,
+                            'nome': meta_nome,
+                            'preco_atual': cot['preco_atual'],
+                            'dividend_yield': cot['dividend_yield'],
+                            'atualizado_em': cot['atualizado_em']
+                        })
 
         if not resultados and ticker_unico:
             self.send_json({
@@ -457,7 +490,7 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
             }, status=404)
             return
 
-        if sb_payload:
+        if sb_payload and not readonly:
             try:
                 sb_url = f"{SUPABASE_URL}/rest/v1/mp_ativos"
                 req_sb = urllib.request.Request(

@@ -3855,7 +3855,7 @@
         <div id="chat-box" class="chat-feed">
           <div class="msg-bubble msg-ai">
             <div class="msg-sender">Gemini Analista Pro</div>
-            <div class="msg-body">Olá, Fredson Mendes! Sou seu <strong>Analista Financeiro Completo & Estrategista-Chefe Privado</strong>. Tenho total liberdade técnica para responder a qualquer dúvida de mercado: <strong>Macroeconomia (Selic, Inflação, Copom, Dólar)</strong>, <strong>Valuation (Bazin, Graham)</strong>, <strong>Renda Fixa & Tesouro Direto</strong>, <strong>Planejamento Tributário (DARF/Isenções)</strong>, <strong>Efeito Bola de Neve (Magic Number)</strong> e <strong>Auditoria Rigorosa com Quarentena Inteligente</strong>.<br><br>💡 <em>A cada conversa, aprendo e memorizo continuamente seus objetivos, perfil e teses no <strong>Cérebro Cognitivo</strong> (clique no selo <strong>Memória Ativa</strong> no topo para visualizar e gerenciar). Como posso acelerar seus resultados hoje?</em></div>
+            <div class="msg-body" id="chat-welcome-msg-body">Olá! Sou seu <strong>Analista Financeiro Completo & Estrategista-Chefe Privado</strong>. Tenho total liberdade técnica para responder a qualquer dúvida de mercado: <strong>Macroeconomia (Selic, Inflação, Copom, Dólar)</strong>, <strong>Valuation (Bazin, Graham)</strong>, <strong>Renda Fixa & Tesouro Direto</strong>, <strong>Planejamento Tributário (DARF/Isenções)</strong>, <strong>Efeito Bola de Neve (Magic Number)</strong> e <strong>Auditoria Rigorosa com Quarentena Inteligente</strong>.<br><br>💡 <em>A cada conversa, aprendo e memorizo continuamente seus objetivos, perfil e teses no <strong>Cérebro Cognitivo</strong> (clique no selo <strong>Memória Ativa</strong> no topo para visualizar e gerenciar). Como posso acelerar seus resultados hoje?</em></div>
           </div>
         </div>
 
@@ -3996,13 +3996,160 @@
     // Mesma URL e Chave ANON do seu projeto Supabase existente
     const SUPABASE_URL = 'https://zwcvaqxdfurmexyuxtvv.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_OZ2UClbyGByJ1-PXaVCfMw_1ozLY5FC';
+    const PONTO_AUTH_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp3Y3ZhcXhkZnVybWV4eXV4dHZ2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM4NzI3ODUsImV4cCI6MjA5OTQ0ODc4NX0.lKmjdZznodxT6QPZ8QyZOTpc_DrRROAyjKA1muPtS-Y';
 
-    // Tabela única exclusiva desta aplicação (não interfere com outras tabelas do banco)
+    // Tabela única exclusiva desta aplicação (isolada por prefixo userId::ticker)
     const TABELA_UNICA = 'mp_ativos';
 
     const STORAGE_KEY_GEMINI = 'gemini_api_key';
     const STORAGE_KEY_MEMORIA = 'mp_gemini_memoria_cache';
     const STORAGE_KEY_SUBSTITUTOS = 'mp_substitutos_sugeridos';
+
+    // Contexto estrito do usuário autenticado (isolamento total de dados por conta)
+    let fcCurrentUser = null;
+    let _legacyMigrationChecked = false;
+
+    function getFcUserId() {
+      return (fcCurrentUser && fcCurrentUser.id) ? String(fcCurrentUser.id) : null;
+    }
+
+    function getNomeInvestidorAtual() {
+      return (fcCurrentUser && fcCurrentUser.name) ? fcCurrentUser.name : 'Investidor';
+    }
+
+    function getEmailInvestidorAtual() {
+      return (fcCurrentUser && fcCurrentUser.email) ? fcCurrentUser.email : '';
+    }
+
+    function toUserDbKey(cleanId) {
+      const uid = getFcUserId();
+      if (!uid) throw new Error('Usuário não autenticado.');
+      const raw = String(cleanId || '').trim();
+      const prefix = `${uid}::`;
+      return raw.startsWith(prefix) ? raw : `${prefix}${raw}`;
+    }
+
+    function fromUserDbKey(dbKey) {
+      const uid = getFcUserId();
+      const raw = String(dbKey || '');
+      if (uid && raw.startsWith(`${uid}::`)) {
+        return raw.slice(`${uid}::`.length);
+      }
+      return raw;
+    }
+
+    async function resolverUsuarioAutenticado() {
+      // 1. Tenta herdar diretamente do Ponto 2.0 pai (mesma origem)
+      try {
+        if (window.parent && window.parent !== window) {
+          const pu = window.parent.currentUser;
+          if (pu && pu.id) {
+            fcCurrentUser = {
+              id: String(pu.id),
+              name: pu.name || 'Investidor',
+              email: pu.email || '',
+              role: pu.role || 'employee'
+            };
+            return fcCurrentUser;
+          }
+        }
+      } catch (e) {}
+
+      // 2. Tenta extrair diretamente do token de sessão autenticado do Supabase Auth no localStorage
+      try {
+        const rawAuth = localStorage.getItem('sb-zwcvaqxdfurmexyuxtvv-auth-token');
+        if (rawAuth) {
+          const parsedAuth = JSON.parse(rawAuth);
+          const sessionObj = parsedAuth?.currentSession || parsedAuth;
+          const authUser = sessionObj?.user;
+          const accessToken = sessionObj?.access_token;
+          if (authUser && authUser.id) {
+            let userName = authUser.user_metadata?.name || authUser.email?.split('@')[0] || 'Investidor';
+            let userRole = 'employee';
+            if (accessToken) {
+              try {
+                const rProfile = await fetch(
+                  `${SUPABASE_URL}/rest/v1/users?id=eq.${encodeURIComponent(authUser.id)}&select=id,name,email,role`,
+                  {
+                    headers: {
+                      'apikey': PONTO_AUTH_ANON_KEY,
+                      'Authorization': `Bearer ${accessToken}`
+                    }
+                  }
+                );
+                if (rProfile.ok) {
+                  const rows = await rProfile.json();
+                  if (rows && rows[0]) {
+                    userName = rows[0].name || userName;
+                    userRole = rows[0].role || userRole;
+                  }
+                }
+              } catch (eProf) {}
+            }
+            fcCurrentUser = {
+              id: String(authUser.id),
+              name: userName,
+              email: authUser.email || '',
+              role: userRole
+            };
+            return fcCurrentUser;
+          }
+        }
+      } catch (eAuth) {}
+
+      // 3. Se estiver em iframe e o pai ainda estiver restaurando a sessão, aguarda SET_USER_CONTEXT
+      if (window.parent && window.parent !== window) {
+        try { window.parent.postMessage({ type: 'REQUEST_USER_CONTEXT' }, '*'); } catch (e) {}
+        const awaited = await new Promise((resolve) => {
+          let resolved = false;
+          const finish = (u) => {
+            if (!resolved) {
+              resolved = true;
+              resolve(u);
+            }
+          };
+          const handler = (ev) => {
+            if (ev.data && ev.data.type === 'SET_USER_CONTEXT' && ev.data.user && ev.data.user.id) {
+              window.removeEventListener('message', handler);
+              finish(ev.data.user);
+            }
+          };
+          window.addEventListener('message', handler);
+
+          // Polling curto no window.parent.currentUser
+          const poll = setInterval(() => {
+            try {
+              const pu = window.parent.currentUser;
+              if (pu && pu.id) {
+                clearInterval(poll);
+                window.removeEventListener('message', handler);
+                finish(pu);
+              }
+            } catch (err) {
+              clearInterval(poll);
+            }
+          }, 120);
+
+          setTimeout(() => {
+            clearInterval(poll);
+            window.removeEventListener('message', handler);
+            finish(null);
+          }, 2500);
+        });
+
+        if (awaited && awaited.id) {
+          fcCurrentUser = {
+            id: String(awaited.id),
+            name: awaited.name || 'Investidor',
+            email: awaited.email || '',
+            role: awaited.role || 'employee'
+          };
+          return fcCurrentUser;
+        }
+      }
+
+      return null;
+    }
 
     let listaCompleta = [];
     let listaQuarentena = [];
@@ -4014,9 +4161,9 @@
     let historicoSessao = [];
     let analistaAutonomoAtivo = true;
     let modeloSelecionadoGemini = 'gemini-2.5-flash';
-    const EMAIL_VINCULADO_FREDSON = 'fredsoncitty@gmail.com';
+    const EMAIL_VINCULADO_FREDSON = '';
 
-    // ================= GERENCIADOR UNIVERSAL DE PERSISTÊNCIA (FC SETTINGS) =================
+    // ================= GERENCIADOR UNIVERSAL DE PERSISTÊNCIA ISOLADO POR USUÁRIO (FC SETTINGS) =================
     const FCSettings = {
       KEYS: {
         THEME: 'user_theme',
@@ -4032,11 +4179,19 @@
         CHAT_HISTORY: 'fc_chat_historico',
         SUBSTITUTES: 'mp_substitutos_sugeridos',
         MEMORY_CACHE: 'mp_gemini_memoria_cache',
-        LAST_DAILY_UPDATE: 'fc_ultima_atualizacao_diaria'
+        LAST_DAILY_UPDATE: 'fc_ultima_atualizacao_diaria',
+        LAST_DAILY_UPDATE_TIME: 'fc_ultima_atualizacao_hora'
+      },
+      resolveKey(key) {
+        if (key === 'user_theme') return key;
+        const uid = getFcUserId();
+        return uid ? `${key}__${uid}` : null;
       },
       get(key, defaultValue = null) {
         try {
-          const val = localStorage.getItem(key);
+          const scopedKey = this.resolveKey(key);
+          if (!scopedKey) return defaultValue;
+          const val = localStorage.getItem(scopedKey);
           if (val === null || val === undefined) return defaultValue;
           try { return JSON.parse(val); } catch { return val; }
         } catch (e) {
@@ -4045,8 +4200,10 @@
       },
       set(key, value) {
         try {
+          const scopedKey = this.resolveKey(key);
+          if (!scopedKey) return false;
           const serialized = typeof value === 'object' ? JSON.stringify(value) : String(value);
-          localStorage.setItem(key, serialized);
+          localStorage.setItem(scopedKey, serialized);
           return true;
         } catch (e) {
           console.warn('[FCSettings] Falha ao persistir:', key, e);
@@ -4054,9 +4211,53 @@
         }
       },
       remove(key) {
-        try { localStorage.removeItem(key); } catch (e) {}
+        try {
+          const scopedKey = this.resolveKey(key);
+          if (scopedKey) localStorage.removeItem(scopedKey);
+        } catch (e) {}
       }
     };
+
+    function migrarCacheLocalLegadoSeAdmin() {
+      const uid = getFcUserId();
+      if (!uid) return;
+      const legacyKeys = [
+        'gemini_api_key',
+        'gemini_plano_tipo',
+        'gemini_email_vinculado',
+        'gemini_modelo_ativo',
+        'fc_aba_ativa',
+        'fc_filtro_ativo',
+        'fc_itens_por_pagina',
+        'fc_quarentena_secao',
+        'fc_ai_expandido',
+        'fc_chat_historico',
+        'mp_substitutos_sugeridos',
+        'mp_gemini_memoria_cache',
+        'fc_ultima_atualizacao_diaria',
+        'fc_ultima_atualizacao_hora'
+      ];
+
+      // Apenas o administrador proprietário herda o cache legado pré-isolamento uma única vez
+      if (fcCurrentUser && fcCurrentUser.role === 'admin' && !localStorage.getItem('fc_legacy_owner_migrated_v1')) {
+        legacyKeys.forEach(k => {
+          try {
+            const oldVal = localStorage.getItem(k);
+            const newKey = `${k}__${uid}`;
+            if (oldVal !== null && localStorage.getItem(newKey) === null) {
+              localStorage.setItem(newKey, oldVal);
+            }
+            localStorage.removeItem(k);
+          } catch (e) {}
+        });
+        try { localStorage.setItem('fc_legacy_owner_migrated_v1', uid); } catch (e) {}
+      } else if (localStorage.getItem('fc_legacy_owner_migrated_v1')) {
+        // Se já migrado, garante limpeza de eventuais chaves globais residuais
+        legacyKeys.forEach(k => {
+          try { localStorage.removeItem(k); } catch (e) {}
+        });
+      }
+    }
 
     function notificarSalvo(msg = 'Configuração salva automaticamente!') {
       let toast = document.getElementById('fc-toast');
@@ -4121,9 +4322,30 @@
     }
 
     // Ouvir mensagens de sincronização do Ponto 2.0 pai
-    window.addEventListener('message', (e) => {
+    window.addEventListener('message', async (e) => {
       if (e.data && (e.data.type === 'SET_THEME' || e.data.type === 'THEME_CHANGE')) {
         aplicarTema(e.data.theme, false);
+      }
+      if (e.data && e.data.type === 'SET_USER_CONTEXT' && e.data.user && e.data.user.id) {
+        const incomingId = String(e.data.user.id);
+        const currentId = getFcUserId();
+        fcCurrentUser = {
+          id: incomingId,
+          name: e.data.user.name || 'Investidor',
+          email: e.data.user.email || '',
+          role: e.data.user.role || 'employee'
+        };
+        if (currentId && currentId !== incomingId) {
+          // Troca de usuário detectada: limpa memória em execução e recarrega estritamente a conta nova
+          listaCompleta = [];
+          listaQuarentena = [];
+          substitutosSugeridos = [];
+          memoriaEvolutiva = [];
+          historicoSessao = [];
+          historicoChatCompleto = [];
+          _legacyMigrationChecked = false;
+          await inicializarSistemaComPersistencia();
+        }
       }
     });
 
@@ -4188,46 +4410,125 @@
       };
     }
 
-    // ================= CARREGAMENTO UNIFICADO DA TABELA ÚNICA =================
-    async function sincronizarTabelaUnica() {
-      const container = document.getElementById('lista-ativos');
-
-      // Carrega cache local da memória e substitutos de imediato
+    // ================= MIGRAÇÃO TRANSPARENTE ÚNICA DO DONO LEGADO (ADMIN) =================
+    async function migrarRegistrosLegadosSupabaseSeAdmin(uid) {
+      if (_legacyMigrationChecked || !uid || !fcCurrentUser || fcCurrentUser.role !== 'admin') return;
+      _legacyMigrationChecked = true;
       try {
-        const cacheMem = localStorage.getItem(STORAGE_KEY_MEMORIA);
-        if (cacheMem) {
-          memoriaEvolutiva = JSON.parse(cacheMem);
-          atualizarIndicadorMemoria();
-        }
-        const cacheSub = localStorage.getItem(STORAGE_KEY_SUBSTITUTOS);
-        if (cacheSub) {
-          substitutosSugeridos = JSON.parse(cacheSub);
-        }
-      } catch {}
-
-      try {
-        const resp = await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_UNICA}?select=*&order=ticker.asc`, {
+        const resp = await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_UNICA}?select=*`, {
           headers: {
             'apikey': SUPABASE_ANON_KEY,
             'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
           }
         });
+        if (!resp.ok) return;
+        const rows = await resp.json();
+        const legados = (rows || []).filter(r => r.ticker && !String(r.ticker).includes('::'));
+        if (legados.length === 0) return;
+
+        const payloadMigracao = legados.map(r => ({
+          ticker: `${uid}::${r.ticker}`,
+          tipo: r.tipo,
+          nome: r.nome,
+          preco_atual: r.preco_atual,
+          dividend_yield: r.dividend_yield,
+          atualizado_em: r.atualizado_em || new Date().toISOString()
+        }));
+
+        const respUpsert = await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_UNICA}`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates'
+          },
+          body: JSON.stringify(payloadMigracao)
+        });
+
+        if (respUpsert.ok) {
+          await Promise.allSettled(
+            legados.map(r =>
+              fetch(`${SUPABASE_URL}/rest/v1/${TABELA_UNICA}?ticker=eq.${encodeURIComponent(r.ticker)}`, {
+                method: 'DELETE',
+                headers: {
+                  'apikey': SUPABASE_ANON_KEY,
+                  'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+                }
+              })
+            )
+          );
+        }
+      } catch (eMig) {
+        console.warn('[FC Finanças] Aviso ao migrar registros legados do administrador:', eMig);
+      }
+    }
+
+    // ================= CARREGAMENTO UNIFICADO ISOLADO POR USUÁRIO =================
+    async function sincronizarTabelaUnica() {
+      const container = document.getElementById('lista-ativos');
+      const uid = getFcUserId();
+      if (!uid) {
+        listaCompleta = [];
+        listaQuarentena = [];
+        memoriaEvolutiva = [];
+        return;
+      }
+
+      // Carrega cache local isolado deste usuário de imediato
+      try {
+        const cacheMem = FCSettings.get(FCSettings.KEYS.MEMORY_CACHE, null);
+        if (Array.isArray(cacheMem)) {
+          memoriaEvolutiva = cacheMem;
+          atualizarIndicadorMemoria();
+        } else {
+          memoriaEvolutiva = [];
+        }
+        const cacheSub = FCSettings.get(FCSettings.KEYS.SUBSTITUTES, null);
+        if (Array.isArray(cacheSub)) {
+          substitutosSugeridos = cacheSub;
+        } else {
+          substitutosSugeridos = [];
+        }
+      } catch {}
+
+      try {
+        // Garante preservação dos dados já existentes do administrador dono
+        await migrarRegistrosLegadosSupabaseSeAdmin(uid);
+
+        const userPrefix = `${uid}::`;
+        const resp = await fetch(
+          `${SUPABASE_URL}/rest/v1/${TABELA_UNICA}?ticker=like.${encodeURIComponent(userPrefix)}*&select=*&order=ticker.asc`,
+          {
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+            }
+          }
+        );
 
         if (!resp.ok) throw new Error(`Erro ao acessar a tabela ${TABELA_UNICA} no Supabase`);
 
-        const todosRegistros = await resp.json();
+        const registrosBrutos = await resp.json();
+        const todosRegistros = (registrosBrutos || [])
+          .filter(item => item && String(item.ticker || '').startsWith(userPrefix))
+          .map(item => ({
+            ...item,
+            db_ticker: item.ticker,
+            ticker: String(item.ticker).slice(userPrefix.length)
+          }));
 
-        // 1. Ativos ativos na carteira (não quarentena e não memória)
+        // 1. Ativos ativos na carteira deste usuário (não quarentena e não memória)
         listaCompleta = todosRegistros
           .filter(item => item.tipo !== 'MEMORIA' && !item.tipo.startsWith('QUARENTENA:'))
           .map(extrairInfoAtivo);
 
-        // 2. Ativos isolados na Lista de Quarentena
+        // 2. Ativos isolados na Lista de Quarentena deste usuário
         listaQuarentena = todosRegistros
           .filter(item => item.tipo.startsWith('QUARENTENA:'))
           .map(extrairInfoAtivo);
 
-        // 3. Memória Evolutiva da IA
+        // 3. Memória Evolutiva da IA exclusiva deste usuário
         const registrosMemoria = todosRegistros
           .filter(item => item.tipo === 'MEMORIA' && item.nome)
           .sort((a, b) => new Date(a.atualizado_em) - new Date(b.atualizado_em));
@@ -4238,7 +4539,7 @@
           fato: m.nome
         }));
 
-        localStorage.setItem(STORAGE_KEY_MEMORIA, JSON.stringify(memoriaEvolutiva));
+        FCSettings.set(FCSettings.KEYS.MEMORY_CACHE, memoriaEvolutiva);
         atualizarIndicadorMemoria();
         atualizarKPIs();
         renderizar();
@@ -4280,7 +4581,7 @@
           const chaveUnica = `MEM_${Date.now()}_${idx}_${Math.floor(Math.random()*1000)}`;
           memoriaEvolutiva.push({ id: chaveUnica, data: dataRegistro, fato: textoLimpo });
           novosParaBanco.push({
-            ticker: chaveUnica,
+            ticker: toUserDbKey(chaveUnica),
             tipo: 'MEMORIA',
             nome: textoLimpo,
             preco_atual: 0,
@@ -4291,7 +4592,7 @@
       });
 
       memoriaEvolutiva = memoriaEvolutiva.slice(-100);
-      localStorage.setItem(STORAGE_KEY_MEMORIA, JSON.stringify(memoriaEvolutiva));
+      FCSettings.set(FCSettings.KEYS.MEMORY_CACHE, memoriaEvolutiva);
       atualizarIndicadorMemoria();
 
       if (novosParaBanco.length > 0) {
@@ -4464,12 +4765,12 @@
       if (!confirm('Deseja remover este aprendizado da memória permanente da IA?')) return;
       
       memoriaEvolutiva = memoriaEvolutiva.filter(m => m.id !== id);
-      localStorage.setItem(STORAGE_KEY_MEMORIA, JSON.stringify(memoriaEvolutiva));
+      FCSettings.set(FCSettings.KEYS.MEMORY_CACHE, memoriaEvolutiva);
       atualizarIndicadorMemoria();
       renderizarModalMemoria();
 
       try {
-        await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_UNICA}?ticker=eq.${encodeURIComponent(id)}`, {
+        await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_UNICA}?ticker=eq.${encodeURIComponent(toUserDbKey(id))}`, {
           method: 'DELETE',
           headers: {
             'apikey': SUPABASE_ANON_KEY,
@@ -4482,15 +4783,17 @@
     }
 
     async function limparTodaMemoriaComConfirmacao() {
-      if (!confirm('Tem certeza que deseja apagar todos os aprendizados da memória evolutiva da IA? Essa ação não pode ser desfeita.')) return;
-      
+      if (!confirm('Tem certeza que deseja apagar todos os aprendizados da sua memória evolutiva da IA? Essa ação não pode ser desfeita.')) return;
+      const uid = getFcUserId();
+      if (!uid) return;
+
       memoriaEvolutiva = [];
-      localStorage.removeItem(STORAGE_KEY_MEMORIA);
+      FCSettings.remove(FCSettings.KEYS.MEMORY_CACHE);
       atualizarIndicadorMemoria();
       renderizarModalMemoria();
 
       try {
-        await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_UNICA}?tipo=eq.MEMORIA`, {
+        await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_UNICA}?ticker=like.${encodeURIComponent(uid + '::')}*&tipo=eq.MEMORIA`, {
           method: 'DELETE',
           headers: {
             'apikey': SUPABASE_ANON_KEY,
@@ -4521,6 +4824,8 @@
     async function moverParaQuarentenaApi(ticker, motivo) {
       ticker = (ticker || '').toUpperCase().trim();
       if (!ticker) throw new Error('Ticker não informado para quarentena.');
+      const uid = getFcUserId();
+      const dbTicker = toUserDbKey(ticker);
 
       const textoMotivo = (motivo || 'Fundamentos enfraquecidos ou Dividend Yield em alerta').trim();
       let atualizado = false;
@@ -4533,7 +4838,8 @@
           body: JSON.stringify({
             action: 'quarantine',
             ticker: ticker,
-            motivo: textoMotivo
+            motivo: textoMotivo,
+            uid: uid
           })
         });
         if (resp.ok) {
@@ -4546,9 +4852,9 @@
         console.warn('Endpoint /api/atualizar falhou, aplicando fallback direto ao Supabase:', errApi.message);
       }
 
-      // 2. Fallback direto ao Supabase (garante execução em qualquer ambiente)
+      // 2. Fallback direto ao Supabase (isolado por chave do usuário)
       if (!atualizado) {
-        const respAtual = await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_UNICA}?ticker=ilike.${encodeURIComponent(ticker)}&select=*`, {
+        const respAtual = await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_UNICA}?ticker=eq.${encodeURIComponent(dbTicker)}&select=*`, {
           headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` }
         });
         const rows = respAtual.ok ? await respAtual.json() : [];
@@ -4580,7 +4886,6 @@
             throw new Error(`Erro ao atualizar quarentena de ${ticker} no Supabase.`);
           }
         } else {
-          // Se o ativo não estiver cadastrado no Supabase, insere diretamente já na quarentena
           const itemLocal = listaCompleta.find(a => a.ticker === ticker);
           const tipoBase = itemLocal ? itemLocal.tipo : (ticker.endsWith('11') ? 'FII' : 'Ação');
           const nomeBase = itemLocal ? (itemLocal.nome || ticker) : ticker;
@@ -4596,7 +4901,7 @@
               'Prefer': 'resolution=merge-duplicates'
             },
             body: JSON.stringify([{
-              ticker: ticker,
+              ticker: dbTicker,
               tipo: novoTipo,
               nome: novoNome,
               preco_atual: itemLocal?.preco_atual || 0,
@@ -4663,6 +4968,8 @@
       if (btnEl) btnEl.disabled = true;
       ticker = (ticker || '').toUpperCase().trim();
       if (!ticker) return;
+      const uid = getFcUserId();
+      const dbTicker = toUserDbKey(ticker);
 
       try {
         let restaurado = false;
@@ -4672,7 +4979,8 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               action: 'restore',
-              ticker: ticker
+              ticker: ticker,
+              uid: uid
             })
           });
           if (resp.ok) {
@@ -4684,7 +4992,7 @@
         } catch (e) {}
 
         if (!restaurado) {
-          const respAtual = await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_UNICA}?ticker=ilike.${encodeURIComponent(ticker)}&select=*`, {
+          const respAtual = await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_UNICA}?ticker=eq.${encodeURIComponent(dbTicker)}&select=*`, {
             headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` }
           });
           const rows = respAtual.ok ? await respAtual.json() : [];
@@ -4736,15 +5044,17 @@
     async function excluirDefinitivo(ticker, btnEl) {
       if (btnEl) btnEl.disabled = true;
       ticker = (ticker || '').toUpperCase().trim();
-      if (!confirm(`Tem certeza que deseja remover definitivamente ${ticker} da carteira?`)) {
+      if (!confirm(`Tem certeza que deseja remover definitivamente ${ticker} da sua carteira?`)) {
         if (btnEl) btnEl.disabled = false;
         return;
       }
+      const uid = getFcUserId();
+      const dbTicker = toUserDbKey(ticker);
 
       try {
         let excluido = false;
         try {
-          const resp = await fetch(`/api/atualizar?ticker=${encodeURIComponent(ticker)}`, {
+          const resp = await fetch(`/api/atualizar?ticker=${encodeURIComponent(ticker)}&uid=${encodeURIComponent(uid)}`, {
             method: 'DELETE'
           });
           const dados = await resp.json();
@@ -4752,7 +5062,7 @@
         } catch (e) {}
 
         if (!excluido) {
-          await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_UNICA}?ticker=eq.${encodeURIComponent(ticker)}&tipo=neq.MEMORIA`, {
+          await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_UNICA}?ticker=eq.${encodeURIComponent(dbTicker)}&tipo=neq.MEMORIA`, {
             method: 'DELETE',
             headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` }
           });
@@ -4767,7 +5077,7 @@
 
     function salvarSubstitutos(lista) {
       substitutosSugeridos = Array.isArray(lista) ? lista : [];
-      localStorage.setItem(STORAGE_KEY_SUBSTITUTOS, JSON.stringify(substitutosSugeridos));
+      FCSettings.set(FCSettings.KEYS.SUBSTITUTES, substitutosSugeridos);
       renderizarQuarentena();
     }
 
@@ -4797,9 +5107,15 @@
     }
 
     async function atualizarTodaCarteiraApi() {
+      const uid = getFcUserId();
+      if (!uid) return [];
+      if (listaCompleta.length === 0 && listaQuarentena.length === 0) {
+        return [];
+      }
+
       let atualizados = [];
       try {
-        const resp = await fetch('/api/atualizar?todos=true');
+        const resp = await fetch(`/api/atualizar?todos=true&uid=${encodeURIComponent(uid)}`);
         const dados = await resp.json();
         if (resp.ok && dados.sucesso && dados.atualizados) {
           atualizados = dados.atualizados;
@@ -5310,9 +5626,9 @@
       }
     }
 
-    // ================= GERENCIAMENTO DA CHAVE & CONEXÃO GOOGLE AI STUDIO =================
-    let emailVinculadoGemini = localStorage.getItem('gemini_email_vinculado') || 'fredsoncitty@gmail.com';
-    let planoVinculadoGemini = localStorage.getItem('gemini_plano_tipo') || 'PRO'; // 'PRO' ou 'FREE'
+    // ================= GERENCIAMENTO DA CHAVE & CONEXÃO FINANÇAS IA (ISOLADO POR USUÁRIO) =================
+    let emailVinculadoGemini = '';
+    let planoVinculadoGemini = 'PRO'; // 'PRO' ou 'FREE'
 
     function atualizarVisualPlanoEmail() {
       const tagEl = document.getElementById('gemini-plano-tag');
@@ -5325,7 +5641,7 @@
         tagEl.title = `Plano ativo: (${planoVinculadoGemini}). Clique para alternar entre PRO e FREE.`;
       }
       if (emailEl) {
-        emailEl.textContent = emailVinculadoGemini;
+        emailEl.textContent = emailVinculadoGemini || getEmailInvestidorAtual();
       }
       if (badgeProFree) {
         badgeProFree.innerHTML = planoVinculadoGemini === 'PRO' ? '⚡ Pro &amp; Free' : '⚡ Free Tier';
@@ -5340,7 +5656,7 @@
     }
 
     function editarEmailVinculado() {
-      const novo = prompt('Informe o e-mail da conta Google AI Studio vinculada à chave de API:', emailVinculadoGemini);
+      const novo = prompt('Informe o e-mail da conta vinculada à sua chave de API:', emailVinculadoGemini || getEmailInvestidorAtual());
       if (novo !== null) {
         const limpo = novo.trim();
         if (limpo && limpo.includes('@')) {
@@ -5349,7 +5665,7 @@
           atualizarVisualPlanoEmail();
           notificarSalvo(`Conta vinculada salva: ${limpo}`);
         } else if (limpo === '') {
-          emailVinculadoGemini = 'fredsoncitty@gmail.com';
+          emailVinculadoGemini = getEmailInvestidorAtual();
           FCSettings.set(FCSettings.KEYS.GEMINI_EMAIL, emailVinculadoGemini);
           atualizarVisualPlanoEmail();
           notificarSalvo(`Conta vinculada salva: ${emailVinculadoGemini}`);
@@ -5360,13 +5676,13 @@
     }
 
     async function inicializarChaveGemini() {
-      const chaveSalva = (FCSettings.get(FCSettings.KEYS.GEMINI_KEY) || '').trim();
+      const chaveSalva = String(FCSettings.get(FCSettings.KEYS.GEMINI_KEY, '') || '').trim();
       const inputKey = document.getElementById('gemini-key');
       const badge = document.getElementById('api-badge');
       const statusText = document.getElementById('api-status-text');
 
       modeloSelecionadoGemini = FCSettings.get(FCSettings.KEYS.GEMINI_MODEL, 'gemini-2.5-flash');
-      emailVinculadoGemini = FCSettings.get(FCSettings.KEYS.GEMINI_EMAIL, 'fredsoncitty@gmail.com');
+      emailVinculadoGemini = FCSettings.get(FCSettings.KEYS.GEMINI_EMAIL, getEmailInvestidorAtual());
       planoVinculadoGemini = FCSettings.get(FCSettings.KEYS.GEMINI_PLAN, 'PRO');
 
       atualizarVisualPlanoEmail();
@@ -5379,7 +5695,6 @@
         });
       }
 
-      // Mantém sempre o status Configurada por padrão com o motor analista ativo
       if (badge && statusText) {
         badge.className = 'api-status-badge online';
         statusText.textContent = 'Configurada';
@@ -5389,8 +5704,10 @@
       if (chaveSalva) {
         if (inputKey) inputKey.value = chaveSalva;
         analistaAutonomoAtivo = false;
-        // Validação silenciosa em segundo plano
         validarEConectarGemini(false);
+      } else {
+        if (inputKey) inputKey.value = '';
+        analistaAutonomoAtivo = true;
       }
     }
 
@@ -5400,7 +5717,7 @@
 
     async function validarEConectarGemini(mostrarAlerta = false) {
       const inputEl = document.getElementById('gemini-key');
-      const chave = inputEl ? inputEl.value.trim() : (localStorage.getItem(STORAGE_KEY_GEMINI) || '').trim();
+      const chave = inputEl ? inputEl.value.trim() : String(FCSettings.get(FCSettings.KEYS.GEMINI_KEY, '') || '').trim();
       const badge = document.getElementById('api-badge');
       const statusText = document.getElementById('api-status-text');
       const btn = document.getElementById('btn-salvar-key');
@@ -5412,8 +5729,8 @@
         return false;
       }
 
-      // Salva imediatamente no localStorage para atualização da chave
-      localStorage.setItem(STORAGE_KEY_GEMINI, chave);
+      // Salva imediatamente no escopo isolado do usuário logado
+      FCSettings.set(FCSettings.KEYS.GEMINI_KEY, chave);
 
       if (btn) {
         btn.disabled = true;
@@ -5459,14 +5776,14 @@
 
       if (modeloFuncional) {
         modeloSelecionadoGemini = modeloFuncional;
-        localStorage.setItem('gemini_modelo_ativo', modeloFuncional);
+        FCSettings.set(FCSettings.KEYS.GEMINI_MODEL, modeloFuncional);
         analistaAutonomoAtivo = false;
 
         // Atualiza detecção de plano PRO ou FREE
         if (suportaPro) {
           planoVinculadoGemini = 'PRO';
         }
-        localStorage.setItem('gemini_plano_tipo', planoVinculadoGemini);
+        FCSettings.set(FCSettings.KEYS.GEMINI_PLAN, planoVinculadoGemini);
         atualizarVisualPlanoEmail();
 
         if (badge && statusText) {
@@ -5496,7 +5813,7 @@
         } else {
           // Erro temporário de rede ou cota: mantém como Configurada e funcional
           modeloSelecionadoGemini = 'gemini-2.5-flash';
-          localStorage.setItem('gemini_modelo_ativo', modeloSelecionadoGemini);
+          FCSettings.set(FCSettings.KEYS.GEMINI_MODEL, modeloSelecionadoGemini);
           analistaAutonomoAtivo = false;
           atualizarVisualPlanoEmail();
 
@@ -5833,10 +6150,12 @@
 
     async function executarBuscaAtivoApi(ticker) {
       ticker = ticker.trim().toUpperCase();
+      const uid = getFcUserId();
+      if (!uid) throw new Error('Sessão expirada. Faça login novamente para inserir ativos.');
       let dados = null;
 
       try {
-        const resp = await fetch(`/api/atualizar?ticker=${encodeURIComponent(ticker)}`);
+        const resp = await fetch(`/api/atualizar?ticker=${encodeURIComponent(ticker)}&uid=${encodeURIComponent(uid)}`);
         const contentType = resp.headers.get('content-type') || '';
         if (contentType.includes('application/json')) {
           dados = await resp.json();
@@ -5850,15 +6169,15 @@
         return dados.atualizados;
       }
 
-      // Fallback brapi direto no browser
+      // Fallback brapi direto no browser (gravando estritamente na chave do usuário)
       try {
         const respBrapi = await fetch(`https://brapi.dev/api/quote/${ticker}`);
         if (respBrapi.ok) {
           const jsonBrapi = await respBrapi.json();
           const item = jsonBrapi.results?.[0];
           if (item && item.regularMarketPrice !== undefined) {
-            const novoAtivo = {
-              ticker: ticker,
+            const novoAtivoDb = {
+              ticker: toUserDbKey(ticker),
               tipo: ticker.endsWith('11') ? 'FII' : 'Ação',
               nome: item.longName || item.shortName || ticker,
               preco_atual: Number(item.regularMarketPrice) || 0,
@@ -5875,12 +6194,12 @@
                   'Content-Type': 'application/json',
                   'Prefer': 'resolution=merge-duplicates'
                 },
-                body: JSON.stringify([novoAtivo])
+                body: JSON.stringify([novoAtivoDb])
               });
             } catch (eDb) {}
 
             await sincronizarTabelaUnica();
-            return [novoAtivo];
+            return [{ ...novoAtivoDb, ticker: ticker }];
           }
         }
       } catch (errFallback) {}
@@ -6383,11 +6702,11 @@
       if (isPedidoRecomendacao) {
         elementoTexto.innerHTML = formatarTextoSeguro('🔍 Consultando API da Bolsai e analisando oportunidades em tempo real na B3...');
 
-        // Papéis de altíssima convicção para consulta ao vivo na API Bolsai / B3
+        // Papéis de altíssima convicção para consulta somente-leitura na API Bolsai / B3
         const tickersParaBuscar = ['BBSE3', 'ITUB4', 'TAEE11', 'CPFE3', 'BBAS3'];
         const promessas = tickersParaBuscar.map(async (tk) => {
           try {
-            const resp = await fetch(`/api/atualizar?ticker=${encodeURIComponent(tk)}`);
+            const resp = await fetch(`/api/atualizar?ticker=${encodeURIComponent(tk)}&readonly=true`);
             if (resp.ok) {
               const json = await resp.json();
               return json.atualizados?.[0] || null;
@@ -6435,7 +6754,7 @@
 
         const textoResposta = `### 🏆 Recomendação Estratégica de Compra • API Bolsai & B3
 
-Fredson Mendes, realizei uma pesquisa completa via **API Bolsai** cruzando valuation, previsibilidade de lucros e dividendos para encontrar a **melhor oportunidade de compra na B3 hoje (${dataHoje})**:
+${getNomeInvestidorAtual()}, realizei uma pesquisa completa via **API Bolsai** cruzando valuation, previsibilidade de lucros e dividendos para encontrar a **melhor oportunidade de compra na B3 hoje (${dataHoje})**:
 
 ---
 
@@ -6532,7 +6851,7 @@ ${jaTemAtivo2
 
           const respTexto = `### 🛡️ Ativo ${tkAlvo} Movido para a Quarentena com Sucesso!
 
-Fredson Mendes, o ativo **${tkAlvo}** (${ativoAlvo.nome_exibicao || ativoAlvo.nome || tkAlvo}) foi isolado da sua Carteira Ativa e transferido para a **Lista de Quarentena Preventiva**:
+${getNomeInvestidorAtual()}, o ativo **${tkAlvo}** (${ativoAlvo.nome_exibicao || ativoAlvo.nome || tkAlvo}) foi isolado da sua Carteira Ativa e transferido para a **Lista de Quarentena Preventiva**:
 
 * **Ticker:** ${tkAlvo} (${ativoAlvo.tipo})
 * **Cotação Atual:** R$ ${Number(ativoAlvo.preco_atual || 0).toFixed(2).replace('.', ',')}
@@ -6682,7 +7001,7 @@ Fredson Mendes, o ativo **${tkAlvo}** (${ativoAlvo.nome_exibicao || ativoAlvo.no
 
         const respostaTexto = `### 🔍 Auditoria Geral da Carteira Concluída (100% Auditada)
 
-Fredson Mendes, analisei rigorosamente **todos os ${ativosAtivos.length} ativos** da sua carteira na B3, avaliando balanços, Dividend Yield, risco de crédito e sustentabilidade dos proventos:
+${getNomeInvestidorAtual()}, analisei rigorosamente **todos os ${ativosAtivos.length} ativos** da sua carteira na B3, avaliando balanços, Dividend Yield, risco de crédito e sustentabilidade dos proventos:
 
 **🏢 Fundos Imobiliários (FIIs) Auditados:**
 ${listaFiisHtml}
@@ -6737,7 +7056,7 @@ ${reprovadosParaMover.length > 0
 
           const respostaComparacao = `### ⚖️ Comparativo Técnico de Fundamentos: ${matchesTickers.join(' vs ')}
 
-Fredson Mendes, cruzei os dados em tempo real da base de dados e da API financeira para a sua análise:
+${getNomeInvestidorAtual()}, cruzei os dados em tempo real da base de dados e da API financeira para a sua análise:
 
 ${tabelaMd}
 
@@ -6762,7 +7081,7 @@ ${fiisDesc.length > 0 ? `* 🏷️ **Oportunidade de Valor (Desconto):** ${fiisD
 
         const respostaDb = `### 🗄️ Registros Oficiais na Base de Dados Supabase (\`mp_ativos\`)
 
-Fredson Mendes, consultei diretamente todos os registros sincronizados na sua tabela única:
+${getNomeInvestidorAtual()}, consultei diretamente todos os registros sincronizados na sua tabela única:
 
 **📈 Carteira Ativa (${totalAtivos} ativos):**
 ${listaAtivosStr}
@@ -6824,7 +7143,7 @@ ${listaQuarStr}
 
         const respostaProventos = `### ⚡ Projeção de Proventos & Efeito Bola de Neve (Magic Number)
 
-Fredson Mendes, calculei o fluxo de renda passiva da sua carteira na base do Supabase:
+${getNomeInvestidorAtual()}, calculei o fluxo de renda passiva da sua carteira na base do Supabase:
 
 * 💰 **Renda Mensal Estimada (base 100 cotas/ações de cada ativo):** **R$ ${totalProvento100Cotas.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})} / mês** (100% isento de IR nos FIIs)!
 * 📈 **Renda Anual Projetada:** cerca de **R$ ${(totalProvento100Cotas * 12).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})} / ano**.
@@ -6886,7 +7205,7 @@ ${listaMagicNumber.length > 0 ? listaMagicNumber.join('\n') : '* Adicione FIIs p
 
         const textoResposta = `### 📊 Relatório Estratégico: **${a.ticker}** (${a.tipo})
 
-Olá Fredson Mendes! Segue a análise fundamentalista completa de **${a.ticker}** (${a.nome_exibicao || a.nome}):
+Olá ${getNomeInvestidorAtual()}! Segue a análise fundamentalista completa de **${a.ticker}** (${a.nome_exibicao || a.nome}):
 
 * **Cotação Atual:** **${preco}** | **Valorização 12M:** **${variacao}**
 * **Faixa de Negociação (52 semanas):** Mínima de **${min52}** e Máxima de **${max52}**.
@@ -6922,7 +7241,7 @@ ${Number(a.dividend_yield || 0) >= 9
           ? fiisComDesconto.map(x => `**${x.ticker}** (P/VP ${Number(x.pvp).toFixed(2)})`).join(', ')
           : '—';
 
-        const textoResposta = `### 👋 Olá Fredson Mendes!
+        const textoResposta = `### 👋 Olá ${getNomeInvestidorAtual()}!
 Sou o seu **Analista e Estrategista-Chefe de Investimentos** do **FC Finanças**.
 
 Sua carteira está conectada em tempo real com o banco de dados Supabase e cotações da B3. Aqui está o panorama do seu patrimônio hoje:
@@ -6946,7 +7265,7 @@ Sua carteira está conectada em tempo real com o banco de dados Supabase e cota�
       if (qLower.includes('tesouro') || qLower.includes('selic') || qLower.includes('renda fixa')) {
         const textoResposta = `### ⚖️ Comparativo: Tesouro Direto vs. FIIs & Ações de Dividendos
 
-Fredson, confira a comparação estratégica para o cenário macroeconômico atual:
+${getNomeInvestidorAtual()}, confira a comparação estratégica para o cenário macroeconômico atual:
 
 1. **Tesouro Direto (Selic 10,75% a.a.):**
    * **Rentabilidade:** Rende aproximadamente **10,65% ao ano (bruto)**.
@@ -6980,7 +7299,7 @@ Mantenha a reserva de segurança no Tesouro Selic, e direcione os aportes mensai
 
         const textoResposta = `### 🏆 Melhores Oportunidades de Renda & Valor na Carteira
 
-Fredson Mendes, com base nas cotações e indicadores mais recentes da B3, destacam-se:
+${getNomeInvestidorAtual()}, com base nas cotações e indicadores mais recentes da B3, destacam-se:
 
 **Destaques em Fundos Imobiliários e Fiagros (Renda Mensal Isenta):**
 ${destaquesFiis}
@@ -7010,7 +7329,7 @@ ${destaquesAcoes}
 
         const textoResposta = `### 📐 Valuation Fundamentalista: Preço Teto Bazin & Graham
 
-Fredson Mendes, calculei o valuation clássico para os papéis da sua carteira:
+${getNomeInvestidorAtual()}, calculei o valuation clássico para os papéis da sua carteira:
 
 #### 1. Método Décio Bazin (Preço Teto para Yield Mínimo de 6% a.a.)
 A regra clássica de Décio Bazin calcula: **Preço Teto = DPA ÷ 0,06**:
@@ -7042,7 +7361,7 @@ ${linhasBazin}
 
         const textoResposta = `### 🔮 Efeito Bola de Neve: O Número Mágico dos seus FIIs
 
-Fredson, o **Número Mágico (Magic Number)** é o patamar em que os proventos mensais de um FII compram **1 nova cota dele mesmo todo mês**, sem novos aportes do investidor:
+${getNomeInvestidorAtual()}, o **Número Mágico (Magic Number)** é o patamar em que os proventos mensais de um FII compram **1 nova cota dele mesmo todo mês**, sem novos aportes do investidor:
 
 ${linhasMagic}
 
@@ -7054,7 +7373,7 @@ ${linhasMagic}
 
       // 8. Imposto de Renda, Tributação & DARF na B3
       if (qLower.includes('imposto') || qLower.includes('darf') || qLower.includes('tribut') || qLower.includes('isenç') || qLower.includes('isenc')) {
-        const textoResposta = `### 📋 Guia de Tributação & DARF na B3 para Fredson Mendes
+        const textoResposta = `### 📋 Guia de Tributação & DARF na B3 para ${getNomeInvestidorAtual()}
 
 Aqui está a regra tributária completa para gerenciar sua carteira com segurança:
 
@@ -7092,7 +7411,7 @@ Aqui está a regra tributária completa para gerenciar sua carteira com seguran�
 
         const textoResposta = `### 🚀 Projeção de Acumulação e Renda Passiva Futura
 
-Fredson Mendes, simulei a evolução patrimonial com base no reinvestimento contínuo de proventos:
+${getNomeInvestidorAtual()}, simulei a evolução patrimonial com base no reinvestimento contínuo de proventos:
 
 * 💵 **Aporte Inicial Simulado:** R$ 10.000,00 | **Aporte Mensal:** R$ 1.500,00
 * 📈 **Taxa Média Estimada:** 11,50% ao ano (alinhada aos yields dos seus FIIs e Ações)
@@ -7115,7 +7434,7 @@ Com taxa de retirada segura de 0,70% a.m., o patrimônio necessário é de cerca
       if (qLower.includes('copom') || qLower.includes('inflação') || qLower.includes('inflacao') || qLower.includes('ipca') || qLower.includes('dólar') || qLower.includes('dolar') || qLower.includes('câmbio') || qLower.includes('cambio') || qLower.includes('macro')) {
         const textoResposta = `### 🌐 Análise Macro: Selic, IPCA, Copom e Mercado
 
-Fredson, confira o cenário macroeconômico atual e seus reflexos diretos na sua carteira:
+${getNomeInvestidorAtual()}, confira o cenário macroeconômico atual e seus reflexos diretos na sua carteira:
 
 1. **Taxa Selic & Decisões do Copom:**
    * Com a taxa Selic em patamar elevado, os juros reais no Brasil continuam entre os mais altos do mundo (~6,5% a.a. acima do IPCA).
@@ -7167,7 +7486,7 @@ O segredo da consistência na B3 está em cruzar o custo de oportunidade (taxa S
 
       const textoResposta = `### 💡 Diagnóstico do Analista Financeiro Chefe
 
-Fredson Mendes, preparei uma avaliação aprofundada para sua consulta (**"${q}"**), correlacionando com sua carteira ativa de **${totalAtivos} ativos** (sendo ${totalAcoes} Ações e ${totalFiis} FIIs, com Dividend Yield médio de **${dyMedioGeral}%**):
+${getNomeInvestidorAtual()}, preparei uma avaliação aprofundada para sua consulta (**"${q}"**), correlacionando com sua carteira ativa de **${totalAtivos} ativos** (sendo ${totalAcoes} Ações e ${totalFiis} FIIs, com Dividend Yield médio de **${dyMedioGeral}%**):
 
 ${diagnosticoContextual}
 
@@ -7332,7 +7651,7 @@ ${diagnosticoContextual}
       const msgStatus = adicionarMensagemChat('Gemini Analista Pro', 'Consultando inteligência financeira em tempo real...', 'ai', false);
       const textoElemento = msgStatus.querySelector('.msg-body');
 
-      const apiKey = (localStorage.getItem(STORAGE_KEY_GEMINI) || (document.getElementById('gemini-key') ? document.getElementById('gemini-key').value.trim() : '')).trim();
+      const apiKey = String(FCSettings.get(FCSettings.KEYS.GEMINI_KEY, '') || (document.getElementById('gemini-key') ? document.getElementById('gemini-key').value.trim() : '')).trim();
 
       const gerarInstrucao = () => {
         const contextoAtivos = listaCompleta.length > 0
@@ -7353,7 +7672,7 @@ ${diagnosticoContextual}
 
         return `Você é um analista financeiro autônomo com acesso total à base de dados do usuário (Supabase) e à API financeira integrada (Bolsai). Consulte livremente todos os registros salvos no banco (carteira ativa, quarentena e memórias) para responder qualquer pergunta. Acione as ferramentas disponíveis sempre que precisar solicitar preços atualizados, buscar novos papéis na API, colocar ativos ruins em quarentena com substitutos ou salvar novos aprendizados. Responda de forma direta, completa e sem restrições, cruzando os dados da base, da API financeira e da pesquisa web.
 
-Investidor: Fredson Mendes (${emailVinculadoGemini || EMAIL_VINCULADO_FREDSON})
+Investidor: ${getNomeInvestidorAtual()} (${emailVinculadoGemini || getEmailInvestidorAtual()})
 Data atual: ${dataHoje}.
 
 === ECOSSISTEMA DO INVESTIDOR (DADOS EM TEMPO REAL) ===
@@ -7395,7 +7714,7 @@ Você tem **TOTAL LIBERDADE** para responder a **QUALQUER** pergunta de finança
 7. **Planejamento Financeiro & Independência:** Metas de renda passiva, simulação de juros compostos, taxa segura de retirada (SWR), aposentadoria e metas financeiras.
 
 === APRENDIZAGEM DE MÁQUINA CONTÍNUA & EVOLUÇÃO COGNITIVA ===
-Você deve aprender e evoluir constantemente a cada interação com Fredson Mendes:
+Você deve aprender e evoluir constantemente a cada interação com ${getNomeInvestidorAtual()}:
 - Sempre que identificar no diálogo uma nova informação sobre o investidor, chame imediatamente a ferramenta \`registrar_aprendizado\` categorizando os novos fatos:
   * \`[PERFIL]\`: Tolerância ao risco, horizonte de tempo, meta financeira ou capital.
   * \`[TESE]\`: Preferência por setores, critérios de dividendos ou papéis favoritos/rejeitados.
@@ -7560,7 +7879,7 @@ Comportamento de consultor sênior de investimentos, técnico porém didático, 
                 try {
                   let dadosCotacao = null;
                   try {
-                    const resp = await fetch(`/api/atualizar?ticker=${encodeURIComponent(tk)}`);
+                    const resp = await fetch(`/api/atualizar?ticker=${encodeURIComponent(tk)}&readonly=true`);
                     if (resp.ok) {
                       const json = await resp.json();
                       if (json.sucesso && json.atualizados?.length > 0) {
@@ -7625,13 +7944,14 @@ Comportamento de consultor sênior de investimentos, técnico porém didático, 
               } else if (chamada.name === 'remover_ativo_carteira') {
                 const tkRemover = (chamada.args?.ticker || '').toUpperCase().trim();
                 const motivo = chamada.args?.motivo || 'Solicitação do usuário';
-                textoElemento.innerHTML = formatarTextoSeguro(`Removendo ${tkRemover} da tabela mp_ativos...`);
+                const uidRem = getFcUserId();
+                textoElemento.innerHTML = formatarTextoSeguro(`Removendo ${tkRemover} da sua carteira...`);
                 try {
                   try {
-                    await fetch(`/api/atualizar?ticker=${encodeURIComponent(tkRemover)}`, { method: 'DELETE' });
+                    await fetch(`/api/atualizar?ticker=${encodeURIComponent(tkRemover)}&uid=${encodeURIComponent(uidRem)}`, { method: 'DELETE' });
                   } catch (e) {}
 
-                  await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_UNICA}?ticker=eq.${encodeURIComponent(tkRemover)}&tipo=neq.MEMORIA`, {
+                  await fetch(`${SUPABASE_URL}/rest/v1/${TABELA_UNICA}?ticker=eq.${encodeURIComponent(toUserDbKey(tkRemover))}&tipo=neq.MEMORIA`, {
                     method: 'DELETE',
                     headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}` }
                   });
@@ -7765,7 +8085,7 @@ Comportamento de consultor sênior de investimentos, técnico porém didático, 
         await executarAnalistaAutonomoFC(pergunta, textoElemento);
         salvarMensagemNoHistorico('Gemini Analista Pro', '', 'ai', textoElemento.innerHTML);
       } catch (errAnalista) {
-        const msgFallback = `Olá Fredson Mendes! Concluí a avaliação da sua carteira no Supabase com ${listaCompleta.length} ativos ativos. Em que posso te apoiar agora?`;
+        const msgFallback = `Olá ${getNomeInvestidorAtual()}! Concluí a avaliação da sua carteira no Supabase com ${listaCompleta.length} ativos ativos. Em que posso te apoiar agora?`;
         textoElemento.innerHTML = formatarTextoSeguro(msgFallback);
         salvarMensagemNoHistorico('Gemini Analista Pro', msgFallback, 'ai', textoElemento.innerHTML);
       } finally {
@@ -7774,8 +8094,34 @@ Comportamento de consultor sênior de investimentos, técnico porém didático, 
       }
     }
 
-    // ================= INICIALIZAÇÃO E RESTAURAÇÃO DE PERSISTÊNCIA =================
+    // ================= INICIALIZAÇÃO E RESTAURAÇÃO DE PERSISTÊNCIA ISOLADA POR USUÁRIO =================
     async function inicializarSistemaComPersistencia() {
+      // 0. Permissão obrigatória: identifica o usuário autenticado antes de acessar qualquer dado
+      const usuarioLogado = await resolverUsuarioAutenticado();
+      if (!usuarioLogado || !usuarioLogado.id) {
+        const container = document.getElementById('lista-ativos');
+        if (container) {
+          container.innerHTML = '<div class="state-box" style="color: var(--red);">Sessão não identificada. Redirecionando para o login...</div>';
+        }
+        setTimeout(() => {
+          try {
+            window.top.location.href = '/login.html';
+          } catch (e) {
+            window.location.href = '../login.html';
+          }
+        }, 600);
+        return;
+      }
+
+      // 0.1 Migra cache local legado exclusivamente se for o Administrador dono
+      migrarCacheLocalLegadoSeAdmin();
+
+      // 0.2 Personaliza saudação inicial do Analista IA com o nome do usuário autenticado
+      const welcomeEl = document.getElementById('chat-welcome-msg-body');
+      if (welcomeEl) {
+        welcomeEl.innerHTML = `Olá, <strong>${getNomeInvestidorAtual()}</strong>! Sou seu <strong>Analista Financeiro Completo & Estrategista-Chefe Privado</strong>. Tenho total liberdade técnica para responder a qualquer dúvida de mercado: <strong>Macroeconomia (Selic, Inflação, Copom, Dólar)</strong>, <strong>Valuation (Bazin, Graham)</strong>, <strong>Renda Fixa & Tesouro Direto</strong>, <strong>Planejamento Tributário (DARF/Isenções)</strong>, <strong>Efeito Bola de Neve (Magic Number)</strong> e <strong>Auditoria Rigorosa com Quarentena Inteligente</strong>.<br><br>💡 <em>A cada conversa, aprendo e memorizo continuamente seus objetivos, perfil e teses no seu <strong>Cérebro Cognitivo privado</strong> (clique no selo <strong>Memória Ativa</strong> no topo para visualizar e gerenciar). Como posso acelerar seus resultados hoje?</em>`;
+      }
+
       // 1. Tema visual
       const temaInicial = document.documentElement.getAttribute('data-theme') || FCSettings.get(FCSettings.KEYS.THEME, 'dark');
       aplicarTema(temaInicial, false);

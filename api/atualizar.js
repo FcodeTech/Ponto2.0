@@ -19,17 +19,20 @@ export default async function handler(req, res) {
   body = body || {};
 
   const action = body.action;
-  const actionTicker = (body.ticker || '').toUpperCase().trim();
+  const actionTickerRaw = (body.ticker || '').toUpperCase().trim();
+  const actionTicker = actionTickerRaw.split('::').pop();
+  const actionUid = String(body.uid || req.query?.uid || '').trim();
+  const actionDbKey = actionUid ? `${actionUid}::${actionTicker}` : actionTickerRaw;
   const motivo = body.motivo;
 
-  // 1. Tratamento de Quarentena e Restauração (Alta)
+  // 1. Tratamento de Quarentena e Restauração (Alta) isolado por usuário
   if (action === 'quarantine' || action === 'restore') {
     if (!actionTicker) {
       return res.status(400).json({ sucesso: false, erro: 'Ticker não informado para quarentena.' });
     }
 
     try {
-      const respGet = await fetch(`${SUPABASE_URL}/rest/v1/mp_ativos?ticker=eq.${encodeURIComponent(actionTicker)}&select=*`, {
+      const respGet = await fetch(`${SUPABASE_URL}/rest/v1/mp_ativos?ticker=eq.${encodeURIComponent(actionDbKey)}&select=*`, {
         headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
       });
       const rows = respGet.ok ? await respGet.json() : [];
@@ -54,7 +57,7 @@ export default async function handler(req, res) {
         novoNome = `${nomeBase} :: ${textoMotivo}`;
       }
 
-      const respPatch = await fetch(`${SUPABASE_URL}/rest/v1/mp_ativos?ticker=eq.${encodeURIComponent(actionTicker)}`, {
+      const respPatch = await fetch(`${SUPABASE_URL}/rest/v1/mp_ativos?ticker=eq.${encodeURIComponent(actionDbKey)}`, {
         method: 'PATCH',
         headers: {
           'apikey': SUPABASE_KEY,
@@ -83,14 +86,17 @@ export default async function handler(req, res) {
     }
   }
 
-  // 2. Tratamento de Exclusão Definitiva (DELETE)
+  // 2. Tratamento de Exclusão Definitiva (DELETE) isolado por usuário
   if (req.method === 'DELETE') {
-    const delTicker = (req.query?.ticker || '').toUpperCase().trim();
+    const delTickerRaw = (req.query?.ticker || '').toUpperCase().trim();
+    const delTicker = delTickerRaw.split('::').pop();
+    const delUid = String(req.query?.uid || '').trim();
+    const delDbKey = delUid ? `${delUid}::${delTicker}` : delTickerRaw;
     if (!delTicker) {
       return res.status(400).json({ sucesso: false, erro: 'Ticker não informado para exclusão.' });
     }
     try {
-      const respDel = await fetch(`${SUPABASE_URL}/rest/v1/mp_ativos?ticker=eq.${encodeURIComponent(delTicker)}&tipo=neq.MEMORIA`, {
+      const respDel = await fetch(`${SUPABASE_URL}/rest/v1/mp_ativos?ticker=eq.${encodeURIComponent(delDbKey)}&tipo=neq.MEMORIA`, {
         method: 'DELETE',
         headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
       });
@@ -103,14 +109,50 @@ export default async function handler(req, res) {
     }
   }
 
-  const tickerUnico = req.query?.ticker?.toUpperCase()?.trim();
-  const tickers = tickerUnico ? [tickerUnico] : ['BBAS3', 'PETR4', 'VALE3', 'HGLG11', 'MXRF11'];
+  const uid = String(req.query?.uid || '').trim();
+  const readonly = req.query?.readonly === 'true';
+  const tickerUnicoRaw = req.query?.ticker?.toUpperCase()?.trim() || '';
+  const tickerUnico = tickerUnicoRaw ? tickerUnicoRaw.split('::').pop() : '';
+
+  const mapaExistentes = {};
+  if (!readonly) {
+    try {
+      const filtroUid = uid ? `&ticker=like.${encodeURIComponent(uid + '::')}*` : '';
+      const respTodos = await fetch(
+        `${SUPABASE_URL}/rest/v1/mp_ativos?select=ticker,tipo,nome,preco_atual,dividend_yield&tipo=neq.MEMORIA${filtroUid}`,
+        { headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` } }
+      );
+      if (respTodos.ok) {
+        const rowsAll = await respTodos.json();
+        (rowsAll || []).forEach(r => { mapaExistentes[r.ticker] = r; });
+      }
+    } catch {}
+  }
+
+  let itensAlvo = [];
+  if (tickerUnico) {
+    const dbK = uid ? `${uid}::${tickerUnico}` : tickerUnico;
+    itensAlvo = [{ dbKey: dbK, ticker: tickerUnico }];
+  } else if (uid) {
+    const prefix = `${uid}::`;
+    itensAlvo = Object.keys(mapaExistentes)
+      .filter(k => k.startsWith(prefix))
+      .map(k => ({ dbKey: k, ticker: k.slice(prefix.length) }));
+  } else {
+    itensAlvo = Object.keys(mapaExistentes).map(k => ({ dbKey: k, ticker: k.split('::').pop() }));
+  }
+
+  if (itensAlvo.length === 0 && !tickerUnico) {
+    return res.status(200).json({ sucesso: true, atualizados: [] });
+  }
 
   try {
     const resultados = [];
     const sbPayload = [];
 
-    for (const ticker of tickers) {
+    for (const alvo of itensAlvo) {
+      const ticker = alvo.ticker;
+      const dbKey = alvo.dbKey;
       if (!ticker) continue;
       const isFii = ticker.endsWith('11');
       const tipo = isFii ? 'FII' : 'Ação';
@@ -250,21 +292,31 @@ export default async function handler(req, res) {
 
       if (ativo.preco_atual > 0) {
         resultados.push(ativo);
-        sbPayload.push({
-          ticker: ativo.ticker,
-          tipo: ativo.tipo,
-          nome: JSON.stringify({
+        if (!readonly) {
+          const existente = mapaExistentes[dbKey];
+          const emQuarentena = existente?.tipo?.startsWith('QUARENTENA:');
+          const tipoFinal = emQuarentena ? existente.tipo : ativo.tipo;
+          let nomeFinal = JSON.stringify({
             n: ativo.nome,
             min: ativo.min_52,
             max: ativo.max_52,
             pvp: ativo.pvp,
             pl: ativo.pl,
             var: ativo.variacao_12m
-          }),
-          preco_atual: ativo.preco_atual,
-          dividend_yield: ativo.dividend_yield,
-          atualizado_em: ativo.atualizado_em
-        });
+          });
+          if (emQuarentena && existente?.nome?.includes(' :: ')) {
+            const motivoSalvo = existente.nome.split(' :: ')[1];
+            nomeFinal = `${nomeFinal} :: ${motivoSalvo}`;
+          }
+          sbPayload.push({
+            ticker: dbKey,
+            tipo: tipoFinal,
+            nome: nomeFinal,
+            preco_atual: ativo.preco_atual,
+            dividend_yield: ativo.dividend_yield,
+            atualizado_em: ativo.atualizado_em
+          });
+        }
       }
     }
 
