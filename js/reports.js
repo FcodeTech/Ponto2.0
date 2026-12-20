@@ -51,15 +51,17 @@ window.loadReportsData = async function() {
         const filterDateStart = document.getElementById('filter-date-start');
         const filterDateEnd   = document.getElementById('filter-date-end');
 
-        if (savedEmp)   filterEmployee.value  = savedEmp;
-        if (savedStart) filterDateStart.value = savedStart;
-        if (savedEnd)   filterDateEnd.value   = savedEnd;
+        if (savedEmp && filterEmployee) filterEmployee.value = savedEmp;
+        if (savedStart && filterDateStart) filterDateStart.value = savedStart;
+        if (savedEnd && filterDateEnd) filterDateEnd.value = savedEnd;
 
-        if (savedMonth) {
-            filterMonth.value = savedMonth;
-        } else if (!filterMonth.value) {
-            const now = new Date();
-            filterMonth.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        if (filterMonth) {
+            if (savedMonth) {
+                filterMonth.value = savedMonth;
+            } else if (!filterMonth.value) {
+                const now = new Date();
+                filterMonth.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            }
         }
         
         await applyReportFilters();
@@ -94,9 +96,12 @@ if (btnApplyFilters) {
 
 
 async function applyReportFilters() {
-    const month = document.getElementById('filter-month').value;
-    const dateStart = document.getElementById('filter-date-start').value;
-    const dateEnd = document.getElementById('filter-date-end').value;
+    const monthEl = document.getElementById('filter-month');
+    const dateStartEl = document.getElementById('filter-date-start');
+    const dateEndEl = document.getElementById('filter-date-end');
+    const dateStart = dateStartEl ? dateStartEl.value : '';
+    const dateEnd = dateEndEl ? dateEndEl.value : '';
+    const month = monthEl ? monthEl.value : '';
     
     // Controle de acesso: funcionário só vê seus próprios dados
     let employeeId;
@@ -405,7 +410,13 @@ async function updateReportTotals() {
 
     if (isDecimoActive && singleEmployeeMode && currentReportData.length > 0) {
         const u = userMap[targetUserId] || currentUser;
-        const filterMonth = document.getElementById('filter-month')?.value;
+        const _dEnd = document.getElementById('filter-date-end')?.value;
+        const _dStart = document.getElementById('filter-date-start')?.value;
+        const _now = new Date();
+        const filterMonth = document.getElementById('filter-month')?.value
+            || (_dEnd ? _dEnd.substring(0, 7) : null)
+            || (_dStart ? _dStart.substring(0, 7) : null)
+            || `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, '0')}`;
 
         // Calcular média de horas extras e adicionais apurados no relatório
         const valorHoraU = (u.baseSalary || 0) / (typeof window.getJornadaDivisor === 'function' ? window.getJornadaDivisor(u?.hourType || '8h') : 220);
@@ -507,7 +518,13 @@ async function updateReportTotals() {
 
     if (isFeriasActive && singleEmployeeMode && currentReportData.length > 0) {
         const u = userMap[targetUserId] || currentUser;
-        const filterMonth = document.getElementById('filter-month')?.value;
+        const _dEndF = document.getElementById('filter-date-end')?.value;
+        const _dStartF = document.getElementById('filter-date-start')?.value;
+        const _nowF = new Date();
+        const filterMonth = document.getElementById('filter-month')?.value
+            || (_dEndF ? _dEndF.substring(0, 7) : null)
+            || (_dStartF ? _dStartF.substring(0, 7) : null)
+            || `${_nowF.getFullYear()}-${String(_nowF.getMonth() + 1).padStart(2, '0')}`;
 
         // Média de horas extras apurada para o relatório
         const valorHoraU = (u.baseSalary || 0) / (typeof window.getJornadaDivisor === 'function' ? window.getJornadaDivisor(u?.hourType || '8h') : 220);

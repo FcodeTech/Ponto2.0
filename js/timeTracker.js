@@ -706,9 +706,13 @@ window.updateDashboardStats = async function() {
     if (!dashSalario) return; 
     
     try {
-        const filterMonth = document.getElementById('dash-filter-month')?.value;
         const dateStart   = document.getElementById('dash-filter-date-start')?.value;
         const dateEnd     = document.getElementById('dash-filter-date-end')?.value;
+        const _nowRef     = new Date();
+        const filterMonth = document.getElementById('dash-filter-month')?.value
+            || (dateEnd ? dateEnd.substring(0, 7) : null)
+            || (dateStart ? dateStart.substring(0, 7) : null)
+            || `${_nowRef.getFullYear()}-${String(_nowRef.getMonth() + 1).padStart(2, '0')}`;
         let employeeId    = document.getElementById('dash-filter-employee')?.value || 'all';
 
         // Non-admins can only see their own data

@@ -55,7 +55,13 @@ async function calcFinanceiro(user, records) {
     const valorFgts = isFgtsActive ? (typeof window.calculateFGTS === 'function' ? window.calculateFGTS(salarioBruto) : Number((salarioBruto * 0.08).toFixed(2))) : 0;
     
     const isDecimoActive = !!settings.decimoTerceiroCalculation;
-    const filterMonth = document.getElementById('filter-month')?.value || null;
+    const _dEndExp = document.getElementById('filter-date-end')?.value;
+    const _dStartExp = document.getElementById('filter-date-start')?.value;
+    const _nowExp = new Date();
+    const filterMonth = document.getElementById('filter-month')?.value
+        || (_dEndExp ? _dEndExp.substring(0, 7) : null)
+        || (_dStartExp ? _dStartExp.substring(0, 7) : null)
+        || `${_nowExp.getFullYear()}-${String(_nowExp.getMonth() + 1).padStart(2, '0')}`;
     const totExtrasExport = recE50 + recE100 + adicNoturno;
     const monthsExport = new Set(records.map(r => r.month || (r.date ? r.date.substring(0, 7) : null)).filter(Boolean)).size || 1;
     const mediaExtrasExport = Number((totExtrasExport / monthsExport).toFixed(2));
