@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Horas - Ponto Eletrônico</title>
+    <!-- Favicon & Mobile App Shortcut Icons -->
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="shortcut icon" type="image/png" href="favicon.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Ponto">
+    <meta name="theme-color" content="#0066cc">
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/calculadora_horas.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Notificações -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <section id="dashboard-layout" class="view active">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <i class="fa-solid fa-clock brand-icon-default"></i>
+                <img class="brand-logo" src="" style="display:none; height: 32px; border-radius: 4px; margin-right: 10px;">
+                <span class="brand">Ponto Eletrônico</span>
+                <button id="btn-close-sidebar" class="btn-icon mobile-only"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="user-info">
+                <div class="avatar"><i class="fa-solid fa-user"></i></div>
+                <div class="details">
+                    <span id="sidebar-user-name">Usuário</span>
+                    <small id="sidebar-user-role">Cargo</small>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="index.html" class="nav-item"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+                <a href="registrar_ponto.html" class="nav-item"><i class="fa-solid fa-fingerprint"></i> Registrar Ponto</a>
+                <a href="relatorios.html" class="nav-item"><i class="fa-solid fa-file-invoice"></i> Meus Relatórios</a>
+                <a href="imc.html" class="nav-item"><i class="fa-solid fa-weight-scale"></i> IMC</a>
+                <a href="calculadora_horas.html" class="nav-item active"><i class="fa-solid fa-calculator"></i> Calculadora de Horas</a>
+                <a href="appFinances.html" class="nav-item"><i class="fa-solid fa-chart-line"></i> FC Finanças</a>
+                <a href="funcionarios.html" class="nav-item admin-only"><i class="fa-solid fa-users"></i> Funcionários</a>
+                <a href="admin.html" class="nav-item admin-only"><i class="fa-solid fa-shield-halved"></i> Painel Admin</a>
+                <a href="configuracoes.html" class="nav-item"><i class="fa-solid fa-gear"></i> Configurações</a>
+                <a href="perfil.html" class="nav-item"><i class="fa-solid fa-user-pen"></i> Perfil</a>
+            </nav>
+            <div class="sidebar-footer">
+                <a href="#" id="btn-logout" class="nav-item text-danger"><i class="fa-solid fa-arrow-right-from-bracket"></i> Sair</a>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="topbar">
+                <button id="btn-toggle-sidebar" class="btn-icon"><i class="fa-solid fa-bars"></i></button>
+                <div class="topbar-right">
+                    <div class="theme-switch-wrapper">
+                        <i class="fa-solid fa-sun"></i>
+                        <label class="theme-switch" for="checkbox-theme">
+                            <input type="checkbox" id="checkbox-theme" />
+                            <div class="slider round"></div>
+                        </label>
+                        <i class="fa-solid fa-moon"></i>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-wrapper">
+                <div id="calc-horas-content" class="page-content active">
+
+                    <!-- Hero Banner -->
+                    <div class="calc-hero">
+                        <div class="calc-hero-left">
+                            <div class="calc-hero-icon">
+                                <i class="fa-solid fa-calculator"></i>
+                            </div>
+                            <div class="calc-hero-text">
+                                <h1>Calculadora de Horas &amp; Extras (CLT)</h1>
+                                <p>Simule o valor da sua hora por escala e apure jornadas diurnas, virada de noite, múltiplas pausas, horas extras e adicional noturno.</p>
+                            </div>
+                        </div>
+                        <div class="calc-hero-badges">
+                            <span class="calc-clt-badge"><i class="fa-solid fa-scale-balanced"></i> CLT Arts. 58, 59, 71 e 73</span>
+                            <span class="calc-clt-badge"><i class="fa-solid fa-moon"></i> Súmula 60 TST</span>
+                        </div>
+                    </div>
+
+                    <!-- CARD 1: SALÁRIO, ESCALA E VALORES FIXOS -->
+                    <section class="calc-card" aria-label="Base salarial e valores por hora">
+                        <div class="calc-card-header">
+                            <h2 class="calc-card-title">
+                                <i class="fa-solid fa-coins"></i>
+                                Base Salarial e Escala de Trabalho
+                            </h2>
+                            <span class="calc-pill pill-success">
+                                <i class="fa-solid fa-thumbtack"></i> Valores Fixos na Conta
+                            </span>
+                        </div>
+
+                        <div class="calc-base-grid">
+                            <div class="calc-field">
+                                <label for="calc-salario">
+                                    <span>Salário Mensal</span>
+                                    <span class="calc-field-hint">Bruto em R$</span>
+                                </label>
+                                <div class="calc-input-wrap">
+                                    <span class="calc-input-prefix">R$</span>
+                                    <input type="text" id="calc-salario" class="calc-input has-prefix" inputmode="decimal" placeholder="Ex: 2500,00" autocomplete="off">
+                                </div>
+                            </div>
+
+                            <div class="calc-field">
+                                <label for="calc-escala">
+                                    <span>Escala de Trabalho</span>
+                                    <span class="calc-field-hint">Carga diária e semanal</span>
+                                </label>
+                                <select id="calc-escala" class="calc-select">
+                                    <option value="5x2_44">Escala 5×2 — 44h semanais (08:48/dia)</option>
+                                    <option value="5x2_40">Escala 5×2 — 40h semanais (08:00/dia)</option>
+                                    <option value="6x1_44">Escala 6×1 — 44h semanais (07:20/dia)</option>
+                                    <option value="6x1_36">Escala 6×1 — 36h semanais (06:00/dia)</option>
+                                    <option value="12x36">Escala 12×36 — Turnos de 12h (12:00/dia)</option>
+                                    <option value="5x1_44">Escala 5×1 — 44h semanais (08:48/dia)</option>
+                                    <option value="6x2_44">Escala 6×2 — Turnos de 8h (08:00/dia)</option>
+                                    <option value="4x2_36">Escala 4×2 — Turnos de 6h (06:00/dia)</option>
+                                    <option value="4x3_40">Escala 4×3 — 40h semanais (10:00/dia)</option>
+                                    <option value="3x1_44">Escala 3×1 — Turnos de 8h (08:00/dia)</option>
+                                    <option value="24x48">Escala 24×48 — Plantão 24h (24:00/plantão)</option>
+                                    <option value="parcial_30">Jornada Parcial — 30h semanais (06:00/dia)</option>
+                                    <option value="parcial_26">Jornada Parcial — 26h semanais (05:12/dia)</option>
+                                    <option value="parcial_25">Jornada Parcial — 25h semanais (05:00/dia)</option>
+                                </select>
+                            </div>
+
+                            <div class="calc-field">
+                                <label for="calc-divisor">
+                                    <span>Divisor Mensal</span>
+                                    <button type="button" id="btn-reset-divisor" class="calc-divisor-action" title="Usar divisor padrão da escala">Padrão</button>
+                                </label>
+                                <input type="number" id="calc-divisor" class="calc-input" min="1" max="360" step="1" value="220" inputmode="numeric">
+                            </div>
+                        </div>
+
+                        <div class="calc-rates-grid">
+                            <div class="calc-rate-box" style="--rate-accent: var(--primary-color);">
+                                <div class="calc-rate-top">
+                                    <span class="calc-rate-label">Horas Normais</span>
+                                    <span class="calc-rate-badge">1,0×</span>
+                                </div>
+                                <div class="calc-rate-value" id="res-valor-normal">R$ 0,00</div>
+                                <span class="calc-rate-sub">Salário ÷ divisor mensal</span>
+                            </div>
+
+                            <div class="calc-rate-box" style="--rate-accent: var(--warning-color);">
+                                <div class="calc-rate-top">
+                                    <span class="calc-rate-label">Horas Extras 50%</span>
+                                    <span class="calc-rate-badge">+50% (1,5×)</span>
+                                </div>
+                                <div class="calc-rate-value" id="res-valor-50">R$ 0,00</div>
+                                <span class="calc-rate-sub">Dias úteis e sábados (CLT)</span>
+                            </div>
+
+                            <div class="calc-rate-box" style="--rate-accent: var(--danger-color);">
+                                <div class="calc-rate-top">
+                                    <span class="calc-rate-label">Horas Extras 100%</span>
+                                    <span class="calc-rate-badge">+100% (2,0×)</span>
+                                </div>
+                                <div class="calc-rate-value" id="res-valor-100">R$ 0,00</div>
+                                <span class="calc-rate-sub">Domingos e feriados (CLT)</span>
+                            </div>
+                        </div>
+
+                        <div class="calc-scale-summary" id="calc-scale-summary">
+                            <span><i class="fa-solid fa-clock"></i> Carga diária da escala: <strong id="sum-carga-diaria">08:48</strong></span>
+                            <span><i class="fa-solid fa-calendar-week"></i> Carga semanal: <strong id="sum-carga-semanal">44h/sem</strong></span>
+                            <span><i class="fa-solid fa-divide"></i> Divisor aplicado: <strong id="sum-divisor">220h/mês</strong></span>
+                        </div>
+                    </section>
+
+                    <!-- CARD 2: CÁLCULO DE HORAS TRABALHADAS DO DIA -->
+                    <section class="calc-card" aria-label="Calculadora de horas trabalhadas">
+                        <div class="calc-card-header">
+                            <h2 class="calc-card-title">
+                                <i class="fa-solid fa-business-time"></i>
+                                Cálculo de Horas Trabalhadas &amp; Extras
+                            </h2>
+                            <span class="calc-pill pill-purple">
+                                <i class="fa-solid fa-moon"></i> Suporte a Virada de Dia
+                            </span>
+                        </div>
+
+                        <!-- Aviso caso Salário não esteja preenchido -->
+                        <div id="calc-salary-warning" class="calc-warning-banner">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                            <span>Informe o <strong>Salário Mensal</strong> no Card 1 acima para calcular os valores em R$ das horas extras e adicional noturno.</span>
+                        </div>
+
+                        <!-- Campos Principais de Horário -->
+                        <div class="calc-time-grid">
+                            <div class="calc-time-box">
+                                <label for="calc-inicio">
+                                    <span><i class="fa-solid fa-right-to-bracket" style="color:var(--primary-color);"></i> Início</span>
+                                </label>
+                                <input type="time" id="calc-inicio" class="calc-time-input t-inicio">
+                            </div>
+
+                            <div class="calc-time-box">
+                                <label for="calc-pausa">
+                                    <span><i class="fa-solid fa-mug-hot" style="color:var(--warning-color);"></i> Pausa</span>
+                                    <span class="calc-optional-tag">Opcional</span>
+                                </label>
+                                <input type="time" id="calc-pausa" class="calc-time-input t-pausa">
+                            </div>
+
+                            <div class="calc-time-box">
+                                <label for="calc-retorno">
+                                    <span><i class="fa-solid fa-play" style="color:var(--info-color);"></i> Retorno</span>
+                                    <span class="calc-optional-tag">Opcional</span>
+                                </label>
+                                <input type="time" id="calc-retorno" class="calc-time-input t-retorno">
+                            </div>
+
+                            <div class="calc-time-box">
+                                <label for="calc-fim">
+                                    <span><i class="fa-solid fa-right-from-bracket" style="color:var(--danger-color);"></i> Fim</span>
+                                </label>
+                                <input type="time" id="calc-fim" class="calc-time-input t-fim">
+                            </div>
+                        </div>
+
+                        <!-- Container Dinâmico de Múltiplas Pausas -->
+                        <div id="calc-extra-pauses" class="calc-extra-pauses-wrap"></div>
+
+                        <!-- Opções: Tipo Extra + Adicional Noturno + Adicionar Pausa -->
+                        <div class="calc-options-bar">
+                            <div class="calc-field">
+                                <label for="calc-tipo-extra">Tipo de Hora Extra</label>
+                                <select id="calc-tipo-extra" class="calc-select">
+                                    <option value="50">Hora Extra 50% (Dias Úteis / Sábados)</option>
+                                    <option value="100">Hora Extra 100% (Domingos / Feriados)</option>
+                                </select>
+                            </div>
+
+                            <div class="calc-noturno-toggle-card">
+                                <div class="calc-noturno-info">
+                                    <i class="fa-solid fa-moon"></i>
+                                    <div>
+                                        <strong>Adicional Noturno (CLT)</strong>
+                                        <small>22h às 05h • +20% e hora 52m30s</small>
+                                    </div>
+                                </div>
+                                <label class="theme-switch" for="calc-noturno-switch" style="margin:0;">
+                                    <input type="checkbox" id="calc-noturno-switch">
+                                    <div class="slider round"></div>
+                                </label>
+                            </div>
+
+                            <button type="button" id="btn-add-extra-pause" class="calc-btn-secondary">
+                                <i class="fa-solid fa-plus"></i> Adicionar Pausa
+                            </button>
+                        </div>
+
+                        <!-- Botões de Ação -->
+                        <div class="calc-actions-bar">
+                            <button type="button" id="btn-calc-confirmar" class="calc-btn-main">
+                                <i class="fa-solid fa-calculator"></i> Calcular e Limpar Campos
+                            </button>
+                            <button type="button" id="btn-calc-limpar-tudo" class="calc-btn-secondary" title="Limpa campos e zera o resultado exibido">
+                                <i class="fa-solid fa-eraser"></i> Zerar Resultado
+                            </button>
+                        </div>
+
+                        <!-- Resultados Exibidos -->
+                        <div class="calc-results-section" id="calc-results-section">
+                            <div class="calc-results-head">
+                                <h4><i class="fa-solid fa-chart-column" style="color:var(--primary-color);"></i> Resultado Apurado (CLT)</h4>
+                                <span id="calc-result-status" class="calc-status-chip">Aguardando horários</span>
+                            </div>
+
+                            <div class="calc-results-grid">
+                                <div class="calc-kpi-box" style="--kpi-color: var(--primary-color);">
+                                    <span class="calc-kpi-title">Horas Trabalhadas</span>
+                                    <span class="calc-kpi-value" id="out-horas-trabalhadas">00:00</span>
+                                    <span class="calc-kpi-sub" id="out-horas-trabalhadas-sub">Pausas descontadas: 00:00</span>
+                                </div>
+
+                                <div class="calc-kpi-box" style="--kpi-color: var(--warning-color);">
+                                    <span class="calc-kpi-title">Horas Extras</span>
+                                    <span class="calc-kpi-value" id="out-horas-extras">00:00</span>
+                                    <span class="calc-kpi-sub" id="out-horas-extras-sub">Meta da escala: 08:48</span>
+                                </div>
+
+                                <div class="calc-kpi-box" style="--kpi-color: var(--success-color);">
+                                    <span class="calc-kpi-title">Valor da Hora Extra</span>
+                                    <span class="calc-kpi-value" id="out-valor-extra">R$ 0,00</span>
+                                    <span class="calc-kpi-sub" id="out-valor-extra-sub">Alíquota: 50%</span>
+                                </div>
+
+                                <div class="calc-kpi-box" style="--kpi-color: var(--purple-color);">
+                                    <span class="calc-kpi-title">Adicional Noturno</span>
+                                    <span class="calc-kpi-value" id="out-valor-noturno">R$ 0,00</span>
+                                    <span class="calc-kpi-sub" id="out-valor-noturno-sub">Desativado</span>
+                                </div>
+                            </div>
+
+                            <!-- Total do Período -->
+                            <div class="calc-total-banner">
+                                <div class="calc-total-left">
+                                    <strong>Total Apurado no Dia (Normais + Extras + Noturno)</strong>
+                                    <small id="out-total-detalhe">Informe Início e Fim para apurar os valores proporcionais do dia.</small>
+                                </div>
+                                <div class="calc-total-right">
+                                    <span>Total a Receber do Dia</span>
+                                    <strong id="out-total-geral">R$ 0,00</strong>
+                                </div>
+                            </div>
+
+                            <!-- Avisos de Conformidade CLT e Detalhes Noturnos -->
+                            <div id="calc-alerts-list" class="calc-alerts-list"></div>
+                        </div>
+                    </section>
+
+                </div><!-- /calc-horas-content -->
+            </div>
+        </main>
+    </section>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/calculadora_horas.js"></script>
+    <script>
+        const _origInitCalc = window.initDashboard;
+        window.initDashboard = async function() {
+            if (_origInitCalc) await _origInitCalc();
+            if (typeof window.initCalculadoraHorasScreen === 'function') {
+                window.initCalculadoraHorasScreen();
+            }
+        };
+    </script>
+</body>
+</html>

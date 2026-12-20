@@ -1,5 +1,5 @@
 // sw.js - Service Worker para PWA do Ponto Eletrônico
-const CACHE_NAME = 'ponto-pwa-v1.0.5';
+const CACHE_NAME = 'ponto-pwa-v1.0.6';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -7,6 +7,8 @@ const ASSETS_TO_CACHE = [
   'login.html',
   'registrar_ponto.html',
   'relatorios.html',
+  'imc.html',
+  'calculadora_horas.html',
   'funcionarios.html',
   'admin.html',
   'configuracoes.html',
@@ -14,7 +16,9 @@ const ASSETS_TO_CACHE = [
   'reset-senha.html',
   'manifest.json',
   'css/styles.css',
+  'css/calculadora_horas.css',
   'js/app.js',
+  'js/calculadora_horas.js',
   'js/auth.js',
   'js/db.js',
   'js/pwa.js',

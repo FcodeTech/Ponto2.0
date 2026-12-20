@@ -1,0 +1,806 @@
+/* ==========================================================================
+   CALCULADORA DE HORAS & EXTRAS CLT - ESTILOS MODERNOS E RESPONSIVOS
+   Compatível com Tema Claro e Tema Escuro (Ponto Eletrônico)
+   ========================================================================== */
+
+#calc-horas-content {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    box-sizing: border-box;
+    overflow-x: hidden;
+}
+
+@media (max-width: 768px) {
+    .content-wrapper:has(#calc-horas-content) {
+        padding: 12px 10px;
+    }
+}
+
+/* ── Hero Header ─────────────────────────────────────────────────────────── */
+.calc-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 22px 26px;
+    margin-bottom: 22px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(0, 102, 204, 0.1) 0%, rgba(111, 66, 193, 0.1) 100%);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
+    position: relative;
+    overflow: hidden;
+}
+
+[data-theme="dark"] .calc-hero {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.12) 0%, rgba(139, 92, 246, 0.14) 100%);
+    border-color: rgba(255, 255, 255, 0.09);
+}
+
+.calc-hero-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+
+.calc-hero-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--primary-color), var(--purple-color));
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.55rem;
+    flex-shrink: 0;
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--primary-color) 35%, transparent);
+}
+
+.calc-hero-text h1 {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--text-color);
+    margin: 0 0 4px 0;
+    letter-spacing: -0.02em;
+}
+
+.calc-hero-text p {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin: 0;
+    line-height: 1.45;
+}
+
+.calc-hero-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.calc-clt-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: var(--card-bg);
+    color: var(--primary-color);
+    border: 1px solid color-mix(in srgb, var(--primary-color) 30%, var(--border-color));
+    white-space: nowrap;
+}
+
+/* ── Card Principal Padrão ───────────────────────────────────────────────── */
+.calc-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 22px 24px;
+    margin-bottom: 22px;
+    box-shadow: var(--shadow-sm);
+    transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+[data-theme="dark"] .calc-card {
+    background: #151e2e;
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: var(--shadow-md);
+}
+
+.calc-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.calc-card-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--text-color);
+    margin: 0;
+}
+
+.calc-card-title i {
+    color: var(--primary-color);
+    font-size: 1.15rem;
+}
+
+.calc-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+    color: var(--primary-color);
+    border: 1px solid color-mix(in srgb, var(--primary-color) 28%, transparent);
+}
+
+.calc-pill.pill-success {
+    background: color-mix(in srgb, var(--success-color) 14%, transparent);
+    color: var(--success-color);
+    border-color: color-mix(in srgb, var(--success-color) 30%, transparent);
+}
+
+.calc-pill.pill-purple {
+    background: color-mix(in srgb, var(--purple-color) 14%, transparent);
+    color: var(--purple-color);
+    border-color: color-mix(in srgb, var(--purple-color) 30%, transparent);
+}
+
+/* ── Grid de Inputs Card 1 (Salário + Escala + Divisor) ──────────────────── */
+.calc-base-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1.6fr 0.85fr;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.calc-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.calc-field label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.calc-field-hint {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.calc-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.calc-input-prefix {
+    position: absolute;
+    left: 12px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    pointer-events: none;
+    z-index: 2;
+}
+
+.calc-input,
+.calc-select {
+    width: 100%;
+    padding: 11px 13px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--secondary-color);
+    color: var(--text-color);
+    font-family: inherit;
+    font-size: 0.96rem;
+    font-weight: 600;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+    min-width: 0;
+}
+
+.calc-input.has-prefix {
+    padding-left: 40px;
+}
+
+.calc-input:focus,
+.calc-select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 22%, transparent);
+}
+
+.calc-divisor-action {
+    background: none;
+    border: none;
+    color: var(--primary-color);
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+    text-decoration: underline;
+}
+
+/* ── Sub-Cards Fixos: Hora Normal, 50%, 100% ─────────────────────────────── */
+.calc-rates-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+}
+
+.calc-rate-box {
+    background: var(--secondary-color);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 16px 18px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.calc-rate-box::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--rate-accent, var(--primary-color));
+}
+
+.calc-rate-box:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+}
+
+.calc-rate-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.calc-rate-label {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+}
+
+.calc-rate-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--rate-accent, var(--primary-color)) 15%, transparent);
+    color: var(--rate-accent, var(--primary-color));
+}
+
+.calc-rate-value {
+    font-size: 1.65rem;
+    font-weight: 800;
+    color: var(--rate-accent, var(--text-color));
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
+
+.calc-rate-sub {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.calc-scale-summary {
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--primary-color) 6%, var(--secondary-color));
+    border: 1px dashed color-mix(in srgb, var(--primary-color) 30%, var(--border-color));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.83rem;
+    color: var(--text-muted);
+}
+
+.calc-scale-summary strong {
+    color: var(--text-color);
+}
+
+/* ── Card 2: Jornada do Dia & Pausas ─────────────────────────────────────── */
+.calc-warning-banner {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 15px;
+    margin-bottom: 16px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--warning-color) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--warning-color) 40%, transparent);
+    color: var(--text-color);
+    font-size: 0.86rem;
+    font-weight: 500;
+}
+
+.calc-warning-banner i {
+    color: var(--warning-color);
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+
+.calc-time-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.calc-time-box {
+    background: var(--secondary-color);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.calc-time-box label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.calc-optional-tag {
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: rgba(125, 125, 125, 0.14);
+    color: var(--text-muted);
+}
+
+.calc-time-input {
+    width: 100%;
+    padding: 10px 10px;
+    border: 2px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--card-bg);
+    color: var(--text-color);
+    font-size: 1.12rem;
+    font-weight: 700;
+    text-align: center;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.calc-time-input.t-inicio { border-color: var(--primary-color); }
+.calc-time-input.t-pausa  { border-color: var(--warning-color); }
+.calc-time-input.t-retorno { border-color: var(--info-color); }
+.calc-time-input.t-fim    { border-color: var(--danger-color); }
+
+/* ── Múltiplas Pausas Extras ─────────────────────────────────────────────── */
+.calc-extra-pauses-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.calc-extra-pause-row {
+    display: grid;
+    grid-template-columns: auto 1fr 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--secondary-color);
+    border: 1px dashed var(--border-color);
+}
+
+.calc-pause-badge {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--warning-color);
+    white-space: nowrap;
+}
+
+.calc-pause-pair {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.calc-pause-pair label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+.calc-btn-remove-pause {
+    background: color-mix(in srgb, var(--danger-color) 14%, transparent);
+    color: var(--danger-color);
+    border: 1px solid color-mix(in srgb, var(--danger-color) 30%, transparent);
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+}
+
+.calc-btn-remove-pause:hover {
+    background: var(--danger-color);
+    color: #fff;
+}
+
+/* ── Barra de Opções (Tipo Extra + Adicional Noturno + Add Pausa) ────────── */
+.calc-options-bar {
+    display: grid;
+    grid-template-columns: 1.2fr 1.2fr auto;
+    gap: 14px;
+    align-items: end;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--secondary-color);
+    border: 1px solid var(--border-color);
+    margin-bottom: 18px;
+}
+
+.calc-noturno-toggle-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 8px 14px;
+    min-height: 45px;
+}
+
+.calc-noturno-info {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.calc-noturno-info i {
+    color: var(--purple-color);
+    font-size: 1.05rem;
+}
+
+.calc-noturno-info strong {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-color);
+    line-height: 1.2;
+}
+
+.calc-noturno-info small {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+.calc-actions-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.calc-btn-main {
+    flex: 1 1 220px;
+    padding: 13px 20px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+    color: #fff;
+    font-size: 0.98rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--primary-color) 30%, transparent);
+    transition: transform 0.15s ease, opacity 0.2s ease;
+}
+
+.calc-btn-main:hover {
+    opacity: 0.94;
+    transform: translateY(-1px);
+}
+
+.calc-btn-secondary {
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--secondary-color);
+    color: var(--text-color);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: all 0.2s;
+}
+
+.calc-btn-secondary:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+/* ── Painel de Resultados Calculados ─────────────────────────────────────── */
+.calc-results-section {
+    border-top: 1px solid var(--border-color);
+    padding-top: 18px;
+}
+
+.calc-results-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.calc-results-head h4 {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-color);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.calc-status-chip {
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(125, 125, 125, 0.12);
+    color: var(--text-muted);
+}
+
+.calc-status-chip.is-live {
+    background: color-mix(in srgb, var(--info-color) 15%, transparent);
+    color: var(--info-color);
+}
+
+.calc-status-chip.is-confirmed {
+    background: color-mix(in srgb, var(--success-color) 15%, transparent);
+    color: var(--success-color);
+}
+
+.calc-results-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.calc-kpi-box {
+    background: var(--secondary-color);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 15px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    position: relative;
+    overflow: hidden;
+}
+
+.calc-kpi-box::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--kpi-color, var(--primary-color));
+}
+
+.calc-kpi-title {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+}
+
+.calc-kpi-value {
+    font-size: 1.48rem;
+    font-weight: 800;
+    color: var(--kpi-color, var(--text-color));
+    font-variant-numeric: tabular-nums;
+}
+
+.calc-kpi-sub {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    line-height: 1.35;
+}
+
+/* Card de Total Geral do Dia */
+.calc-total-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 16px 20px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+    color: #fff;
+    margin-bottom: 14px;
+}
+
+.calc-total-left strong {
+    display: block;
+    font-size: 0.92rem;
+    opacity: 0.92;
+}
+
+.calc-total-left small {
+    display: block;
+    font-size: 0.8rem;
+    opacity: 0.82;
+    margin-top: 2px;
+}
+
+.calc-total-right {
+    text-align: right;
+}
+
+.calc-total-right span {
+    display: block;
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    opacity: 0.85;
+}
+
+.calc-total-right strong {
+    font-size: 1.8rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Avisos de Conformidade CLT */
+.calc-alerts-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.calc-alert-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 10px 13px;
+    border-radius: 10px;
+    font-size: 0.83rem;
+    line-height: 1.4;
+}
+
+.calc-alert-item.alert-info {
+    background: color-mix(in srgb, var(--info-color) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--info-color) 30%, transparent);
+    color: var(--text-color);
+}
+
+.calc-alert-item.alert-info i { color: var(--info-color); margin-top: 2px; }
+
+.calc-alert-item.alert-warn {
+    background: color-mix(in srgb, var(--warning-color) 13%, transparent);
+    border: 1px solid color-mix(in srgb, var(--warning-color) 35%, transparent);
+    color: var(--text-color);
+}
+
+.calc-alert-item.alert-warn i { color: var(--warning-color); margin-top: 2px; }
+
+.calc-alert-item.alert-purple {
+    background: color-mix(in srgb, var(--purple-color) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--purple-color) 30%, transparent);
+    color: var(--text-color);
+}
+
+.calc-alert-item.alert-purple i { color: var(--purple-color); margin-top: 2px; }
+
+/* ── Responsividade ──────────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+    .calc-base-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+    .calc-base-grid .calc-field:nth-child(2) {
+        grid-column: 1 / -1;
+        order: -1;
+    }
+    .calc-time-grid,
+    .calc-results-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .calc-options-bar {
+        grid-template-columns: 1fr 1fr;
+    }
+    .calc-options-bar .calc-btn-secondary {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 680px) {
+    .calc-hero {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 18px;
+    }
+    .calc-card {
+        padding: 16px;
+    }
+    .calc-base-grid,
+    .calc-rates-grid,
+    .calc-time-grid,
+    .calc-results-grid,
+    .calc-options-bar {
+        grid-template-columns: 1fr;
+    }
+    .calc-extra-pause-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+    .calc-total-banner {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .calc-total-right {
+        text-align: left;
+    }
+}
