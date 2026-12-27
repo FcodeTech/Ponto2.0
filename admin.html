@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-title" content="Ponto">
     <meta name="theme-color" content="#0066cc">
     <!-- Styles -->
-    <link rel="stylesheet" href="css/styles.css?v=6">
+    <link rel="stylesheet" href="css/styles.css?v=7">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SheetJS (Excel Backup) -->
@@ -199,24 +199,37 @@
         /* Table overrides */
         .users-panel .table-responsive { overflow-x: auto; }
         .admin-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-        .admin-table thead tr { background: var(--secondary-color); }
+        .admin-table thead tr { background: color-mix(in srgb, var(--primary-color) 6%, var(--secondary-color)); }
         .admin-table th {
             padding: 12px 14px;
             text-align: left;
-            font-weight: 600;
+            font-weight: 700;
             font-size: 0.75rem;
             text-transform: uppercase;
             letter-spacing: 0.06em;
             color: var(--text-muted);
-            border-bottom: 1px solid var(--border-color);
+            border-bottom: 1.5px solid var(--border-color);
             white-space: nowrap;
         }
         .admin-table td {
             padding: 13px 14px;
-            border-bottom: 1px solid var(--border-color);
+            border-bottom: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
             vertical-align: middle;
         }
-        .admin-table tbody tr:hover { background: var(--secondary-color); }
+        .admin-table tbody tr { transition: background-color 0.16s ease; }
+        .admin-table tbody tr:nth-child(odd) { background-color: transparent; }
+        .admin-table tbody tr:nth-child(even) {
+            background-color: color-mix(in srgb, var(--primary-color) 4.8%, rgba(15, 23, 42, 0.022));
+        }
+        [data-theme="dark"] .admin-table tbody tr:nth-child(even) {
+            background-color: color-mix(in srgb, var(--primary-color) 6.5%, rgba(255, 255, 255, 0.028));
+        }
+        .admin-table tbody tr:hover {
+            background-color: color-mix(in srgb, var(--primary-color) 10.5%, var(--secondary-color)) !important;
+        }
+        [data-theme="dark"] .admin-table tbody tr:hover {
+            background-color: color-mix(in srgb, var(--primary-color) 14%, rgba(255, 255, 255, 0.055)) !important;
+        }
         .admin-table tbody tr:last-child td { border-bottom: none; }
 
         /* Role badges */

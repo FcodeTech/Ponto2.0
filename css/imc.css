@@ -806,6 +806,19 @@
     border-bottom: none;
 }
 
+.imc-table tbody tr:nth-child(even):not(.table-row-active) {
+    background: color-mix(in srgb, var(--primary-color) 4.8%, rgba(15, 23, 42, 0.022));
+}
+[data-theme="dark"] .imc-table tbody tr:nth-child(even):not(.table-row-active) {
+    background: color-mix(in srgb, var(--primary-color) 6.5%, rgba(255, 255, 255, 0.028));
+}
+.imc-table tbody tr:not(.table-row-active):hover {
+    background: color-mix(in srgb, var(--primary-color) 10%, var(--secondary-color));
+}
+[data-theme="dark"] .imc-table tbody tr:not(.table-row-active):hover {
+    background: color-mix(in srgb, var(--primary-color) 13%, rgba(255, 255, 255, 0.05));
+}
+
 .imc-table tr.table-row-active {
     background: rgba(0, 102, 204, 0.08) !important;
     font-weight: 700;
@@ -865,7 +878,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    background: var(--secondary-color);
+    background: var(--card-bg);
     border: 1px solid var(--border-color);
     border-radius: 10px;
     padding: 10px 14px;
@@ -877,8 +890,14 @@
 }
 
 [data-theme="dark"] .imc-history-item {
-    background: rgba(255, 255, 255, 0.02);
+    background: rgba(255, 255, 255, 0.015);
     border-color: rgba(255, 255, 255, 0.06);
+}
+.imc-history-item:nth-child(even) {
+    background: color-mix(in srgb, var(--primary-color) 5%, var(--secondary-color));
+}
+[data-theme="dark"] .imc-history-item:nth-child(even) {
+    background: color-mix(in srgb, var(--primary-color) 7%, rgba(255, 255, 255, 0.04));
 }
 
 .imc-history-item:hover {

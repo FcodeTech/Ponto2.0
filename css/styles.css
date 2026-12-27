@@ -865,22 +865,91 @@ input:checked + .slider:before { transform: translateX(20px); }
 }
 .panel-body { padding: 20px; }
 
-.table-responsive { overflow-x: auto; }
+.table-responsive { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .data-table {
     width: 100%;
     border-collapse: collapse;
+    font-size: 0.88rem;
 }
 .data-table th, .data-table td {
-    padding: 12px 15px;
+    padding: 13px 15px;
     text-align: left;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
 }
 .data-table th {
-    font-weight: 600;
+    font-weight: 700;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
     color: var(--text-muted);
-    background-color: var(--secondary-color);
+    background-color: color-mix(in srgb, var(--primary-color) 6%, var(--secondary-color));
+    border-bottom: 1.5px solid var(--border-color);
+    white-space: nowrap;
 }
-.data-table tbody tr:hover { background-color: var(--secondary-color); }
+.data-table tbody tr {
+    transition: background-color 0.16s ease;
+}
+.data-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Estilo zebrado suave unificado para todas as tabelas de listagem (.data-table e .admin-table) */
+.data-table tbody tr:nth-child(odd),
+.admin-table tbody tr:nth-child(odd) {
+    background-color: transparent;
+}
+.data-table tbody tr:nth-child(even),
+.admin-table tbody tr:nth-child(even) {
+    background-color: color-mix(in srgb, var(--primary-color) 4.8%, rgba(15, 23, 42, 0.022));
+}
+[data-theme="dark"] .data-table tbody tr:nth-child(even),
+[data-theme="dark"] .admin-table tbody tr:nth-child(even) {
+    background-color: color-mix(in srgb, var(--primary-color) 6.5%, rgba(255, 255, 255, 0.028));
+}
+.data-table tbody tr:hover,
+.admin-table tbody tr:hover {
+    background-color: color-mix(in srgb, var(--primary-color) 10.5%, var(--secondary-color)) !important;
+}
+[data-theme="dark"] .data-table tbody tr:hover,
+[data-theme="dark"] .admin-table tbody tr:hover {
+    background-color: color-mix(in srgb, var(--primary-color) 14%, rgba(255, 255, 255, 0.055)) !important;
+}
+
+/* Botões de ação padronizados nas listas (Meus Relatórios e Lista de Usuários Admin) */
+.table-actions-cell {
+    text-align: center !important;
+    white-space: nowrap;
+}
+.table-actions-group {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+}
+.adm-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 10px;
+    min-width: 34px;
+    height: 30px;
+    border-radius: 9px;
+    font-size: 0.82rem;
+    line-height: 1;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+.adm-action-btn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.07);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+}
+.adm-action-btn:active {
+    transform: translateY(0);
+}
 
 /* --- REGISTRO DE PONTO --- */
 .realtime-clock {
@@ -1036,7 +1105,6 @@ input:checked + .slider:before { transform: translateX(20px); }
         padding: 0;
     }
     #employees-table-body td:last-child:before { display: none; }
-    .data-table thead { display: none; }
 
     /* --- FUNCIONÁRIOS: FORMULÁRIO MOBILE --- */
     .employee-form-container .panel {

@@ -158,7 +158,7 @@ function renderReportsTable() {
     tbody.innerHTML = '';
     
     if (currentReportData.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="9" style="text-align: center;">Nenhum registro encontrado.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; padding: 32px 16px; color: var(--text-muted);">Nenhum registro encontrado.</td></tr>';
         pagination.innerHTML = '';
         return;
     }
@@ -188,9 +188,11 @@ function renderReportsTable() {
             <td>${trabCell}</td>
             <td>${isPartial ? '--:--' : r.calc.horasExtra50}</td>
             <td>${isPartial ? '--:--' : r.calc.horasExtra100}</td>
-            <td style="text-align: center;">
-                <button class="btn-icon text-primary btn-edit-record" data-id="${r.id}" title="Editar"><i class="fa-solid fa-pen"></i></button>
-                <button class="btn-icon text-danger btn-delete-record" data-id="${r.id}" title="Excluir"><i class="fa-solid fa-trash"></i></button>
+            <td class="table-actions-cell">
+                <div class="table-actions-group">
+                    <button type="button" class="btn btn-info adm-action-btn btn-edit-record" data-id="${r.id}" title="Editar Registro"><i class="fa-solid fa-pen"></i></button>
+                    <button type="button" class="btn btn-danger adm-action-btn btn-delete-record" data-id="${r.id}" title="Excluir Registro"><i class="fa-solid fa-trash"></i></button>
+                </div>
             </td>
         `;
         tbody.appendChild(tr);
