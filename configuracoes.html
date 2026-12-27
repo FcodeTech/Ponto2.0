@@ -42,6 +42,45 @@
             border-color: color-mix(in srgb, var(--primary-color, #0066cc) 50%, var(--border-color));
         }
 
+        /* Variante estática (mesmo estilo premium, sem recolher) */
+        .clt-static-panel .clt-panel-header {
+            cursor: default;
+            user-select: auto;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .clt-static-panel .clt-panel-header:hover {
+            background: linear-gradient(135deg, color-mix(in srgb, var(--primary-color, #0066cc) 7%, transparent), rgba(16, 185, 129, 0.04));
+        }
+        .clt-static-body {
+            padding: 18px 22px 20px;
+        }
+        .config-photo-card-row {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+        .config-photo-card-row .emp-photo-preview {
+            width: 72px;
+            height: 72px;
+            border-radius: 18px;
+            font-size: 1.45rem;
+        }
+        .config-photo-card-row .emp-photo-btns .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 9px 16px;
+            font-size: 0.86rem;
+            border-radius: 10px;
+        }
+        .config-photo-card-row .emp-photo-hint {
+            margin: 0;
+            font-size: 0.8rem;
+            line-height: 1.45;
+            color: var(--text-muted);
+        }
+
         /* Barra superior sutil de destaque */
         .clt-collapsible-panel::before {
             content: '';
@@ -576,28 +615,73 @@
                         
                         <div class="panel">
                             <div class="panel-body">
-                                <h3><i class="fa-solid fa-signature"></i> Nome do Sistema</h3>
-                                <div class="form-group mt-10">
-                                    <label>Nome do Sistema</label>
-                                    <input type="text" id="config-system-name" placeholder="PontoMax">
-                                    <small>O nome que aparecerá no topo, menu e relatórios.</small>
+                                <!-- Card Padrão (sem recolher): Nome do Sistema -->
+                                <div class="clt-collapsible-panel clt-static-panel is-open" id="config-name-panel">
+                                    <div class="clt-panel-header">
+                                        <div class="clt-header-top">
+                                            <div class="clt-brand-group">
+                                                <div class="clt-header-icon" style="background: linear-gradient(135deg, var(--primary-color, #0066cc), #6366f1);">
+                                                    <i class="fa-solid fa-signature"></i>
+                                                </div>
+                                                <div class="clt-title-wrap">
+                                                    <h3>Nome do Sistema</h3>
+                                                    <div class="clt-meta-row">
+                                                        <span class="clt-count-badge">Identidade Visual</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <p class="clt-header-desc">
+                                            O nome que aparecerá no topo, menu lateral, título da aba e relatórios exportados.
+                                        </p>
+                                    </div>
+
+                                    <div class="clt-static-body">
+                                        <div class="form-group" style="margin-bottom: 0;">
+                                            <label for="config-system-name">Nome do Sistema</label>
+                                            <input type="text" id="config-system-name" placeholder="PontoMax">
+                                        </div>
+                                    </div>
                                 </div>
                                 
-                                <div class="form-group mt-20">
-                                    <label><i class="fa-solid fa-user-circle"></i> Foto de Perfil</label>
-                                    <div class="emp-photo-upload-row">
-                                        <div class="emp-photo-preview" id="config-avatar-preview">?</div>
-                                        <div class="emp-photo-actions">
-                                            <div class="emp-photo-btns">
-                                                <button type="button" class="btn btn-primary" id="btn-config-photo-select" style="padding: 8px 14px; font-size: 0.85rem;">
-                                                    <i class="fa-solid fa-camera"></i> Escolher Foto
-                                                </button>
-                                                <button type="button" class="btn btn-secondary" id="btn-config-photo-remove" style="padding: 8px 14px; font-size: 0.85rem; display: none;">
-                                                    <i class="fa-solid fa-trash"></i> Remover Foto
-                                                </button>
+                                <!-- Card Padrão (sem recolher): Foto de Perfil -->
+                                <div class="clt-collapsible-panel clt-static-panel is-open mt-20" id="config-photo-panel">
+                                    <div class="clt-panel-header">
+                                        <div class="clt-header-top">
+                                            <div class="clt-brand-group">
+                                                <div class="clt-header-icon" style="background: linear-gradient(135deg, #6366f1, #ec4899);">
+                                                    <i class="fa-solid fa-user-circle"></i>
+                                                </div>
+                                                <div class="clt-title-wrap">
+                                                    <h3>Foto de Perfil</h3>
+                                                    <div class="clt-meta-row">
+                                                        <span class="clt-count-badge">Supabase Storage</span>
+                                                    </div>
+                                                </div>
                                             </div>
-                                            <small style="color: var(--text-muted); font-size: 0.78rem;">Mesmo sistema unificado de Perfil, Funcionários, Painel Admin e Tela de Login (Supabase Storage). Compatível com todos os formatos de imagem • máx. 8 MB.</small>
-                                            <input type="file" id="config-avatar-input" accept="image/*" style="display: none;">
+                                        </div>
+                                        <p class="clt-header-desc">
+                                            Sincronizada automaticamente em Perfil, Funcionários, Painel Admin, barra lateral e tela de login.
+                                        </p>
+                                    </div>
+
+                                    <div class="clt-static-body">
+                                        <div class="config-photo-card-row">
+                                            <div class="emp-photo-preview" id="config-avatar-preview">?</div>
+                                            <div class="emp-photo-actions">
+                                                <div class="emp-photo-btns">
+                                                    <button type="button" class="btn btn-primary" id="btn-config-photo-select">
+                                                        <i class="fa-solid fa-camera"></i><span>Escolher Foto</span>
+                                                    </button>
+                                                    <button type="button" class="btn btn-secondary" id="btn-config-photo-remove" style="display: none;">
+                                                        <i class="fa-solid fa-trash"></i><span>Remover Foto</span>
+                                                    </button>
+                                                </div>
+                                                <p class="emp-photo-hint">
+                                                    Compatível com todos os formatos de imagem (PNG, JPG, WEBP, GIF, SVG, AVIF, HEIC, BMP, TIFF) • máx. 8 MB.
+                                                </p>
+                                                <input type="file" id="config-avatar-input" accept="image/*" style="display: none;">
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
