@@ -1,0 +1,30 @@
+COMO PERSONALIZAR O E-MAIL DE REDEFINIÇÃO DE SENHA NO SUPABASE
+===============================================================
+
+1. Acesse o painel do seu projeto Supabase:
+   https://supabase.com/dashboard/project/zwcvaqxdfurmexyuxtvv/auth/templates
+
+2. No menu lateral, clique em:
+   Authentication -> Email Templates -> Reset Password
+
+3. No campo "Subject heading" (Assunto), cole exatamente:
+   Redefinição de senha — APP PONTO
+
+4. No campo "Message body" (Corpo HTML), apague o texto em inglês e cole
+   TODO o conteúdo do arquivo:
+   supabase/email_template_reset_senha.html
+
+5. Clique em "Save" (Salvar).
+
+6. (Opcional — para mudar o remetente "Supabase Auth <noreply@mail.app.supabase.io>"):
+   Acesse Project Settings -> Auth -> SMTP Settings, ative "Enable Custom SMTP"
+   e informe:
+   - Sender name:  APP PONTO
+   - Sender email: seu-email@seudominio.com (ou SMTP do Gmail / Resend / Brevo)
+   Além de mostrar o nome "APP PONTO" no remetente, isso melhora a entrega e
+   evita o limite baixo de e-mails por hora do servidor gratuito do Supabase.
+
+7. URLs de redirecionamento recomendadas:
+   Authentication -> URL Configuration -> Redirect URLs:
+   - http://localhost:3000/reset-senha.html
+   - https://<seu-dominio-vercel>/reset-senha.html

@@ -3,20 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Redefinir Senha - Ponto Eletrônico</title>
+    <title>Redefinir Senha — APP PONTO</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="stylesheet" href="css/styles.css?v=10">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script>
-        // Aplica tema salvo imediatamente para evitar flash de cor
+        // Aplica tema e nome do sistema salvos imediatamente para evitar flash
         (function () {
             try {
                 var t = localStorage.getItem('user_theme') || 'light';
                 document.documentElement.setAttribute('data-theme', t);
                 var c = localStorage.getItem('user_primary_color');
                 if (c) document.documentElement.style.setProperty('--primary-color', c);
-            } catch (_) {}
+                var s = localStorage.getItem('user_system_name') || 'APP PONTO';
+                window.__resetSystemName = s;
+                document.title = 'Redefinir Senha — ' + s;
+            } catch (_) {
+                window.__resetSystemName = 'APP PONTO';
+            }
         })();
     </script>
     <style>
@@ -107,7 +112,7 @@
         <div class="reset-status-box">
             <i class="fa-solid fa-spinner fa-spin status-ic" style="color: var(--primary-color); font-size: 2.3rem;"></i>
             <h2>Validando link...</h2>
-            <p style="margin-bottom: 4px;">Aguarde enquanto confirmamos seu acesso seguro no Supabase.</p>
+            <p style="margin-bottom: 4px;">Aguarde enquanto confirmamos seu acesso seguro no <strong>APP PONTO</strong>.</p>
         </div>
     </div>
 
@@ -121,6 +126,11 @@
             let formShown = false;
             let errorShown = false;
             const card = document.getElementById('reset-card');
+            const SYS_NAME = window.__resetSystemName || 'APP PONTO';
+
+            function footerHtml() {
+                return `<p style="text-align:center; margin:18px 0 0; font-size:0.76rem; color:var(--text-muted);">&copy; Todos os direitos reservados a <strong>Fcode.Tech</strong></p>`;
+            }
 
             function esc(str) {
                 return String(str == null ? '' : str)
@@ -155,17 +165,17 @@
                 card.innerHTML = `
                     <div class="reset-header">
                         <div class="std-card-brand">
-                            <div class="std-card-icon" style="--icon-bg: linear-gradient(135deg, var(--primary-color, #0066cc), #0ea5e9);">
+                            <div class="std-card-icon" style="--icon-bg: linear-gradient(135deg, var(--primary-color, #0066cc), #4f46e5);">
                                 <i class="fa-solid fa-lock-open"></i>
                             </div>
                             <div class="std-card-title-wrap">
                                 <h3>Criar Nova Senha</h3>
                                 <div class="std-card-meta">
-                                    <span class="std-card-badge">Acesso Seguro</span>
+                                    <span class="std-card-badge">${esc(SYS_NAME)}</span>
                                 </div>
                             </div>
                         </div>
-                        <p>Informe uma nova senha com no mínimo 6 caracteres para voltar a acessar sua conta.</p>
+                        <p>Defina uma nova senha com no mínimo 6 caracteres para voltar a acessar sua conta no <strong>${esc(SYS_NAME)}</strong>.</p>
                     </div>
 
                     <div id="reset-feedback" class="reset-feedback" role="alert"></div>
@@ -185,6 +195,7 @@
                             <i class="fa-solid fa-floppy-disk"></i> Salvar Nova Senha
                         </button>
                     </form>
+                    ${footerHtml()}
                 `;
 
                 const form = document.getElementById('reset-form');
@@ -236,11 +247,12 @@
                             <div class="reset-status-box">
                                 <i class="fa-solid fa-circle-check status-ic" style="color: #10b981;"></i>
                                 <h2>Senha alterada com sucesso!</h2>
-                                <p>Sua nova senha já está ativa. Agora basta entrar no sistema usando o novo acesso.</p>
+                                <p>Sua nova senha no <strong>${esc(SYS_NAME)}</strong> já está ativa. Agora basta entrar no sistema usando o novo acesso.</p>
                                 <a href="login.html" class="btn btn-primary btn-block">
                                     <i class="fa-solid fa-right-to-bracket"></i> Ir para o Login
                                 </a>
                             </div>
+                            ${footerHtml()}
                         `;
                     } catch (err) {
                         console.error('[Reset Senha] Exceção:', err);
@@ -265,6 +277,7 @@
                             <i class="fa-solid fa-arrow-left"></i> Voltar ao Login e Solicitar Novo Link
                         </a>
                     </div>
+                    ${footerHtml()}
                 `;
             }
 
