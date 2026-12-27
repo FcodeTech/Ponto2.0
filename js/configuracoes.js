@@ -8,13 +8,24 @@
     let _selectedColor = '#0066cc';
     let _selectedFile  = null;  // File object do input
     let _currentLogoUrl = '';   // URL atual salva no banco
+    let _themePrefs = {
+        lightStyle: 'default-light',
+        darkStyle: 'default-dark',
+        useCustomAccent: false,
+        customAccent: ''
+    };
+    let _activeThemeMode = 'light';
+    let _existingFilters = {};
 
     // ── Init (chamado após initDashboard restaurar sessão) ────
     window.initConfiguracoes = async function () {
         await _loadCurrentSettings();
+        _bindThemeAccordion();
+        _renderThemeCards();
         _bindCltAccordion();
         _updateCltActiveCount();
         _bindColorButtons();
+        _bindResetThemeAccent();
         _bindFileInput();
         _bindRemoveLogo();
         _bindSaveButton();
@@ -101,6 +112,17 @@
             const nameInput = document.getElementById('config-system-name');
             if (nameInput) nameInput.value = settings.systemName || '';
 
+            // Guardar filters existentes para não sobrescrever filtros salvos
+            _existingFilters = (settings.filters && typeof settings.filters === 'object')
+                ? { ...settings.filters }
+                : {};
+
+            // Preferências de tema (Claros & Escuros separados)
+            _activeThemeMode = settings.theme || localStorage.getItem('user_theme') || 'light';
+            if (typeof window.getSavedThemePrefs === 'function') {
+                _themePrefs = window.getSavedThemePrefs(settings);
+            }
+
             // Logo atual
             if (settings.logoUrl) {
                 _currentLogoUrl = settings.logoUrl;
@@ -110,10 +132,13 @@
             // Cor principal — marcar botão ativo
             if (settings.primaryColor) {
                 _selectedColor = settings.primaryColor;
-                document.querySelectorAll('.color-btn').forEach(btn => {
-                    btn.classList.toggle('active', btn.dataset.color === _selectedColor);
-                });
             }
+            if (_themePrefs.useCustomAccent && _themePrefs.customAccent) {
+                _selectedColor = _themePrefs.customAccent;
+            }
+            document.querySelectorAll('.color-btn').forEach(btn => {
+                btn.classList.toggle('active', _themePrefs.useCustomAccent && btn.dataset.color === _selectedColor);
+            });
 
             // Toggles
             const inssSwitch = document.getElementById('checkbox-inss');
@@ -140,6 +165,151 @@
     }
 
     // ─────────────────────────────────────────────────────────
+    // Acordeão e Catálogo: Tema e Cores (Claros & Escuros)
+    // ─────────────────────────────────────────────────────────
+    let _themeAccordionBound = false;
+
+    function _setThemePanelOpen(isOpen) {
+        const panel = document.getElementById('config-theme-panel');
+        const trigger = document.getElementById('btn-toggle-theme-panel');
+        const label = document.getElementById('theme-toggle-label');
+        if (!panel) return;
+        panel.classList.toggle('is-open', !!isOpen);
+        if (trigger) trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        if (label) label.textContent = isOpen ? 'Recolher' : 'Expandir';
+    }
+
+    function _bindThemeAccordion() {
+        if (_themeAccordionBound) return;
+        _themeAccordionBound = true;
+
+        const trigger = document.getElementById('btn-toggle-theme-panel');
+        const panel = document.getElementById('config-theme-panel');
+        if (trigger && panel) {
+            const toggle = () => _setThemePanelOpen(!panel.classList.contains('is-open'));
+            trigger.addEventListener('click', toggle);
+            trigger.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggle();
+                }
+            });
+            _setThemePanelOpen(false);
+        }
+    }
+
+    function _updateThemeBadges() {
+        const catalog = window.THEME_CATALOG || [];
+        const currentMode = document.documentElement.getAttribute('data-theme') || _activeThemeMode || 'light';
+        const lightObj = catalog.find(t => t.id === _themePrefs.lightStyle) || { name: 'Padrão Claro' };
+        const darkObj  = catalog.find(t => t.id === _themePrefs.darkStyle)  || { name: 'Padrão Escuro' };
+        const activeObj = currentMode === 'dark' ? darkObj : lightObj;
+
+        const badge = document.getElementById('theme-active-badge');
+        if (badge) {
+            badge.textContent = `${activeObj.name} • ${currentMode === 'dark' ? 'Escuro' : 'Claro'}`;
+        }
+
+        const pillLight = document.getElementById('theme-pill-light');
+        if (pillLight) pillLight.textContent = lightObj.name;
+
+        const pillDark = document.getElementById('theme-pill-dark');
+        if (pillDark) pillDark.textContent = darkObj.name;
+
+        const pillAccentWrap = document.getElementById('theme-pill-accent-wrap');
+        const pillAccent = document.getElementById('theme-pill-accent');
+        if (pillAccent) {
+            pillAccent.textContent = _themePrefs.useCustomAccent && _themePrefs.customAccent
+                ? _themePrefs.customAccent.toUpperCase()
+                : 'Tema';
+        }
+        if (pillAccentWrap) {
+            pillAccentWrap.classList.toggle('is-on', !!(_themePrefs.useCustomAccent && _themePrefs.customAccent));
+            if (_themePrefs.useCustomAccent && _themePrefs.customAccent) {
+                pillAccentWrap.style.setProperty('--pill-color', _themePrefs.customAccent);
+            }
+        }
+    }
+
+    function _renderThemeCards() {
+        const lightGrid = document.getElementById('theme-grid-light');
+        const darkGrid  = document.getElementById('theme-grid-dark');
+        const catalog   = window.THEME_CATALOG || [];
+        if (!lightGrid || !darkGrid || catalog.length === 0) return;
+
+        const buildCard = (t, isSelected) => `
+            <button type="button" class="theme-style-card ${isSelected ? 'is-selected' : ''}" data-theme-id="${t.id}" data-theme-mode="${t.mode}" style="--t-accent: ${t.primary};">
+                <div class="theme-preview-swatch" style="background: ${t.preview};">
+                    <span class="theme-preview-check"><i class="fa-solid fa-check"></i></span>
+                </div>
+                <div class="theme-style-name">${t.name}</div>
+                <div class="theme-style-desc">${t.desc}</div>
+            </button>
+        `;
+
+        lightGrid.innerHTML = catalog.filter(t => t.mode === 'light')
+            .map(t => buildCard(t, _themePrefs.lightStyle === t.id)).join('');
+        darkGrid.innerHTML = catalog.filter(t => t.mode === 'dark')
+            .map(t => buildCard(t, _themePrefs.darkStyle === t.id)).join('');
+
+        document.querySelectorAll('.theme-style-card').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.dataset.themeId;
+                const mode = btn.dataset.themeMode;
+                if (mode === 'dark') {
+                    _themePrefs.darkStyle = id;
+                } else {
+                    _themePrefs.lightStyle = id;
+                }
+                _activeThemeMode = mode;
+                // Ao escolher um tema completo, restaura a cor fiel do tema
+                _themePrefs.useCustomAccent = false;
+
+                document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+
+                if (typeof window.applyThemeVisuals === 'function') {
+                    window.applyThemeVisuals(mode, _themePrefs, '');
+                }
+
+                // Sincroniza iframe de finanças se presente
+                const financeFrame = document.getElementById('frame-app-finances');
+                if (financeFrame && financeFrame.contentWindow) {
+                    try {
+                        financeFrame.contentWindow.postMessage({ type: 'SET_THEME', theme: mode }, '*');
+                    } catch (_) {}
+                }
+
+                _renderThemeCards();
+                _updateThemeBadges();
+            });
+        });
+
+        _updateThemeBadges();
+    }
+
+    // Expõe sync para quando o switch Claro/Escuro do topo for alternado
+    window.syncThemeCardsSelectionUI = function () {
+        _activeThemeMode = document.documentElement.getAttribute('data-theme') || 'light';
+        _updateThemeBadges();
+    };
+
+    function _bindResetThemeAccent() {
+        const btn = document.getElementById('btn-reset-theme-accent');
+        if (!btn) return;
+        btn.addEventListener('click', () => {
+            _themePrefs.useCustomAccent = false;
+            _themePrefs.customAccent = '';
+            document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('active'));
+            const currentMode = document.documentElement.getAttribute('data-theme') || _activeThemeMode || 'light';
+            if (typeof window.applyThemeVisuals === 'function') {
+                window.applyThemeVisuals(currentMode, _themePrefs, '');
+            }
+            _updateThemeBadges();
+            showToast('Cor original do tema restaurada.', 'info');
+        });
+    }
+
+    // ─────────────────────────────────────────────────────────
     // Bind: botões de cor
     // ─────────────────────────────────────────────────────────
     function _bindColorButtons() {
@@ -149,8 +319,17 @@
                 colorBtns.forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
                 _selectedColor = btn.dataset.color;
-                // Preview ao vivo
-                document.documentElement.style.setProperty('--primary-color', _selectedColor);
+                _themePrefs.useCustomAccent = true;
+                _themePrefs.customAccent = _selectedColor;
+
+                const currentMode = document.documentElement.getAttribute('data-theme') || _activeThemeMode || 'light';
+                if (typeof window.applyThemeVisuals === 'function') {
+                    window.applyThemeVisuals(currentMode, _themePrefs, _selectedColor);
+                } else {
+                    document.documentElement.style.setProperty('--primary-color', _selectedColor);
+                }
+                try { localStorage.setItem('user_primary_color', _selectedColor); } catch (_) {}
+                _updateThemeBadges();
             });
         });
     }
@@ -292,7 +471,20 @@
                     _currentLogoUrl = logoUrl;
                 }
 
+                const currentMode = document.documentElement.getAttribute('data-theme') || _activeThemeMode || 'light';
+                const updatedFilters = {
+                    ..._existingFilters,
+                    themePrefs: {
+                        lightStyle: _themePrefs.lightStyle,
+                        darkStyle: _themePrefs.darkStyle,
+                        useCustomAccent: !!_themePrefs.useCustomAccent,
+                        customAccent: _themePrefs.customAccent || ''
+                    }
+                };
+                _existingFilters = updatedFilters;
+
                 const newSettings = {
+                    theme:                      currentMode,
                     primaryColor:               _selectedColor,
                     logoUrl:                    logoUrl,
                     systemName:                 sysName,
@@ -301,13 +493,18 @@
                     noturnoCalculation:         noturnoCalculation,
                     fgtsCalculation:            fgtsCalculation,
                     decimoTerceiroCalculation:  decimoTerceiroCalculation,
-                    feriasCalculation:          feriasCalculation
+                    feriasCalculation:          feriasCalculation,
+                    filters:                    updatedFilters
                 };
 
                 await db.settings.update('global', newSettings);
+                try {
+                    localStorage.setItem('user_primary_color', _selectedColor);
+                } catch (_) {}
 
                 // Aplicar configurações imediatamente na UI
                 await applyGlobalSettings();
+                _updateThemeBadges();
 
                 showToast('Configurações salvas com sucesso!', 'success');
 

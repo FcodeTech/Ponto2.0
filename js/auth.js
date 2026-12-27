@@ -25,9 +25,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (settings) {
-            document.documentElement.setAttribute('data-theme', settings.theme || 'light');
-            if (settings.primaryColor) {
-                document.documentElement.style.setProperty('--primary-color', settings.primaryColor);
+            const mode = settings.theme || localStorage.getItem('user_theme') || 'light';
+            if (typeof window.applyThemeVisuals === 'function') {
+                const prefs = window.getSavedThemePrefs ? window.getSavedThemePrefs(settings) : null;
+                window.applyThemeVisuals(mode, prefs, settings.primaryColor || '');
+            } else {
+                document.documentElement.setAttribute('data-theme', mode);
+                if (settings.primaryColor) {
+                    document.documentElement.style.setProperty('--primary-color', settings.primaryColor);
+                }
             }
 
             const sysName = settings.systemName || 'PontoMax';

@@ -1,5 +1,82 @@
 // js/app.js
 
+// ── CATÁLOGO GLOBAL DE TEMAS (Claro & Escuro) ────────────────────────────────
+window.THEME_CATALOG = [
+    // Claros
+    { id: 'default-light', mode: 'light', name: 'Padrão Claro',       desc: 'Clean clássico azul',            primary: '#0066cc', preview: 'linear-gradient(135deg, #f4f6f9 0%, #ffffff 55%, #0066cc 100%)' },
+    { id: 'marketly',      mode: 'light', name: 'Marketly Vibrant',   desc: 'Rosa, roxo e azul clean',        primary: '#ff4f9a', preview: 'linear-gradient(135deg, #ff4f9a 0%, #7c3aed 55%, #2f80ed 100%)' },
+    { id: 'pastel-cream',  mode: 'light', name: 'Soft Pastel Cream',  desc: 'Creme quente e lavanda',         primary: '#9b72f2', preview: 'linear-gradient(135deg, #fdf5eb 0%, #e7ddf9 55%, #9b72f2 100%)' },
+    { id: 'aurora-glass',  mode: 'light', name: 'Aurora Glass',       desc: 'Vidro fosco iridescente',        primary: '#6366f1', preview: 'linear-gradient(135deg, #a78bfa 0%, #38bdf8 50%, #fb7185 100%)' },
+    { id: 'crystal-frost', mode: 'light', name: 'Crystal Frost',      desc: 'Cristal gelo, violeta e menta',  primary: '#7c3aed', preview: 'linear-gradient(135deg, #e7ecf3 0%, #8b5cf6 52%, #14b8a6 100%)' },
+    // Escuros
+    { id: 'default-dark',  mode: 'dark',  name: 'Padrão Escuro',      desc: 'Deep navy elegante',             primary: '#3b82f6', preview: 'linear-gradient(135deg, #0b1121 0%, #1e293b 60%, #3b82f6 100%)' },
+    { id: 'neon-cyber',    mode: 'dark',  name: 'Neon Cyber',         desc: 'Preto neon ciano & magenta',     primary: '#00e5ff', preview: 'linear-gradient(135deg, #080b14 0%, #00e5ff 45%, #ec4899 100%)' },
+    { id: 'carbon-pink',   mode: 'dark',  name: 'Carbon Pink',        desc: 'Grafite fosco & magenta',        primary: '#ff007f', preview: 'linear-gradient(135deg, #141417 0%, #2a1423 55%, #ff007f 100%)' },
+    { id: 'shadow-violet', mode: 'dark',  name: 'Shadow Violet',      desc: 'Roxo obsidiana luminoso',        primary: '#e879f9', preview: 'linear-gradient(135deg, #0d0917 0%, #6d28d9 52%, #e879f9 100%)' }
+];
+
+window.getSavedThemePrefs = function (settings) {
+    const remote = settings && settings.filters && settings.filters.themePrefs
+        ? settings.filters.themePrefs
+        : null;
+    const validLight = (id) => window.THEME_CATALOG.some(t => t.id === id && t.mode === 'light');
+    const validDark  = (id) => window.THEME_CATALOG.some(t => t.id === id && t.mode === 'dark');
+
+    const rawLight = (remote && remote.lightStyle) || localStorage.getItem('user_theme_light_style') || 'default-light';
+    const rawDark  = (remote && remote.darkStyle)  || localStorage.getItem('user_theme_dark_style')  || 'default-dark';
+    const rawAccentFlag = (remote && typeof remote.useCustomAccent === 'boolean')
+        ? remote.useCustomAccent
+        : (localStorage.getItem('user_theme_use_custom_accent') === 'true');
+    const customAccent = (remote && remote.customAccent) || localStorage.getItem('user_theme_custom_accent') || '';
+
+    return {
+        lightStyle: validLight(rawLight) ? rawLight : 'default-light',
+        darkStyle:  validDark(rawDark)   ? rawDark  : 'default-dark',
+        useCustomAccent: rawAccentFlag,
+        customAccent
+    };
+};
+
+window.applyThemeVisuals = function (mode, prefs, fallbackPrimaryColor) {
+    const resolvedMode = mode === 'dark' ? 'dark' : 'light';
+    const p = prefs || window.getSavedThemePrefs();
+    const styleId = resolvedMode === 'dark' ? p.darkStyle : p.lightStyle;
+
+    document.documentElement.setAttribute('data-theme', resolvedMode);
+    document.documentElement.setAttribute('data-theme-style', styleId);
+
+    const isDefaultStyle = (styleId === 'default-light' || styleId === 'default-dark');
+    if (p.useCustomAccent && p.customAccent) {
+        document.documentElement.style.setProperty('--primary-color', p.customAccent);
+    } else if (isDefaultStyle && fallbackPrimaryColor) {
+        document.documentElement.style.setProperty('--primary-color', fallbackPrimaryColor);
+    } else {
+        // Deixa o CSS fiel do tema escolhido controlar --primary-color
+        document.documentElement.style.removeProperty('--primary-color');
+    }
+
+    // Persistir localmente para carregamento instantâneo nas demais páginas
+    try {
+        localStorage.setItem('user_theme', resolvedMode);
+        localStorage.setItem('user_theme_light_style', p.lightStyle);
+        localStorage.setItem('user_theme_dark_style', p.darkStyle);
+        localStorage.setItem('user_theme_use_custom_accent', p.useCustomAccent ? 'true' : 'false');
+        if (p.customAccent) localStorage.setItem('user_theme_custom_accent', p.customAccent);
+    } catch (_) {}
+
+    const themeSwitch = document.getElementById('checkbox-theme');
+    if (themeSwitch) themeSwitch.checked = (resolvedMode === 'dark');
+};
+
+// Aplica estilo salvo imediatamente antes mesmo do DOMContentLoaded para evitar flicker
+(function bootstrapSavedTheme() {
+    try {
+        const mode = localStorage.getItem('user_theme') || 'light';
+        const prefs = window.getSavedThemePrefs();
+        window.applyThemeVisuals(mode, prefs, localStorage.getItem('user_primary_color') || '');
+    } catch (_) {}
+})();
+
 // --- INICIALIZAÇÃO DE CONFIGURAÇÕES GLOBAIS ---
 document.addEventListener('DOMContentLoaded', async () => {
     await applyGlobalSettings();
@@ -31,11 +108,13 @@ async function applyGlobalSettings() {
 
         if (!settings) return;
 
-        // ── Tema ─────────────────────────────────────────────
-        const theme = settings.theme || 'light';
-        document.documentElement.setAttribute('data-theme', theme);
-        const themeSwitch = document.getElementById('checkbox-theme');
-        if (themeSwitch) themeSwitch.checked = (theme === 'dark');
+        // ── Tema e Estilo de Cores ───────────────────────────
+        const theme = settings.theme || localStorage.getItem('user_theme') || 'light';
+        const themePrefs = window.getSavedThemePrefs(settings);
+        if (settings.primaryColor) {
+            try { localStorage.setItem('user_primary_color', settings.primaryColor); } catch (_) {}
+        }
+        window.applyThemeVisuals(theme, themePrefs, settings.primaryColor || localStorage.getItem('user_primary_color') || '');
 
         const financeFrame = document.getElementById('frame-app-finances');
         if (financeFrame) {
@@ -51,11 +130,6 @@ async function applyGlobalSettings() {
             };
             syncFinance();
             financeFrame.addEventListener('load', syncFinance);
-        }
-
-        // ── Cor Principal ────────────────────────────────────
-        if (settings.primaryColor) {
-            document.documentElement.style.setProperty('--primary-color', settings.primaryColor);
         }
 
         // ── Logo ─────────────────────────────────────────────
@@ -262,8 +336,12 @@ const themeSwitch = document.getElementById('checkbox-theme');
 if (themeSwitch) {
     themeSwitch.addEventListener('change', async (e) => {
         const theme = e.target.checked ? 'dark' : 'light';
-        document.documentElement.setAttribute('data-theme', theme);
-        localStorage.setItem('user_theme', theme);
+        const prefs = window.getSavedThemePrefs();
+        window.applyThemeVisuals(theme, prefs, localStorage.getItem('user_primary_color') || '');
+
+        if (typeof window.syncThemeCardsSelectionUI === 'function') {
+            window.syncThemeCardsSelectionUI();
+        }
 
         const financeFrame = document.getElementById('frame-app-finances');
         if (financeFrame && financeFrame.contentWindow) {

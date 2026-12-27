@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-title" content="Ponto">
     <meta name="theme-color" content="#0066cc">
     <!-- Styles -->
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/styles.css?v=2">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -328,7 +328,165 @@
             margin: 0;
         }
 
+        /* ── Card Tema e Cores (mesmo padrão recolhível premium) ─────────── */
+        .theme-section-block {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        .theme-section-block:last-child {
+            margin-bottom: 0;
+        }
+        .theme-section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .theme-section-title {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .theme-section-tag {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--secondary-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+        }
+        .theme-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+        }
+        .theme-style-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 10px;
+            border-radius: 12px;
+            border: 1.5px solid var(--border-color);
+            background: var(--secondary-color);
+            cursor: pointer;
+            text-align: left;
+            transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .theme-style-card:hover {
+            transform: translateY(-2px);
+            border-color: color-mix(in srgb, var(--t-accent, var(--primary-color)) 65%, var(--border-color));
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+        }
+        .theme-style-card.is-selected {
+            border-color: var(--t-accent, var(--primary-color));
+            box-shadow: 0 0 0 2px color-mix(in srgb, var(--t-accent, var(--primary-color)) 28%, transparent), 0 8px 20px rgba(0, 0, 0, 0.14);
+            background: color-mix(in srgb, var(--t-accent, var(--primary-color)) 9%, var(--card-bg));
+        }
+        .theme-preview-swatch {
+            position: relative;
+            height: 46px;
+            width: 100%;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            overflow: hidden;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+        }
+        .theme-preview-check {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #ffffff;
+            color: var(--t-accent, var(--primary-color));
+            font-size: 0.65rem;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+        }
+        .theme-style-card.is-selected .theme-preview-check {
+            display: flex;
+        }
+        .theme-style-name {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-color);
+            line-height: 1.2;
+        }
+        .theme-style-desc {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            line-height: 1.25;
+        }
+
+        .theme-accent-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 13px 14px;
+            border-radius: 12px;
+            background: var(--secondary-color);
+            border: 1px solid var(--border-color);
+        }
+        .theme-accent-bar .color-picker-container {
+            display: flex !important;
+            flex-wrap: nowrap;
+            align-items: center;
+            gap: 10px;
+            margin: 0 !important;
+            overflow-x: auto;
+            padding: 4px 2px;
+        }
+        .theme-accent-bar .color-btn {
+            width: 32px !important;
+            height: 32px !important;
+            min-width: 32px !important;
+            border-radius: 50% !important;
+            border: 2px solid transparent !important;
+            cursor: pointer;
+            transition: transform 0.16s ease, box-shadow 0.2s ease;
+        }
+        .theme-accent-bar .color-btn:hover {
+            transform: scale(1.1);
+        }
+        .theme-accent-bar .color-btn.active {
+            transform: scale(1.1);
+            box-shadow: 0 0 0 2px var(--card-bg), 0 0 0 4px var(--text-color) !important;
+        }
+        .theme-accent-reset-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            border-radius: 8px;
+            padding: 6px 11px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .theme-accent-reset-btn:hover {
+            color: var(--text-color);
+            border-color: var(--primary-color);
+        }
+
         @media (max-width: 520px) {
+            .theme-cards-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
             .clt-panel-header {
                 padding: 16px;
             }
@@ -444,19 +602,82 @@
                                 
                                 <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 25px 0;">
                                 
-                                <h3><i class="fa-solid fa-palette"></i> Tema e Cores</h3>
-                                <div class="form-group mt-10">
-                                    <label>Cor Principal do Sistema</label>
-                                    <div class="color-picker-container mt-10">
-                                        <button class="color-btn" data-color="#0066cc" style="background-color: #0066cc;" title="Azul"></button>
-                                        <button class="color-btn" data-color="#28a745" style="background-color: #28a745;" title="Verde"></button>
-                                        <button class="color-btn" data-color="#dc3545" style="background-color: #dc3545;" title="Vermelho"></button>
-                                        <button class="color-btn" data-color="#6f42c1" style="background-color: #6f42c1;" title="Roxo"></button>
-                                        <button class="color-btn" data-color="#fd7e14" style="background-color: #fd7e14;" title="Laranja"></button>
-                                        <button class="color-btn" data-color="#17a2b8" style="background-color: #17a2b8;" title="Ciano"></button>
-                                        <button class="color-btn" data-color="#e83e8c" style="background-color: #e83e8c;" title="Rosa"></button>
+                                <!-- Card Recolhível: Tema e Cores -->
+                                <div class="clt-collapsible-panel" id="config-theme-panel">
+                                    <div class="clt-panel-header" id="btn-toggle-theme-panel" role="button" tabindex="0" aria-expanded="false" aria-controls="theme-accordion-body">
+                                        <div class="clt-header-top">
+                                            <div class="clt-brand-group">
+                                                <div class="clt-header-icon" style="background: linear-gradient(135deg, #ec4899, #8b5cf6, #06b6d4);">
+                                                    <i class="fa-solid fa-palette"></i>
+                                                </div>
+                                                <div class="clt-title-wrap">
+                                                    <h3>Tema e Cores</h3>
+                                                    <div class="clt-meta-row">
+                                                        <span class="clt-count-badge" id="theme-active-badge">Padrão Claro</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <span class="clt-toggle-pill" aria-hidden="true">
+                                                <span id="theme-toggle-label">Expandir</span>
+                                                <i class="fa-solid fa-chevron-down"></i>
+                                            </span>
+                                        </div>
+
+                                        <p class="clt-header-desc">
+                                            Escolha temas exclusivos nos modos Claro e Escuro com degradês e cores modernas, ou personalize a cor principal de destaque.
+                                        </p>
+
+                                        <div class="clt-Quick-pills" aria-hidden="true">
+                                            <span class="clt-mini-pill is-on" style="--pill-color: #f59e0b;"><i class="fa-solid fa-sun"></i> Claro: <strong id="theme-pill-light">Padrão Claro</strong></span>
+                                            <span class="clt-mini-pill is-on" style="--pill-color: #8b5cf6;"><i class="fa-solid fa-moon"></i> Escuro: <strong id="theme-pill-dark">Padrão Escuro</strong></span>
+                                            <span class="clt-mini-pill" id="theme-pill-accent-wrap" style="--pill-color: #ec4899;"><i class="fa-solid fa-droplet"></i> Destaque: <strong id="theme-pill-accent">Tema</strong></span>
+                                        </div>
                                     </div>
-                                    <small class="mt-10">Clique para alterar a cor de destaque do sistema.</small>
+
+                                    <div class="clt-accordion-content" id="theme-accordion-body">
+                                        <div class="clt-accordion-inner">
+                                            <div class="clt-accordion-body-pad">
+                                                <!-- Temas Claros -->
+                                                <div class="theme-section-block">
+                                                    <div class="theme-section-head">
+                                                        <span class="theme-section-title"><i class="fa-solid fa-sun" style="color: #f59e0b;"></i> Temas Claros</span>
+                                                        <span class="theme-section-tag">Ativa modo claro</span>
+                                                    </div>
+                                                    <div class="theme-cards-grid" id="theme-grid-light"></div>
+                                                </div>
+
+                                                <!-- Temas Escuros -->
+                                                <div class="theme-section-block">
+                                                    <div class="theme-section-head">
+                                                        <span class="theme-section-title"><i class="fa-solid fa-moon" style="color: #a855f7;"></i> Temas Escuros</span>
+                                                        <span class="theme-section-tag">Ativa modo escuro</span>
+                                                    </div>
+                                                    <div class="theme-cards-grid" id="theme-grid-dark"></div>
+                                                </div>
+
+                                                <!-- Cor de Destaque Personalizada -->
+                                                <div class="theme-section-block">
+                                                    <div class="theme-section-head">
+                                                        <span class="theme-section-title"><i class="fa-solid fa-droplet" style="color: #ec4899;"></i> Cor de Destaque Personalizada</span>
+                                                        <button type="button" class="theme-accent-reset-btn" id="btn-reset-theme-accent" title="Voltar para a cor original do tema selecionado">
+                                                            <i class="fa-solid fa-rotate-left"></i> Usar cor do tema
+                                                        </button>
+                                                    </div>
+                                                    <div class="theme-accent-bar">
+                                                        <div class="color-picker-container">
+                                                            <button type="button" class="color-btn" data-color="#0066cc" style="background-color: #0066cc;" title="Azul"></button>
+                                                            <button type="button" class="color-btn" data-color="#28a745" style="background-color: #28a745;" title="Verde"></button>
+                                                            <button type="button" class="color-btn" data-color="#dc3545" style="background-color: #dc3545;" title="Vermelho"></button>
+                                                            <button type="button" class="color-btn" data-color="#6f42c1" style="background-color: #6f42c1;" title="Roxo"></button>
+                                                            <button type="button" class="color-btn" data-color="#fd7e14" style="background-color: #fd7e14;" title="Laranja"></button>
+                                                            <button type="button" class="color-btn" data-color="#17a2b8" style="background-color: #17a2b8;" title="Ciano"></button>
+                                                            <button type="button" class="color-btn" data-color="#e83e8c" style="background-color: #e83e8c;" title="Rosa"></button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 25px 0;">
@@ -639,8 +860,8 @@
     <script src="js/timeTracker.js"></script>
     <script src="js/reports.js"></script>
     <script src="js/export.js"></script>
-    <script src="js/app.js"></script>
-    <script src="js/configuracoes.js?v=3"></script>
+    <script src="js/app.js?v=4"></script>
+    <script src="js/configuracoes.js?v=4"></script>
     <script>
         // Inicializar página de configurações após restauração da sessão
         const _origInitConfig = window.initDashboard;

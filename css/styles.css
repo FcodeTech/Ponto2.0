@@ -1046,3 +1046,387 @@ input:checked + .slider:before { transform: translateX(20px); }
         flex-direction: column !important;
     }
 }
+
+/* ============================================================================
+   TEMAS DE CORES PERSONALIZADOS (CLARO & ESCURO)
+   Aplica apenas cores, degradês, bordas e sombras sem alterar layouts/tamanhos
+   ============================================================================ */
+
+/* ── ☀️ TEMA CLARO 1: Marketly Vibrant (Ref. Dashboard Claro Vibrante) ── */
+[data-theme="light"][data-theme-style="marketly"] {
+    --bg-color: #f4f6fc;
+    --card-bg: #ffffff;
+    --secondary-color: #f1f0fb;
+    --text-color: #16143a;
+    --text-muted: #646b8c;
+    --border-color: #e4e6f5;
+    --primary-color: #ff4f9a;
+    --primary-hover: #e53c86;
+    --success-color: #10b981;
+    --info-color: #2f80ed;
+    --warning-color: #ff8a3d;
+    --purple-color: #7c3aed;
+    --shadow-sm: 0 4px 14px rgba(100, 90, 200, 0.06);
+    --shadow-md: 0 10px 26px rgba(100, 90, 200, 0.09);
+    --shadow-lg: 0 18px 40px rgba(100, 90, 200, 0.12);
+}
+[data-theme="light"][data-theme-style="marketly"] body,
+[data-theme="light"][data-theme-style="marketly"] .main-content {
+    background:
+        radial-gradient(circle at 8% 12%, rgba(255, 79, 154, 0.10), transparent 36%),
+        radial-gradient(circle at 92% 8%, rgba(124, 58, 237, 0.10), transparent 38%),
+        radial-gradient(circle at 85% 92%, rgba(47, 128, 237, 0.08), transparent 35%),
+        #f4f6fc;
+}
+[data-theme="light"][data-theme-style="marketly"] .sidebar {
+    background: linear-gradient(180deg, #ffffff 0%, #f8f5ff 100%);
+    border-right: 1px solid #e4e6f5;
+}
+[data-theme="light"][data-theme-style="marketly"] .topbar {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid #e4e6f5;
+}
+[data-theme="light"][data-theme-style="marketly"] .btn-primary {
+    background: linear-gradient(135deg, var(--primary-color), #7c3aed);
+    border: none;
+    box-shadow: 0 6px 18px rgba(124, 58, 237, 0.25);
+}
+
+/* ── ☀️ TEMA CLARO 2: Soft Pastel Cream (Ref. Creme & Lavanda Suave) ── */
+[data-theme="light"][data-theme-style="pastel-cream"] {
+    --bg-color: #fbf5ee;
+    --card-bg: #fffdfb;
+    --secondary-color: #f3effc;
+    --text-color: #3a3148;
+    --text-muted: #7a7188;
+    --border-color: #e9e1f2;
+    --primary-color: #9b72f2;
+    --primary-hover: #8356e8;
+    --success-color: #46b97a;
+    --info-color: #5ea3f2;
+    --warning-color: #f5b44c;
+    --purple-color: #9b72f2;
+    --shadow-sm: 0 4px 14px rgba(120, 95, 160, 0.07);
+    --shadow-md: 0 10px 26px rgba(120, 95, 160, 0.10);
+    --shadow-lg: 0 16px 36px rgba(120, 95, 160, 0.13);
+}
+[data-theme="light"][data-theme-style="pastel-cream"] body,
+[data-theme="light"][data-theme-style="pastel-cream"] .main-content {
+    background:
+        radial-gradient(circle at 12% 10%, rgba(236, 224, 255, 0.65), transparent 42%),
+        radial-gradient(circle at 90% 15%, rgba(255, 232, 224, 0.60), transparent 40%),
+        #fbf5ee;
+}
+[data-theme="light"][data-theme-style="pastel-cream"] .sidebar {
+    background: linear-gradient(180deg, #ede5fa 0%, #e7def7 100%);
+    border-right: 1px solid #dfd3f2;
+}
+[data-theme="light"][data-theme-style="pastel-cream"] .sidebar .nav-item,
+[data-theme="light"][data-theme-style="pastel-cream"] .sidebar .details span {
+    color: #463a5a;
+}
+[data-theme="light"][data-theme-style="pastel-cream"] .sidebar .nav-item.active {
+    background: linear-gradient(135deg, var(--primary-color), #b695ff);
+    color: #fff;
+    box-shadow: 0 6px 14px rgba(155, 114, 242, 0.30);
+}
+[data-theme="light"][data-theme-style="pastel-cream"] .topbar {
+    background: rgba(255, 251, 246, 0.88);
+    border-bottom: 1px solid #e9e1f2;
+}
+
+/* ── ☀️ TEMA CLARO 3: Aurora Glass (Ref. Glassmorfismo Iridescente) ── */
+[data-theme="light"][data-theme-style="aurora-glass"] {
+    --bg-color: #ebe7ff;
+    --card-bg: rgba(255, 255, 255, 0.72);
+    --secondary-color: rgba(255, 255, 255, 0.56);
+    --text-color: #241f46;
+    --text-muted: #5d5b7c;
+    --border-color: rgba(255, 255, 255, 0.82);
+    --primary-color: #6366f1;
+    --primary-hover: #4f46e5;
+    --success-color: #10b981;
+    --info-color: #38bdf8;
+    --warning-color: #fb923c;
+    --purple-color: #a855f7;
+    --shadow-sm: 0 8px 24px rgba(99, 102, 241, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --shadow-md: 0 12px 32px rgba(99, 102, 241, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    --shadow-lg: 0 20px 44px rgba(99, 102, 241, 0.18);
+}
+[data-theme="light"][data-theme-style="aurora-glass"] body,
+[data-theme="light"][data-theme-style="aurora-glass"] .main-content {
+    background:
+        radial-gradient(circle at 12% 15%, rgba(167, 139, 250, 0.36), transparent 45%),
+        radial-gradient(circle at 86% 14%, rgba(56, 189, 248, 0.32), transparent 42%),
+        radial-gradient(circle at 82% 88%, rgba(251, 146, 180, 0.34), transparent 44%),
+        radial-gradient(circle at 20% 88%, rgba(254, 215, 170, 0.38), transparent 42%),
+        #f2edff;
+    background-attachment: fixed;
+}
+[data-theme="light"][data-theme-style="aurora-glass"] .panel,
+[data-theme="light"][data-theme-style="aurora-glass"] .stat-card,
+[data-theme="light"][data-theme-style="aurora-glass"] .metric-card,
+[data-theme="light"][data-theme-style="aurora-glass"] .clt-collapsible-panel,
+[data-theme="light"][data-theme-style="aurora-glass"] .adm-collapsible-panel,
+[data-theme="light"][data-theme-style="aurora-glass"] .users-panel {
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+}
+[data-theme="light"][data-theme-style="aurora-glass"] .sidebar {
+    background: rgba(255, 255, 255, 0.58);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-right: 1px solid rgba(255, 255, 255, 0.82);
+}
+[data-theme="light"][data-theme-style="aurora-glass"] .sidebar .nav-item,
+[data-theme="light"][data-theme-style="aurora-glass"] .sidebar .details span {
+    color: #2c2652;
+}
+[data-theme="light"][data-theme-style="aurora-glass"] .sidebar .nav-item.active {
+    background: linear-gradient(135deg, var(--primary-color), #ec4899);
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(99, 102, 241, 0.32);
+}
+[data-theme="light"][data-theme-style="aurora-glass"] .topbar {
+    background: rgba(255, 255, 255, 0.55);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.8);
+}
+[data-theme="light"][data-theme-style="aurora-glass"] .btn-primary {
+    background: linear-gradient(135deg, var(--primary-color), #ec4899);
+    border: none;
+}
+
+/* ── ☀️ TEMA CLARO 4: Crystal Frost (Ref. TidyTacts Cristal) ── */
+[data-theme="light"][data-theme-style="crystal-frost"] {
+    --bg-color: #e4eaf2;
+    --card-bg: rgba(255, 255, 255, 0.66);
+    --secondary-color: rgba(242, 247, 252, 0.68);
+    --text-color: #1f2433;
+    --text-muted: #5b6478;
+    --border-color: rgba(139, 92, 246, 0.22);
+    --primary-color: #7c3aed;
+    --primary-hover: #6d28d9;
+    --success-color: #14b8a6;
+    --info-color: #06b6d4;
+    --warning-color: #f59e0b;
+    --purple-color: #8b5cf6;
+    --shadow-sm: 0 8px 20px rgba(71, 85, 105, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    --shadow-md: 0 12px 30px rgba(124, 58, 237, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    --shadow-lg: 0 20px 44px rgba(15, 23, 42, 0.15);
+}
+[data-theme="light"][data-theme-style="crystal-frost"] body,
+[data-theme="light"][data-theme-style="crystal-frost"] .main-content {
+    background:
+        radial-gradient(circle at 15% 18%, rgba(167, 139, 250, 0.26), transparent 44%),
+        radial-gradient(circle at 82% 22%, rgba(45, 212, 191, 0.28), transparent 42%),
+        radial-gradient(circle at 75% 86%, rgba(244, 114, 182, 0.24), transparent 42%),
+        linear-gradient(135deg, #e7ecf3 0%, #f1eef7 50%, #e0f2f4 100%);
+    background-attachment: fixed;
+}
+[data-theme="light"][data-theme-style="crystal-frost"] .panel,
+[data-theme="light"][data-theme-style="crystal-frost"] .stat-card,
+[data-theme="light"][data-theme-style="crystal-frost"] .metric-card,
+[data-theme="light"][data-theme-style="crystal-frost"] .clt-collapsible-panel,
+[data-theme="light"][data-theme-style="crystal-frost"] .adm-collapsible-panel,
+[data-theme="light"][data-theme-style="crystal-frost"] .users-panel {
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+}
+[data-theme="light"][data-theme-style="crystal-frost"] .sidebar {
+    background: rgba(245, 248, 252, 0.65);
+    backdrop-filter: blur(18px);
+    border-right: 1px solid rgba(139, 92, 246, 0.18);
+}
+[data-theme="light"][data-theme-style="crystal-frost"] .sidebar .nav-item,
+[data-theme="light"][data-theme-style="crystal-frost"] .sidebar .details span {
+    color: #242b3d;
+}
+[data-theme="light"][data-theme-style="crystal-frost"] .sidebar .nav-item.active {
+    background: linear-gradient(135deg, var(--primary-color), #14b8a6);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(124, 58, 237, 0.28);
+}
+[data-theme="light"][data-theme-style="crystal-frost"] .topbar {
+    background: rgba(245, 248, 252, 0.62);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.78);
+}
+[data-theme="light"][data-theme-style="crystal-frost"] .btn-primary {
+    background: linear-gradient(135deg, var(--primary-color), #14b8a6);
+    border: none;
+}
+
+/* ── 🌙 TEMA ESCURO 1: Neon Cyber (Ref. LIFE OS Ciano & Magenta) ── */
+[data-theme="dark"][data-theme-style="neon-cyber"] {
+    --bg-color: #080b14;
+    --card-bg: #111524;
+    --secondary-color: #171c30;
+    --text-color: #f4f7ff;
+    --text-muted: #9aa6c8;
+    --border-color: rgba(168, 85, 247, 0.34);
+    --primary-color: #00e5ff;
+    --primary-hover: #00c4db;
+    --success-color: #34d399;
+    --info-color: #38bdf8;
+    --warning-color: #fb923c;
+    --danger-color: #ff3b7f;
+    --purple-color: #c084fc;
+    --shadow-sm: 0 0 0 1px rgba(0, 229, 255, 0.08), 0 6px 20px rgba(0, 0, 0, 0.55);
+    --shadow-md: 0 0 18px rgba(168, 85, 247, 0.16), 0 12px 30px rgba(0, 0, 0, 0.65);
+    --shadow-lg: 0 0 28px rgba(0, 229, 255, 0.18), 0 20px 44px rgba(0, 0, 0, 0.75);
+}
+[data-theme="dark"][data-theme-style="neon-cyber"] body,
+[data-theme="dark"][data-theme-style="neon-cyber"] .main-content {
+    background:
+        radial-gradient(circle at 12% 10%, rgba(0, 229, 255, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(236, 72, 153, 0.16), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(139, 92, 246, 0.14), transparent 40%),
+        #080b14;
+    background-attachment: fixed;
+}
+[data-theme="dark"][data-theme-style="neon-cyber"] .sidebar {
+    background: linear-gradient(180deg, #0b0e19 0%, #101324 100%);
+    border-right: 1px solid rgba(0, 229, 255, 0.22);
+}
+[data-theme="dark"][data-theme-style="neon-cyber"] .topbar {
+    background: rgba(11, 14, 25, 0.86);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(168, 85, 247, 0.24);
+}
+[data-theme="dark"][data-theme-style="neon-cyber"] .panel,
+[data-theme="dark"][data-theme-style="neon-cyber"] .stat-card,
+[data-theme="dark"][data-theme-style="neon-cyber"] .metric-card,
+[data-theme="dark"][data-theme-style="neon-cyber"] .clt-collapsible-panel,
+[data-theme="dark"][data-theme-style="neon-cyber"] .adm-collapsible-panel,
+[data-theme="dark"][data-theme-style="neon-cyber"] .users-panel {
+    background: linear-gradient(160deg, rgba(17, 21, 36, 0.96), rgba(20, 18, 38, 0.96));
+    border-color: rgba(168, 85, 247, 0.34);
+    box-shadow: 0 0 18px rgba(0, 229, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+[data-theme="dark"][data-theme-style="neon-cyber"] .sidebar .nav-item.active {
+    background: linear-gradient(135deg, rgba(0, 229, 255, 0.22), rgba(236, 72, 153, 0.24));
+    border-left: 3px solid var(--primary-color);
+    color: #ffffff;
+}
+[data-theme="dark"][data-theme-style="neon-cyber"] .btn-primary {
+    background: linear-gradient(135deg, var(--primary-color), #a855f7, #ec4899);
+    color: #ffffff;
+    border: none;
+    box-shadow: 0 0 16px rgba(168, 85, 247, 0.38);
+}
+
+/* ── 🌙 TEMA ESCURO 2: Carbon Pink (Ref. Dark Neon Magenta) ── */
+[data-theme="dark"][data-theme-style="carbon-pink"] {
+    --bg-color: #141417;
+    --card-bg: #1e1e23;
+    --secondary-color: #26262d;
+    --text-color: #f5f5f7;
+    --text-muted: #9b9ba6;
+    --border-color: rgba(255, 0, 127, 0.20);
+    --primary-color: #ff007f;
+    --primary-hover: #d9006c;
+    --success-color: #10b981;
+    --info-color: #ff4fa3;
+    --warning-color: #f59e0b;
+    --danger-color: #ff3b6b;
+    --purple-color: #ff2e93;
+    --shadow-sm: 6px 6px 14px rgba(0, 0, 0, 0.55), -2px -2px 8px rgba(255, 255, 255, 0.03);
+    --shadow-md: 10px 10px 24px rgba(0, 0, 0, 0.65), -2px -2px 10px rgba(255, 255, 255, 0.04);
+    --shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.72), 0 0 18px rgba(255, 0, 127, 0.14);
+}
+[data-theme="dark"][data-theme-style="carbon-pink"] body,
+[data-theme="dark"][data-theme-style="carbon-pink"] .main-content {
+    background:
+        radial-gradient(circle at 85% 15%, rgba(255, 0, 127, 0.10), transparent 38%),
+        #141417;
+    background-attachment: fixed;
+}
+[data-theme="dark"][data-theme-style="carbon-pink"] .sidebar {
+    background: linear-gradient(180deg, #17171b 0%, #121215 100%);
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+[data-theme="dark"][data-theme-style="carbon-pink"] .topbar {
+    background: rgba(20, 20, 23, 0.90);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+[data-theme="dark"][data-theme-style="carbon-pink"] .panel,
+[data-theme="dark"][data-theme-style="carbon-pink"] .stat-card,
+[data-theme="dark"][data-theme-style="carbon-pink"] .metric-card,
+[data-theme="dark"][data-theme-style="carbon-pink"] .clt-collapsible-panel,
+[data-theme="dark"][data-theme-style="carbon-pink"] .adm-collapsible-panel,
+[data-theme="dark"][data-theme-style="carbon-pink"] .users-panel {
+    background: #1e1e23;
+    border-color: rgba(255, 255, 255, 0.07);
+}
+[data-theme="dark"][data-theme-style="carbon-pink"] .sidebar .nav-item.active {
+    background: linear-gradient(135deg, var(--primary-color), #c8006a);
+    color: #fff;
+    box-shadow: 0 0 18px rgba(255, 0, 127, 0.42);
+}
+[data-theme="dark"][data-theme-style="carbon-pink"] .btn-primary {
+    background: linear-gradient(135deg, var(--primary-color), #d9006c);
+    border: none;
+    box-shadow: 0 0 16px rgba(255, 0, 127, 0.38);
+}
+
+/* ── 🌙 TEMA ESCURO 3: Shadow Violet (Ref. Solo Leveling Roxo Escuro) ── */
+[data-theme="dark"][data-theme-style="shadow-violet"] {
+    --bg-color: #0d0917;
+    --card-bg: #1a132c;
+    --secondary-color: #241b3b;
+    --text-color: #f6efff;
+    --text-muted: #a696c4;
+    --border-color: rgba(216, 180, 254, 0.20);
+    --primary-color: #e879f9;
+    --primary-hover: #d946ef;
+    --success-color: #34d399;
+    --info-color: #c084fc;
+    --warning-color: #f472b6;
+    --danger-color: #fb7185;
+    --purple-color: #a855f7;
+    --shadow-sm: 0 6px 20px rgba(0, 0, 0, 0.55);
+    --shadow-md: 0 0 20px rgba(192, 132, 252, 0.14), 0 12px 30px rgba(0, 0, 0, 0.65);
+    --shadow-lg: 0 0 28px rgba(232, 121, 249, 0.20), 0 20px 44px rgba(0, 0, 0, 0.75);
+}
+[data-theme="dark"][data-theme-style="shadow-violet"] body,
+[data-theme="dark"][data-theme-style="shadow-violet"] .main-content {
+    background:
+        radial-gradient(circle at 18% 12%, rgba(168, 85, 247, 0.18), transparent 40%),
+        radial-gradient(circle at 84% 76%, rgba(232, 121, 249, 0.14), transparent 40%),
+        #0d0917;
+    background-attachment: fixed;
+}
+[data-theme="dark"][data-theme-style="shadow-violet"] .sidebar {
+    background: linear-gradient(180deg, #130d22 0%, #0d0917 100%);
+    border-right: 1px solid rgba(216, 180, 254, 0.16);
+}
+[data-theme="dark"][data-theme-style="shadow-violet"] .topbar {
+    background: rgba(19, 13, 34, 0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(216, 180, 254, 0.16);
+}
+[data-theme="dark"][data-theme-style="shadow-violet"] .panel,
+[data-theme="dark"][data-theme-style="shadow-violet"] .stat-card,
+[data-theme="dark"][data-theme-style="shadow-violet"] .metric-card,
+[data-theme="dark"][data-theme-style="shadow-violet"] .clt-collapsible-panel,
+[data-theme="dark"][data-theme-style="shadow-violet"] .adm-collapsible-panel,
+[data-theme="dark"][data-theme-style="shadow-violet"] .users-panel {
+    background: linear-gradient(160deg, #1c1430 0%, #160f27 100%);
+    border-color: rgba(216, 180, 254, 0.20);
+}
+[data-theme="dark"][data-theme-style="shadow-violet"] .sidebar .nav-item.active {
+    background: linear-gradient(135deg, rgba(232, 121, 249, 0.28), rgba(168, 85, 247, 0.30));
+    border-left: 3px solid var(--primary-color);
+    color: #fff;
+    box-shadow: 0 0 16px rgba(232, 121, 249, 0.28);
+}
+[data-theme="dark"][data-theme-style="shadow-violet"] .btn-primary {
+    background: linear-gradient(135deg, var(--primary-color), #a855f7);
+    color: #fff;
+    border: none;
+    box-shadow: 0 0 18px rgba(232, 121, 249, 0.35);
+}
