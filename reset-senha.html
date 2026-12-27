@@ -4,20 +4,42 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Redefinir Senha - Ponto Eletrônico</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="stylesheet" href="css/styles.css?v=10">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Supabase -->
+    <script>
+        // Aplica tema salvo imediatamente para evitar flash de cor
+        (function () {
+            try {
+                var t = localStorage.getItem('user_theme') || 'light';
+                document.documentElement.setAttribute('data-theme', t);
+                var c = localStorage.getItem('user_primary_color');
+                if (c) document.documentElement.style.setProperty('--primary-color', c);
+            } catch (_) {}
+        })();
+    </script>
     <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
         .reset-card {
             position: relative;
             overflow: hidden;
-            max-width: 420px;
-            margin: 80px auto;
-            padding: 40px;
-            background: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            box-shadow: 0 12px 34px rgba(0,0,0,0.10);
+            width: 100%;
+            max-width: 440px;
+            margin: 0 auto;
+            padding: 26px 26px 24px;
+            background: var(--surface-overlay-bg, #ffffff);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid color-mix(in srgb, var(--primary-color, #0066cc) 22%, var(--border-color));
+            border-radius: 18px;
+            box-shadow: 0 24px 64px rgba(15, 23, 42, 0.22);
             transition: border-color 0.25s ease, box-shadow 0.25s ease;
         }
         .reset-card::before {
@@ -26,134 +48,334 @@
             top: 0; left: 0; right: 0;
             height: 3px;
             background: linear-gradient(90deg, var(--primary-color, #0066cc), #0ea5e9, #10b981);
-            opacity: 0.92;
+            opacity: 0.95;
         }
-        .reset-card:hover {
-            border-color: color-mix(in srgb, var(--primary-color, #0066cc) 45%, var(--border-color));
+        .reset-header {
+            margin: -26px -26px 22px;
+            padding: 20px 22px 16px;
+            border-bottom: 1px solid var(--border-color);
+            background: linear-gradient(135deg, color-mix(in srgb, var(--primary-color, #0066cc) 8%, var(--surface-overlay-bg, #fff)), color-mix(in srgb, #10b981 5%, var(--surface-overlay-bg, #fff)));
         }
-        .reset-icon { text-align: center; font-size: 3rem; margin-bottom: 20px; color: var(--primary-color); }
-        .reset-card h2 { text-align: center; margin-bottom: 8px; }
-        .reset-card .subtitle { text-align: center; color: var(--text-muted); margin-bottom: 28px; font-size: 0.9rem; }
-        .error-box { background: #fff0f0; border-left: 4px solid #dc3545; padding: 16px; border-radius: 8px; text-align: center; color: #dc3545; }
-        .error-box i { font-size: 2rem; margin-bottom: 8px; display: block; }
+        .reset-header p {
+            margin: 10px 0 0;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            line-height: 1.45;
+        }
+        .reset-feedback {
+            display: none;
+            margin-bottom: 14px;
+            padding: 10px 13px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+        .reset-feedback.is-error {
+            display: block;
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #dc2626;
+        }
+        [data-theme="dark"] .reset-feedback.is-error { color: #fca5a5; }
+        .reset-status-box {
+            text-align: center;
+            padding: 14px 4px 6px;
+        }
+        .reset-status-box i.status-ic {
+            font-size: 3rem;
+            margin-bottom: 12px;
+            display: block;
+        }
+        .reset-status-box h2 {
+            font-size: 1.25rem;
+            margin-bottom: 8px;
+            color: var(--text-color);
+        }
+        .reset-status-box p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
     </style>
 </head>
 <body>
     <div id="toast-container" class="toast-container"></div>
 
     <div class="reset-card" id="reset-card">
-        <!-- Conteúdo injetado via JS -->
-        <div style="text-align:center; padding: 20px;">
-            <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem; color: var(--primary-color);"></i>
-            <p style="margin-top:12px;">Validando link...</p>
+        <div class="reset-status-box">
+            <i class="fa-solid fa-spinner fa-spin status-ic" style="color: var(--primary-color); font-size: 2.3rem;"></i>
+            <h2>Validando link...</h2>
+            <p style="margin-bottom: 4px;">Aguarde enquanto confirmamos seu acesso seguro no Supabase.</p>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase.js"></script>
-    <script src="js/db.js"></script>
+    <script src="js/db.js?v=6"></script>
     <script>
-        async function init() {
+        (function () {
+            'use strict';
+
+            let formShown = false;
+            let errorShown = false;
             const card = document.getElementById('reset-card');
 
-            // Ouvir eventos de autenticação
-            _supabase.auth.onAuthStateChange(async (event, session) => {
-                if (event === 'PASSWORD_RECOVERY') {
-                    showResetForm(card);
-                } else if (event === 'SIGNED_IN' && window.location.hash.includes('type=recovery')) {
-                    showResetForm(card);
+            function esc(str) {
+                return String(str == null ? '' : str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            // Toggle mostrar/ocultar senha
+            document.addEventListener('click', (e) => {
+                if (e.target && e.target.classList.contains('toggle-password')) {
+                    const targetId = e.target.getAttribute('data-target');
+                    const input = targetId ? document.getElementById(targetId) : null;
+                    if (!input) return;
+                    if (input.type === 'password') {
+                        input.type = 'text';
+                        e.target.classList.remove('fa-eye');
+                        e.target.classList.add('fa-eye-slash');
+                    } else {
+                        input.type = 'password';
+                        e.target.classList.remove('fa-eye-slash');
+                        e.target.classList.add('fa-eye');
+                    }
                 }
             });
 
-            // Também verificar se já existe uma sessão
-            const { data: { session }, error } = await _supabase.auth.getSession();
-            if (session) {
-                showResetForm(card);
-            } else {
-                // Dar um pequeno tempo para o cliente Supabase processar o hash da URL
-                setTimeout(() => {
-                    if (!document.getElementById('reset-form')) {
-                        showError(card, 'Link de recuperação inválido ou expirado.');
-                    }
-                }, 2000);
-            }
-        }
-
-        function showResetForm(card) {
-            if (document.getElementById('reset-form')) return; // Já está exibindo
-            
-            card.innerHTML = `
-                <div class="reset-icon"><i class="fa-solid fa-lock-open"></i></div>
-                <h2>Nova Senha</h2>
-                <p class="subtitle">Crie uma nova senha para o seu acesso.</p>
-                <form id="reset-form">
-                    <div class="input-group" style="margin-bottom: 16px;">
-                        <i class="fa-solid fa-lock"></i>
-                        <input type="password" id="new-password" placeholder="Nova senha" required minlength="6">
-                    </div>
-                    <div class="input-group" style="margin-bottom: 24px;">
-                        <i class="fa-solid fa-lock"></i>
-                        <input type="password" id="confirm-password" placeholder="Confirmar nova senha" required minlength="6">
-                    </div>
-                    <button type="submit" class="btn btn-primary btn-block">
-                        <i class="fa-solid fa-floppy-disk"></i> Salvar Nova Senha
-                    </button>
-                </form>
-            `;
-
-            document.getElementById('reset-form').addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const newPass = document.getElementById('new-password').value;
-                const confirmPass = document.getElementById('confirm-password').value;
-
-                if (newPass !== confirmPass) {
-                    alert('As senhas não coincidem!');
-                    return;
-                }
-
-                const btn = e.target.querySelector('button[type="submit"]');
-                const originalBtnText = btn.innerHTML;
-                btn.disabled = true;
-                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Salvando...';
-
-                // Atualizar a senha do usuário logado via Supabase
-                const { error } = await _supabase.auth.updateUser({ password: newPass });
-
-                if (error) {
-                    btn.disabled = false;
-                    btn.innerHTML = originalBtnText;
-                    alert('Erro ao redefinir a senha: ' + error.message);
-                    return;
-                }
-
-                // Deslogar o usuário após redefinir a senha para forçá-lo a fazer login com a nova senha
-                await _supabase.auth.signOut();
+            function showResetForm() {
+                if (formShown) return;
+                formShown = true;
 
                 card.innerHTML = `
-                    <div style="text-align:center; padding: 20px;">
-                        <i class="fa-solid fa-circle-check" style="font-size:3rem; color:#28a745; margin-bottom:12px; display:block;"></i>
-                        <h2>Senha alterada!</h2>
-                        <p style="color:var(--text-muted); margin-bottom:24px;">Sua senha foi atualizada com sucesso.</p>
-                        <a href="login.html" class="btn btn-primary btn-block">Ir para o Login</a>
+                    <div class="reset-header">
+                        <div class="std-card-brand">
+                            <div class="std-card-icon" style="--icon-bg: linear-gradient(135deg, var(--primary-color, #0066cc), #0ea5e9);">
+                                <i class="fa-solid fa-lock-open"></i>
+                            </div>
+                            <div class="std-card-title-wrap">
+                                <h3>Criar Nova Senha</h3>
+                                <div class="std-card-meta">
+                                    <span class="std-card-badge">Acesso Seguro</span>
+                                </div>
+                            </div>
+                        </div>
+                        <p>Informe uma nova senha com no mínimo 6 caracteres para voltar a acessar sua conta.</p>
+                    </div>
+
+                    <div id="reset-feedback" class="reset-feedback" role="alert"></div>
+
+                    <form id="reset-form">
+                        <div class="input-group" style="margin-bottom: 14px;">
+                            <i class="fa-solid fa-lock"></i>
+                            <input type="password" id="new-password" placeholder="Nova senha (mín. 6 caracteres)" required minlength="6" autocomplete="new-password">
+                            <i class="fa-solid fa-eye toggle-password" data-target="new-password" title="Mostrar/Ocultar Senha"></i>
+                        </div>
+                        <div class="input-group" style="margin-bottom: 20px;">
+                            <i class="fa-solid fa-lock"></i>
+                            <input type="password" id="confirm-password" placeholder="Confirmar nova senha" required minlength="6" autocomplete="new-password">
+                            <i class="fa-solid fa-eye toggle-password" data-target="confirm-password" title="Mostrar/Ocultar Senha"></i>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block" id="btn-save-new-pass">
+                            <i class="fa-solid fa-floppy-disk"></i> Salvar Nova Senha
+                        </button>
+                    </form>
+                `;
+
+                const form = document.getElementById('reset-form');
+                const feedback = document.getElementById('reset-feedback');
+                const showInlineError = (text) => {
+                    if (!feedback) return;
+                    feedback.className = 'reset-feedback is-error';
+                    feedback.textContent = text;
+                };
+
+                form.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    if (feedback) { feedback.className = 'reset-feedback'; feedback.textContent = ''; }
+
+                    const newPass = document.getElementById('new-password').value;
+                    const confirmPass = document.getElementById('confirm-password').value;
+
+                    if (newPass.length < 6) {
+                        showInlineError('A nova senha deve ter pelo menos 6 caracteres.');
+                        return;
+                    }
+                    if (newPass !== confirmPass) {
+                        showInlineError('As senhas digitadas não coincidem. Verifique e tente novamente.');
+                        return;
+                    }
+
+                    const btn = document.getElementById('btn-save-new-pass');
+                    const originalBtnText = btn.innerHTML;
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Salvando...';
+
+                    try {
+                        const { error } = await _supabase.auth.updateUser({ password: newPass });
+                        if (error) {
+                            console.error('[Reset Senha] Erro ao atualizar senha:', error);
+                            const msg = String(error.message || '').toLowerCase().includes('same password')
+                                ? 'A nova senha precisa ser diferente da senha atual.'
+                                : ('Não foi possível redefinir a senha: ' + (error.message || 'tente solicitar um novo link.'));
+                            showInlineError(msg);
+                            btn.disabled = false;
+                            btn.innerHTML = originalBtnText;
+                            return;
+                        }
+
+                        // Encerra a sessão de recuperação para forçar novo login com a nova senha
+                        await _supabase.auth.signOut().catch(() => {});
+
+                        card.innerHTML = `
+                            <div class="reset-status-box">
+                                <i class="fa-solid fa-circle-check status-ic" style="color: #10b981;"></i>
+                                <h2>Senha alterada com sucesso!</h2>
+                                <p>Sua nova senha já está ativa. Agora basta entrar no sistema usando o novo acesso.</p>
+                                <a href="login.html" class="btn btn-primary btn-block">
+                                    <i class="fa-solid fa-right-to-bracket"></i> Ir para o Login
+                                </a>
+                            </div>
+                        `;
+                    } catch (err) {
+                        console.error('[Reset Senha] Exceção:', err);
+                        showInlineError('Erro de conexão ao salvar a nova senha. Tente novamente.');
+                        btn.disabled = false;
+                        btn.innerHTML = originalBtnText;
+                    }
+                });
+
+                setTimeout(() => document.getElementById('new-password')?.focus(), 50);
+            }
+
+            function showError(msg) {
+                if (formShown || errorShown) return;
+                errorShown = true;
+                card.innerHTML = `
+                    <div class="reset-status-box">
+                        <i class="fa-solid fa-circle-xmark status-ic" style="color: #ef4444;"></i>
+                        <h2>Link indisponível</h2>
+                        <p>${esc(msg)}</p>
+                        <a href="login.html" class="btn btn-primary btn-block">
+                            <i class="fa-solid fa-arrow-left"></i> Voltar ao Login e Solicitar Novo Link
+                        </a>
                     </div>
                 `;
-            });
-        }
+            }
 
-        function showError(card, msg) {
-            card.innerHTML = `
-                <div class="error-box">
-                    <i class="fa-solid fa-circle-xmark"></i>
-                    <strong>${msg}</strong>
-                    <br><br>
-                    <a href="login.html" class="btn btn-outline" style="display:inline-block; margin-top:10px;">Voltar ao Login</a>
-                </div>
-            `;
-        }
+            function clearUrlAuthParams() {
+                try {
+                    if (window.history && window.history.replaceState) {
+                        window.history.replaceState({}, document.title, window.location.pathname);
+                    }
+                } catch (_) {}
+            }
 
-        // Iniciar
-        init();
+            async function init() {
+                const searchParams = new URLSearchParams(window.location.search || '');
+                const hashRaw = (window.location.hash || '').replace(/^#/, '');
+                const hashParams = new URLSearchParams(hashRaw);
+
+                // 1. Trata erros retornados pelo próprio Supabase na URL (ex.: link expirado)
+                const urlErr = hashParams.get('error') || searchParams.get('error');
+                const urlErrCode = hashParams.get('error_code') || searchParams.get('error_code');
+                const urlErrDesc = hashParams.get('error_description') || searchParams.get('error_description');
+                if (urlErr || urlErrCode) {
+                    clearUrlAuthParams();
+                    const friendly = (urlErrCode === 'otp_expired' || /expired/i.test(urlErrDesc || ''))
+                        ? 'Este link de recuperação expirou ou já foi utilizado. Volte à tela de login e solicite um novo link.'
+                        : 'Link de recuperação inválido. Volte à tela de login e solicite um novo link.';
+                    showError(friendly);
+                    return;
+                }
+
+                // 2. Escuta eventos de recuperação (hash #access_token=...&type=recovery ou troca de código)
+                _supabase.auth.onAuthStateChange((event, session) => {
+                    if (event === 'PASSWORD_RECOVERY') {
+                        clearUrlAuthParams();
+                        showResetForm();
+                    } else if (event === 'SIGNED_IN' && session && (hashParams.get('type') === 'recovery' || searchParams.get('type') === 'recovery' || searchParams.has('code') || searchParams.has('token_hash'))) {
+                        clearUrlAuthParams();
+                        showResetForm();
+                    }
+                });
+
+                // 3. Fluxo PKCE (Supabase v2: ?code=...)
+                const code = searchParams.get('code');
+                if (code && typeof _supabase.auth.exchangeCodeForSession === 'function') {
+                    try {
+                        const { data, error } = await _supabase.auth.exchangeCodeForSession(code);
+                        if (!error && data && data.session) {
+                            clearUrlAuthParams();
+                            showResetForm();
+                            return;
+                        }
+                        if (error) {
+                            console.warn('[Reset Senha] Falha ao trocar code PKCE:', error);
+                        }
+                    } catch (e) {
+                        console.warn('[Reset Senha] Exceção PKCE:', e);
+                    }
+                }
+
+                // 4. Fluxo token_hash (?token_hash=...&type=recovery)
+                const tokenHash = searchParams.get('token_hash');
+                const typeParam = searchParams.get('type');
+                if (tokenHash && typeParam === 'recovery' && typeof _supabase.auth.verifyOtp === 'function') {
+                    try {
+                        const { data, error } = await _supabase.auth.verifyOtp({
+                            token_hash: tokenHash,
+                            type: 'recovery'
+                        });
+                        if (!error && data && (data.session || data.user)) {
+                            clearUrlAuthParams();
+                            showResetForm();
+                            return;
+                        }
+                        if (error) {
+                            console.error('[Reset Senha] Falha verifyOtp:', error);
+                            clearUrlAuthParams();
+                            showError('Este link de recuperação expirou ou é inválido. Solicite um novo link na tela de login.');
+                            return;
+                        }
+                    } catch (e) {
+                        console.error('[Reset Senha] Exceção verifyOtp:', e);
+                    }
+                }
+
+                // 5. Verifica se o cliente Supabase já estabeleceu sessão (fluxo implicit hash)
+                try {
+                    const { data: { session } } = await _supabase.auth.getSession();
+                    if (session) {
+                        if (hashParams.get('type') === 'recovery') clearUrlAuthParams();
+                        showResetForm();
+                        return;
+                    }
+                } catch (e) {
+                    console.warn('[Reset Senha] Aviso ao ler sessão:', e);
+                }
+
+                // 6. Aguarda até 3.5s pelo processamento assíncrono do hash antes de exibir erro
+                setTimeout(async () => {
+                    if (formShown) return;
+                    try {
+                        const { data: { session } } = await _supabase.auth.getSession();
+                        if (session) {
+                            showResetForm();
+                            return;
+                        }
+                    } catch (_) {}
+                    showError('Link de recuperação inválido ou expirado. Volte ao login e solicite um novo link.');
+                }, 3500);
+            }
+
+            init();
+        })();
     </script>
 </body>
 </html>
-

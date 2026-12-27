@@ -313,70 +313,166 @@ document.getElementById('btn-back-login')?.addEventListener('click', () => {
 });
 
 // ─────────────────────────────────────────────
-// RECUPERAÇÃO DE SENHA (via Supabase)
+// RECUPERAÇÃO DE SENHA (via Supabase Auth)
 // ─────────────────────────────────────────────
-const RESET_EXPIRY_MS = 2 * 60 * 60 * 1000; // 2 horas
+function _escapeRecoveryHtml(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function _translateRecoveryError(err) {
+    const raw = String((err && (err.message || err.error_description)) || err || '').toLowerCase();
+    const status = err && err.status;
+    if (status === 429 || raw.includes('rate limit') || raw.includes('too many') || raw.includes('once every') || raw.includes('security purposes')) {
+        return 'Muitas tentativas em sequência. Aguarde alguns minutos antes de solicitar um novo link.';
+    }
+    if (raw.includes('redirect') && (raw.includes('not allowed') || raw.includes('invalid') || raw.includes('url'))) {
+        return 'A URL de redirecionamento ainda não está autorizada no painel do Supabase (Authentication → URL Configuration → Redirect URLs).';
+    }
+    if (raw.includes('smtp') || raw.includes('sending recovery') || raw.includes('error sending email') || raw.includes('email rate')) {
+        return 'O servidor de e-mail do Supabase recusou ou limitou o envio. Verifique a configuração de SMTP em Project Settings → Auth → SMTP Settings.';
+    }
+    if (raw.includes('invalid') && raw.includes('email')) {
+        return 'O endereço de e-mail informado não é válido.';
+    }
+    if (raw.includes('network') || raw.includes('fetch')) {
+        return 'Falha de conexão com o Supabase. Verifique sua internet e tente novamente.';
+    }
+    return 'Não foi possível enviar o e-mail de recuperação agora. Tente novamente em instantes ou contate o administrador.';
+}
+
+function _closeForgotModal() {
+    const modal = document.getElementById('modal-forgot-password');
+    if (modal) modal.classList.remove('active');
+}
 
 // Abrir modal
 document.getElementById('link-forgot-password')?.addEventListener('click', (e) => {
     e.preventDefault();
-    document.getElementById('modal-forgot-password').classList.add('active');
-    document.getElementById('forgot-step-1').style.display = 'block';
-    document.getElementById('forgot-step-2').style.display = 'none';
-    document.getElementById('forgot-email').value = '';
-});
-
-// Fechar modal
-document.getElementById('btn-close-forgot')?.addEventListener('click', () => {
-    document.getElementById('modal-forgot-password').classList.remove('active');
-});
-document.getElementById('btn-close-forgot-success')?.addEventListener('click', () => {
-    document.getElementById('modal-forgot-password').classList.remove('active');
-});
-
-// Enviar link de recuperação
-document.getElementById('forgot-form')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const email = document.getElementById('forgot-email').value.trim().toLowerCase();
-    const btn   = document.getElementById('btn-send-recovery');
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...';
-
-    try {
-        // Verificar se o e-mail está cadastrado
-        const { data: userExists } = await _supabase
-            .from('users').select('email').eq('email', email).maybeSingle();
-
-        if (!userExists) {
-            showStep2(`Se o e-mail <strong>${email}</strong> estiver cadastrado, você receberá o link em instantes.`);
-            return;
-        }
-
-        // Usar Supabase para enviar o e-mail de reset
-        const redirectTo = `${window.location.origin}${window.location.pathname.replace(/login\.html$/, '')}reset-senha.html`;
-        const { error } = await _supabase.auth.resetPasswordForEmail(email, { redirectTo });
-
-        if (error) {
-            showStep2(`
-                Não foi possível enviar o e-mail automaticamente.<br><br>
-                <strong>Entre em contato com o administrador do sistema.</strong>
-            `);
-        } else {
-            showStep2(`Link de recuperação enviado para <strong>${email}</strong>! Verifique sua caixa de entrada e spam.`);
-        }
-    } catch (err) {
-        console.error('Erro na recuperação de senha:', err);
-        showToast('Erro ao processar solicitação. Tente novamente.', 'error');
-    } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Enviar Link de Recuperação';
+    const modal = document.getElementById('modal-forgot-password');
+    const step1 = document.getElementById('forgot-step-1');
+    const step2 = document.getElementById('forgot-step-2');
+    const emailInput = document.getElementById('forgot-email');
+    const loginEmail = document.getElementById('login-email');
+    if (modal) modal.classList.add('active');
+    if (step1) step1.style.display = 'block';
+    if (step2) step2.style.display = 'none';
+    if (emailInput) {
+        emailInput.value = (loginEmail && loginEmail.value.trim()) ? loginEmail.value.trim() : '';
+        setTimeout(() => emailInput.focus(), 60);
     }
 });
 
-function showStep2(msg) {
-    document.getElementById('forgot-step-1').style.display = 'none';
-    document.getElementById('forgot-step-2').style.display = 'block';
-    document.getElementById('forgot-success-msg').innerHTML = msg;
+// Fechar modal (botões, clique fora ou Escape)
+document.getElementById('btn-close-forgot')?.addEventListener('click', _closeForgotModal);
+document.getElementById('btn-close-forgot-success')?.addEventListener('click', _closeForgotModal);
+document.getElementById('modal-forgot-password')?.addEventListener('click', (e) => {
+    if (e.target && e.target.id === 'modal-forgot-password') _closeForgotModal();
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.getElementById('modal-forgot-password')?.classList.contains('active')) {
+        _closeForgotModal();
+    }
+});
+
+// Enviar link de recuperação direto via Supabase Auth
+document.getElementById('forgot-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const emailInput = document.getElementById('forgot-email');
+    const email = (emailInput ? emailInput.value : '').trim().toLowerCase();
+    const btn = document.getElementById('btn-send-recovery');
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showToast('Digite um endereço de e-mail válido.', 'warning');
+        if (emailInput) emailInput.focus();
+        return;
+    }
+
+    const origBtnHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...';
+    }
+
+    try {
+        // Gera URL absoluta segura tanto para localhost:3000 quanto para Vercel / subpastas
+        const redirectTo = new URL('reset-senha.html', window.location.href).href;
+
+        // Chama diretamente o Supabase Auth (não depende de SELECT em public.users, que é bloqueado por RLS para anônimos)
+        const { error } = await _supabase.auth.resetPasswordForEmail(email, { redirectTo });
+
+        if (error) {
+            console.error('[Recuperar Senha] Erro Supabase:', error);
+            showStep2(
+                _escapeRecoveryHtml(_translateRecoveryError(error)),
+                { isError: true, title: 'Não foi possível enviar', retryEmail: email }
+            );
+        } else {
+            showStep2(
+                `Se o e-mail <strong>${_escapeRecoveryHtml(email)}</strong> estiver cadastrado, você receberá um link de redefinição em instantes.<br><small style="display:block; margin-top:8px; opacity:0.85;">Verifique também a caixa de Spam ou Lixo Eletrônico.</small>`,
+                { isError: false, title: 'Solicitação enviada!' }
+            );
+        }
+    } catch (err) {
+        console.error('[Recuperar Senha] Exceção inesperada:', err);
+        showStep2(
+            _escapeRecoveryHtml(_translateRecoveryError(err)),
+            { isError: true, title: 'Erro ao processar', retryEmail: email }
+        );
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = origBtnHtml || '<i class="fa-solid fa-paper-plane"></i> Enviar Link de Recuperação';
+        }
+    }
+});
+
+function showStep2(msg, opts = {}) {
+    const step1 = document.getElementById('forgot-step-1');
+    const step2 = document.getElementById('forgot-step-2');
+    const msgEl = document.getElementById('forgot-success-msg');
+    const iconEl = step2 ? step2.querySelector('.recovery-success i') : null;
+    const titleEl = step2 ? step2.querySelector('.recovery-success h3') : null;
+    const closeBtn = document.getElementById('btn-close-forgot-success');
+
+    if (step1) step1.style.display = 'none';
+    if (step2) step2.style.display = 'block';
+    if (msgEl) msgEl.innerHTML = msg;
+
+    if (opts.isError) {
+        if (iconEl) {
+            iconEl.className = 'fa-solid fa-triangle-exclamation';
+            iconEl.style.color = '#f59e0b';
+        }
+        if (titleEl) titleEl.textContent = opts.title || 'Atenção';
+        if (closeBtn) {
+            closeBtn.textContent = 'Tentar Novamente';
+            closeBtn.onclick = (ev) => {
+                ev.preventDefault();
+                if (step1) step1.style.display = 'block';
+                if (step2) step2.style.display = 'none';
+                const inp = document.getElementById('forgot-email');
+                if (inp) {
+                    if (opts.retryEmail) inp.value = opts.retryEmail;
+                    inp.focus();
+                }
+            };
+        }
+    } else {
+        if (iconEl) {
+            iconEl.className = 'fa-solid fa-circle-check';
+            iconEl.style.color = '#10b981';
+        }
+        if (titleEl) titleEl.textContent = opts.title || 'E-mail enviado!';
+        if (closeBtn) {
+            closeBtn.textContent = 'Fechar';
+            closeBtn.onclick = null;
+        }
+    }
 }
 
 // ─────────────────────────────────────────────
