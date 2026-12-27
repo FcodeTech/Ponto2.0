@@ -327,23 +327,46 @@ const db = {
 
         async add(data) {
             const row = _mapRecordToDB(data);
-            const { data: result, error } = await _supabase
-                .from('registros').insert(row).select('id').single();
-            if (error) throw error;
-            return result.id;
+            try {
+                const { data: result, error } = await _supabase
+                    .from('registros').insert(row).select('id').single();
+                if (error) throw error;
+                return result.id;
+            } catch (err) {
+                if (err && (String(err.message || '').includes('pausas') || err.code === '42703' || err.code === 'PGRST204')) {
+                    console.warn('[db.timeRecords] Coluna pausas ausente no Supabase; salvando fallback sem array pausas.');
+                    delete row.pausas;
+                    const { data: result2, error: err2 } = await _supabase
+                        .from('registros').insert(row).select('id').single();
+                    if (err2) throw err2;
+                    return result2.id;
+                }
+                throw err;
+            }
         },
 
         async put(data) {
             const row = _mapRecordToDB(data);
-            if (data.id) {
-                // Atualizar registro existente
-                const { error } = await _supabase
-                    .from('registros').update(row).eq('id', String(data.id));
-                if (error) throw error;
-            } else {
-                // Inserir novo
-                const { error } = await _supabase.from('registros').insert(row);
-                if (error) throw error;
+            const execPut = async (payload) => {
+                if (data.id) {
+                    const { error } = await _supabase
+                        .from('registros').update(payload).eq('id', String(data.id));
+                    if (error) throw error;
+                } else {
+                    const { error } = await _supabase.from('registros').insert(payload);
+                    if (error) throw error;
+                }
+            };
+            try {
+                await execPut(row);
+            } catch (err) {
+                if (err && (String(err.message || '').includes('pausas') || err.code === '42703' || err.code === 'PGRST204')) {
+                    console.warn('[db.timeRecords] Coluna pausas ausente no Supabase; salvando fallback sem array pausas.');
+                    delete row.pausas;
+                    await execPut(row);
+                } else {
+                    throw err;
+                }
             }
         },
 
@@ -1328,31 +1351,68 @@ function _cltMinutesToTime(totalMinutes) {
     return `${sign}${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
 }
 
-function _cltCalcNocturnalMinutes(entrada, saida, pausa, retorno) {
-    if (!entrada || !saida) return 0;
+function _cltExtractPauses(data, includePartial = false) {
+    const out = [];
+    if (data && Array.isArray(data.pausas) && data.pausas.length > 0) {
+        data.pausas.forEach(item => {
+            if (!item) return;
+            const p = item.pausa ? String(item.pausa).trim() : '';
+            const r = item.retorno ? String(item.retorno).trim() : '';
+            if (includePartial ? (p || r) : (p && r)) {
+                out.push({ pausa: p || null, retorno: r || null });
+            }
+        });
+    } else if (data && (data.pausa || data.retorno)) {
+        const p = data.pausa ? String(data.pausa).trim() : '';
+        const r = data.retorno ? String(data.retorno).trim() : '';
+        if (includePartial ? (p || r) : (p && r)) {
+            out.push({ pausa: p || null, retorno: r || null });
+        }
+    }
+    return out;
+}
+
+function _cltBuildWorkSegments(entrada, saida, pausesList) {
+    if (!entrada || !saida) return [];
     const minEntrada = _cltTimeToMinutes(entrada);
-    let   minSaida   = _cltTimeToMinutes(saida);
-    if (minSaida <= minEntrada) minSaida += 1440;
+    const minSaidaRaw = _cltTimeToMinutes(saida);
 
-    let minPausa   = pausa   ? _cltTimeToMinutes(pausa)   : null;
-    let minRetorno = retorno ? _cltTimeToMinutes(retorno) : null;
+    const validPauses = [];
+    let cursor = minEntrada;
 
-    if (minPausa !== null && minPausa < minEntrada) minPausa += 1440;
-    if (minRetorno !== null && minRetorno < (minPausa !== null ? minPausa : minEntrada)) minRetorno += 1440;
+    (pausesList || []).forEach(({ pausa, retorno }) => {
+        if (!pausa || !retorno) return;
+        let minP = _cltTimeToMinutes(pausa);
+        while (minP < cursor) minP += 1440;
+        let minR = _cltTimeToMinutes(retorno);
+        while (minR < minP) minR += 1440;
+        if (minR > minP) {
+            validPauses.push([minP, minR]);
+            cursor = minR;
+        }
+    });
+
+    let minSaida = minSaidaRaw;
+    while (minSaida <= cursor) minSaida += 1440;
 
     const segments = [];
-    if (minPausa !== null && minRetorno !== null && minRetorno > minPausa) {
-        segments.push([minEntrada, minPausa]);
-        segments.push([minRetorno, minSaida]);
-    } else {
-        segments.push([minEntrada, minSaida]);
-    }
+    let segCursor = minEntrada;
+    validPauses.forEach(([pStart, pEnd]) => {
+        if (pStart > segCursor) segments.push([segCursor, pStart]);
+        if (pEnd > segCursor) segCursor = pEnd;
+    });
+    if (minSaida > segCursor) segments.push([segCursor, minSaida]);
+    return segments;
+}
 
+function _cltCalcNocturnalFromSegments(segments) {
+    if (!segments || segments.length === 0) return 0;
     const nightWindows = [
-        [1320, 1440],
-        [1440, 1740]
+        [0, 300],
+        [1320, 1740],
+        [2760, 3180],
+        [4200, 4620]
     ];
-
     let nocturnal = 0;
     segments.forEach(([segStart, segEnd]) => {
         nightWindows.forEach(([nStart, nEnd]) => {
@@ -1364,35 +1424,46 @@ function _cltCalcNocturnalMinutes(entrada, saida, pausa, retorno) {
     return nocturnal;
 }
 
+function _cltZeroCalc(emAndamento = false) {
+    return {
+        workedMinutes: 0,
+        normalMinutes: 0,
+        extra50: 0,
+        extra100: 0,
+        minutosNoturnos: 0,
+        horasTrab:     '00:00',
+        horasExtra50:  '00:00',
+        horasExtra100: '00:00',
+        horasNoturnas: '00:00',
+        emAndamento:   !!emAndamento
+    };
+}
+
+/**
+ * Formata todas as pausas de um registro para exibição compacta
+ * nas colunas "Pausa" e "Retorno" de Relatórios, PDF e Excel.
+ * Ex.: { pausaText: "10:00 / 12:00", retornoText: "10:15 / 13:00", count: 2 }
+ */
+window.formatRecordPausesDisplay = function (record, emptyFallback = '--:--') {
+    const list = _cltExtractPauses(record, true);
+    if (list.length === 0) {
+        return { pausaText: emptyFallback, retornoText: emptyFallback, count: 0 };
+    }
+    const pausaText   = list.map(p => p.pausa   || emptyFallback).join(' / ');
+    const retornoText = list.map(p => p.retorno || emptyFallback).join(' / ');
+    return { pausaText, retornoText, count: list.length };
+};
+
 window.calculateRecordCLT = function (data, overrideJornada) {
-    const jornadaKey = overrideJornada || data.jornada || '8h';
-    const minEntrada = _cltTimeToMinutes(data.entrada);
-    let   minSaida   = _cltTimeToMinutes(data.saida);
-    let workedMinutes = 0;
-
-    if (data.entrada && data.saida) {
-        if (minSaida <= minEntrada) minSaida += 1440;
-        workedMinutes = minSaida - minEntrada;
-
-        if (jornadaKey === '7h20flex' && Array.isArray(data.pausas) && data.pausas.length > 0) {
-            data.pausas.forEach(({ pausa, retorno }) => {
-                if (pausa && retorno) {
-                    let minP = _cltTimeToMinutes(pausa);
-                    let minR = _cltTimeToMinutes(retorno);
-                    if (minP < minEntrada) minP += 1440;
-                    if (minR < minP)       minR += 1440;
-                    if (minR > minP) workedMinutes -= (minR - minP);
-                }
-            });
-        } else if (data.pausa && data.retorno) {
-            let minPausa   = _cltTimeToMinutes(data.pausa);
-            let minRetorno = _cltTimeToMinutes(data.retorno);
-            if (minPausa < minEntrada) minPausa += 1440;
-            if (minRetorno < minPausa) minRetorno += 1440;
-            if (minRetorno > minPausa) workedMinutes -= (minRetorno - minPausa);
-        }
+    if (!data || !data.entrada || !data.saida) {
+        return _cltZeroCalc(true);
     }
 
+    const jornadaKey = overrideJornada || data.jornada || '8h';
+    const pausesList = _cltExtractPauses(data, false);
+    const segments   = _cltBuildWorkSegments(data.entrada, data.saida, pausesList);
+
+    let workedMinutes = segments.reduce((acc, [s, e]) => acc + (e - s), 0);
     if (workedMinutes < 0) workedMinutes = 0;
 
     const targetMinutes = (typeof window.getJornadaTargetMinutes === 'function')
@@ -1417,9 +1488,7 @@ window.calculateRecordCLT = function (data, overrideJornada) {
         }
     }
 
-    const pausaNoturno   = jornadaKey === '7h20flex' ? (data.pausas?.[0]?.pausa   || null) : (data.pausa   || null);
-    const retornoNoturno = jornadaKey === '7h20flex' ? (data.pausas?.[0]?.retorno || null) : (data.retorno || null);
-    const minutosNoturnos = _cltCalcNocturnalMinutes(data.entrada, data.saida, pausaNoturno, retornoNoturno);
+    const minutosNoturnos = _cltCalcNocturnalFromSegments(segments);
 
     return {
         workedMinutes,
@@ -1430,7 +1499,8 @@ window.calculateRecordCLT = function (data, overrideJornada) {
         horasTrab:     _cltMinutesToTime(workedMinutes),
         horasExtra50:  _cltMinutesToTime(extra50),
         horasExtra100: _cltMinutesToTime(extra100),
-        horasNoturnas: _cltMinutesToTime(minutosNoturnos)
+        horasNoturnas: _cltMinutesToTime(minutosNoturnos),
+        emAndamento:   false
     };
 };
 
@@ -1441,20 +1511,12 @@ window.getEffectiveRecordJornada = function (record, user) {
 };
 
 window.getEffectiveRecordCalc = function (record, user) {
-    if (!record) {
-        return {
-            workedMinutes: 0, normalMinutes: 0, extra50: 0, extra100: 0, minutosNoturnos: 0,
-            horasTrab: '00:00', horasExtra50: '00:00', horasExtra100: '00:00', horasNoturnas: '00:00'
-        };
-    }
+    if (!record) return _cltZeroCalc(false);
     if (record.entrada && record.saida) {
         const effJornada = window.getEffectiveRecordJornada(record, user);
         return window.calculateRecordCLT(record, effJornada);
     }
-    return record.calc || {
-        workedMinutes: 0, normalMinutes: 0, extra50: 0, extra100: 0, minutosNoturnos: 0,
-        horasTrab: '00:00', horasExtra50: '00:00', horasExtra100: '00:00', horasNoturnas: '00:00'
-    };
+    return _cltZeroCalc(true);
 };
 
 /**

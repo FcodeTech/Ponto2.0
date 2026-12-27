@@ -1,7 +1,10 @@
 // js/timeTracker.js
 
-let editingRecordId = null;
-let flexPausaCount  = 0; // counter for unique IDs in flex mode
+let editingRecordId       = null;
+let currentDayRecordId    = null;
+let flexPausaCount        = 0; // counter for unique IDs in flex mode
+let simpleExtraPausaCount = 0; // counter for extra pauses in standard mode
+let _isSavingPonto        = false;
 
 // Helper to clear time inputs automatically
 function clearTimeInputs() {
@@ -16,6 +19,15 @@ function clearTimeInputs() {
         container.innerHTML = '';
         flexPausaCount = 0;
     }
+    // Limpa pausas extras do bloco padrão
+    const extraContainer = document.getElementById('pausas-extras-container');
+    if (extraContainer) {
+        extraContainer.innerHTML = '';
+        simpleExtraPausaCount = 0;
+    }
+    updateDayStatusBanner(null, null);
+    const cards = document.getElementById('resultados-dia-cards');
+    if (cards) cards.style.display = 'none';
 }
 
 // Pre-fill Date
@@ -23,7 +35,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const pontoData = document.getElementById('ponto-data');
     if (pontoData) {
         pontoData.valueAsDate = new Date();
-        pontoData.addEventListener('change', clearTimeInputs);
+        pontoData.addEventListener('change', async (e) => {
+            if (editingRecordId) return;
+            await loadDayRecordForDate(e.target.value);
+        });
     }
 });
 
@@ -52,7 +67,7 @@ function savePersistedJornada(jornadaValue) {
     } catch (_) {}
 }
 
-window.initTimeTrackerDefaults = function() {
+window.initTimeTrackerDefaults = async function() {
     if (!currentUser) return;
     if (typeof window.applyJornadaLabelsToDOM === 'function') {
         window.applyJornadaLabelsToDOM();
@@ -81,9 +96,96 @@ window.initTimeTrackerDefaults = function() {
     const editId = params.get('editId');
     if (editId) {
         // UUID é string — NÃO usar parseInt
-        loadRecordForEdit(editId);
+        await loadRecordForEdit(editId);
+    } else {
+        const pontoData = document.getElementById('ponto-data');
+        if (pontoData && pontoData.value) {
+            await loadDayRecordForDate(pontoData.value);
+        }
     }
 };
+
+function populatePausesInDOM(record) {
+    const jornada = record.jornada || '8h';
+    const rawList = (Array.isArray(record.pausas) && record.pausas.length > 0)
+        ? record.pausas
+        : ((record.pausa || record.retorno) ? [{ pausa: record.pausa || '', retorno: record.retorno || '' }] : []);
+
+    if (jornada === '7h20flex') {
+        const container = document.getElementById('pausas-flexiveis-container');
+        if (container) {
+            container.innerHTML = '';
+            flexPausaCount = 0;
+        }
+        if (rawList.length > 0) {
+            rawList.forEach(p => addFlexPausa(p.pausa || '', p.retorno || ''));
+        } else {
+            addFlexPausa('', '');
+        }
+    } else {
+        const pausaEl   = document.getElementById('ponto-pausa');
+        const retornoEl = document.getElementById('ponto-retorno');
+        const extraContainer = document.getElementById('pausas-extras-container');
+        if (extraContainer) {
+            extraContainer.innerHTML = '';
+            simpleExtraPausaCount = 0;
+        }
+
+        const first = rawList[0] || {};
+        if (pausaEl)   pausaEl.value   = first.pausa   || record.pausa   || '';
+        if (retornoEl) retornoEl.value = first.retorno || record.retorno || '';
+
+        if (rawList.length > 1) {
+            for (let i = 1; i < rawList.length; i++) {
+                addSimpleExtraPausa(rawList[i].pausa || '', rawList[i].retorno || '');
+            }
+        }
+    }
+}
+
+async function loadDayRecordForDate(dateStr) {
+    if (!currentUser || !dateStr || editingRecordId) return;
+    try {
+        const existing = await db.timeRecords
+            .where({ userId: currentUser.id, date: dateStr })
+            .first();
+
+        if (!existing) {
+            currentDayRecordId = null;
+            clearTimeInputs();
+            return;
+        }
+
+        currentDayRecordId = existing.id;
+
+        const jornadaEl   = document.getElementById('ponto-jornada');
+        const tipoExtraEl = document.getElementById('ponto-tipo-extra');
+        const entradaEl   = document.getElementById('ponto-entrada');
+        const saidaEl     = document.getElementById('ponto-saida');
+
+        if (jornadaEl && existing.jornada) {
+            jornadaEl.value = existing.jornada;
+            jornadaEl.dispatchEvent(new Event('change'));
+        }
+        if (tipoExtraEl && existing.tipoExtra) tipoExtraEl.value = existing.tipoExtra;
+        if (entradaEl) entradaEl.value = existing.entrada || '';
+        if (saidaEl)   saidaEl.value   = existing.saida   || '';
+
+        populatePausesInDOM(existing);
+
+        const calc = calculateDay(existing);
+        updateDayStatusBanner(existing, calc);
+
+        if (existing.entrada && existing.saida) {
+            showDayResultCards(calc);
+        } else {
+            const cards = document.getElementById('resultados-dia-cards');
+            if (cards) cards.style.display = 'none';
+        }
+    } catch (e) {
+        console.warn('[Ponto] Aviso ao carregar registro do dia:', e);
+    }
+}
 
 async function loadRecordForEdit(id) {
     try {
@@ -112,18 +214,12 @@ async function loadRecordForEdit(id) {
         if (entradaEl)   entradaEl.value   = record.entrada  || '';
         if (saidaEl)     saidaEl.value     = record.saida    || '';
 
-        // Restaurar pausas: flex ou simples
-        if (record.jornada === '7h20flex' && Array.isArray(record.pausas)) {
-            // O change event já criou uma pausa vazia; limpar e repovoar
-            const container = document.getElementById('pausas-flexiveis-container');
-            if (container) {
-                container.innerHTML = '';
-                flexPausaCount = 0;
-            }
-            record.pausas.forEach(p => addFlexPausa(p.pausa || '', p.retorno || ''));
-        } else {
-            if (pausaEl)   pausaEl.value   = record.pausa   || '';
-            if (retornoEl) retornoEl.value = record.retorno || '';
+        // Restaurar pausas: flex ou padrão com pausas extras
+        populatePausesInDOM(record);
+        const calcEdit = calculateDay(record);
+        updateDayStatusBanner(record, calcEdit);
+        if (record.entrada && record.saida) {
+            showDayResultCards(calcEdit);
         }
 
         // Atualizar o título e o botão para modo edição
@@ -185,20 +281,24 @@ if(pontoJornada) {
             }
         } else {
             // Mostrar bloco simples, ocultar flex
-            if (blocoPauseSimples) blocoPauseSimples.style.display = 'block';
+            if (blocoPauseSimples) blocoPauseSimples.style.display = 'flex';
             if (blocoPausasFlex)   blocoPausasFlex.style.display   = 'none';
 
-            if (type === '4h' || type === 'extra') {
-                if (inputPausa)   inputPausa.disabled   = true;
-                if (inputRetorno) inputRetorno.disabled = true;
-                if (btnPausa)     btnPausa.disabled     = true;
-                if (btnRetorno)   btnRetorno.disabled   = true;
-            } else {
-                if (inputPausa)   inputPausa.disabled   = false;
-                if (inputRetorno) inputRetorno.disabled = false;
-                if (btnPausa)     btnPausa.disabled     = false;
-                if (btnRetorno)   btnRetorno.disabled   = false;
+            const disablePause = (type === '4h' || type === 'extra');
+            if (inputPausa)   inputPausa.disabled   = disablePause;
+            if (inputRetorno) inputRetorno.disabled = disablePause;
+            if (btnPausa)     btnPausa.disabled     = disablePause;
+            if (btnRetorno)   btnRetorno.disabled   = disablePause;
+
+            const btnAddExtra = document.getElementById('btn-add-pausa-extra');
+            if (btnAddExtra) {
+                btnAddExtra.disabled = disablePause;
+                btnAddExtra.style.opacity = disablePause ? '0.5' : '1';
+                btnAddExtra.style.cursor  = disablePause ? 'not-allowed' : 'pointer';
             }
+            document.querySelectorAll('#pausas-extras-container input, #pausas-extras-container button').forEach(el => {
+                el.disabled = disablePause;
+            });
         }
 
         if (containerTipoExtra) containerTipoExtra.style.display = 'block';
@@ -218,23 +318,122 @@ if (pontoTipoExtraEl) {
 function previewCurrentDayCalc() {
     const entrada = document.getElementById('ponto-entrada')?.value || '';
     const saida   = document.getElementById('ponto-saida')?.value   || '';
-    if (!entrada || !saida) return;
+    const rec     = buildRecordFromDOM();
+    if (!rec) return;
 
-    const jornada   = document.getElementById('ponto-jornada')?.value    || '8h';
-    const tipoExtra = document.getElementById('ponto-tipo-extra')?.value || '50';
-    const rec = {
-        jornada,
-        tipoExtra,
-        entrada,
-        pausa:   document.getElementById('ponto-pausa')?.value   || null,
-        retorno: document.getElementById('ponto-retorno')?.value || null,
-        saida
-    };
-    if (jornada === '7h20flex' && typeof getFlexPausas === 'function') {
-        rec.pausas = getFlexPausas();
+    const calc = calculateDay(rec);
+    updateDayStatusBanner(rec, calc);
+    if (entrada && saida) {
+        showDayResultCards(calc);
+    } else {
+        const cards = document.getElementById('resultados-dia-cards');
+        if (cards) cards.style.display = 'none';
     }
-    showDayResultCards(calculateDay(rec));
 }
+
+// ─────────────────────────────────────────────
+// PAUSAS EXTRAS (Pausa 2, 3, ...) — modo padrão
+// ─────────────────────────────────────────────
+
+function addSimpleExtraPausa(pausaVal = '', retornoVal = '') {
+    const container = document.getElementById('pausas-extras-container');
+    if (!container) return;
+
+    const jornada = document.getElementById('ponto-jornada')?.value || '8h';
+    if (jornada === '4h' || jornada === 'extra') return;
+
+    simpleExtraPausaCount++;
+    const uid = simpleExtraPausaCount;
+    const displayNum = container.children.length + 2;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'simple-extra-pausa-pair';
+    wrapper.id = `simple-extra-pausa-pair-${uid}`;
+    wrapper.style.cssText = 'display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--secondary-color); border-radius: 10px; border-left: 3px solid var(--warning-color, #f59e0b);';
+
+    wrapper.innerHTML = `
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <span class="simple-extra-pausa-title" style="font-size: 0.8rem; font-weight: 700; color: var(--warning-color, #f59e0b); text-transform: uppercase; letter-spacing: 0.03em;">
+                <i class="fa-solid fa-mug-hot"></i> Pausa ${displayNum}
+            </span>
+            <button type="button" class="btn-remove-simple-extra" title="Remover esta pausa"
+                style="background: rgba(239, 68, 68, 0.14); color: var(--danger-color, #ef4444); border: none; border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: 0.8rem;">
+                <i class="fa-solid fa-trash-can"></i>
+            </button>
+        </div>
+        <div class="time-block" style="padding: 10px;">
+            <label>Início da Pausa ${displayNum}</label>
+            <input type="time" id="simple-pausa-${uid}" class="time-input extra-simple-pausa-in" value="${pausaVal}">
+            <button class="btn btn-warning btn-reg-simple-pausa" type="button" data-target="simple-pausa-${uid}">Registrar Pausa</button>
+        </div>
+        <div class="time-block" style="padding: 10px;">
+            <label>Retorno da Pausa ${displayNum}</label>
+            <input type="time" id="simple-retorno-${uid}" class="time-input extra-simple-retorno-in" value="${retornoVal}">
+            <button class="btn btn-info btn-reg-simple-retorno" type="button" data-target="simple-retorno-${uid}">Registrar Retorno</button>
+        </div>
+    `;
+
+    wrapper.querySelector('.btn-reg-simple-pausa').addEventListener('click', () => {
+        setCurrentTime(`simple-pausa-${uid}`, `Pausa ${getSimpleExtraPosition(wrapper)}`);
+    });
+    wrapper.querySelector('.btn-reg-simple-retorno').addEventListener('click', () => {
+        setCurrentTime(`simple-retorno-${uid}`, `Retorno ${getSimpleExtraPosition(wrapper)}`);
+    });
+    wrapper.querySelector('.btn-remove-simple-extra').addEventListener('click', async () => {
+        wrapper.remove();
+        renumberSimpleExtraPausas();
+        if (currentDayRecordId || editingRecordId) {
+            await persistCurrentDayRecord('Remoção de pausa', { silentIfEmpty: true });
+        } else {
+            previewCurrentDayCalc();
+        }
+    });
+    wrapper.querySelector('.extra-simple-pausa-in').addEventListener('input', previewCurrentDayCalc);
+    wrapper.querySelector('.extra-simple-retorno-in').addEventListener('input', previewCurrentDayCalc);
+
+    container.appendChild(wrapper);
+}
+
+function getSimpleExtraPosition(wrapper) {
+    const container = document.getElementById('pausas-extras-container');
+    if (!container) return 2;
+    return Array.from(container.children).indexOf(wrapper) + 2;
+}
+
+function renumberSimpleExtraPausas() {
+    const container = document.getElementById('pausas-extras-container');
+    if (!container) return;
+    Array.from(container.children).forEach((wrapper, idx) => {
+        const num = idx + 2;
+        const title = wrapper.querySelector('.simple-extra-pausa-title');
+        if (title) title.innerHTML = `<i class="fa-solid fa-mug-hot"></i> Pausa ${num}`;
+        const labels = wrapper.querySelectorAll('.time-block label');
+        if (labels[0]) labels[0].textContent = `Início da Pausa ${num}`;
+        if (labels[1]) labels[1].textContent = `Retorno da Pausa ${num}`;
+    });
+}
+
+function getSimpleAllPauses() {
+    const pairs = [];
+    const p1 = document.getElementById('ponto-pausa')?.value || '';
+    const r1 = document.getElementById('ponto-retorno')?.value || '';
+    if (p1 || r1) {
+        pairs.push({ pausa: p1 || null, retorno: r1 || null });
+    }
+    const container = document.getElementById('pausas-extras-container');
+    if (container) {
+        container.querySelectorAll('.simple-extra-pausa-pair').forEach(wrapper => {
+            const p = wrapper.querySelector('.extra-simple-pausa-in')?.value || '';
+            const r = wrapper.querySelector('.extra-simple-retorno-in')?.value || '';
+            if (p || r) {
+                pairs.push({ pausa: p || null, retorno: r || null });
+            }
+        });
+    }
+    return pairs;
+}
+
+document.getElementById('btn-add-pausa-extra')?.addEventListener('click', () => addSimpleExtraPausa());
 
 // ─────────────────────────────────────────────
 // PAUSAS FLEXÍVEIS — funções dinâmicas
@@ -283,12 +482,13 @@ function removeFlexPausa(idx) {
     if (el) el.remove();
 }
 
-/** Define a hora atual em um input flex */
-function setFlexTime(inputId) {
+/** Define a hora atual em um input flex e salva automaticamente no Supabase */
+async function setFlexTime(inputId) {
     const el = document.getElementById(inputId);
-    if (el) {
+    if (el && !el.disabled) {
         const now = new Date();
         el.value  = now.toTimeString().substring(0, 5);
+        await persistCurrentDayRecord('Pausa');
     }
 }
 
@@ -300,7 +500,7 @@ function getFlexPausas() {
     container.querySelectorAll('.flex-pausa-pair').forEach(wrapper => {
         const pausaInput   = wrapper.querySelector('[id^="flex-pausa-"]');
         const retornoInput = wrapper.querySelector('[id^="flex-retorno-"]');
-        if (pausaInput && retornoInput) {
+        if (pausaInput && retornoInput && (pausaInput.value || retornoInput.value)) {
             pairs.push({
                 pausa:   pausaInput.value   || null,
                 retorno: retornoInput.value || null
@@ -310,30 +510,41 @@ function getFlexPausas() {
     return pairs;
 }
 
-// Botao Adicionar Pausa
+// Botao Adicionar Pausa (modo flex)
 document.getElementById('btn-add-pausa')?.addEventListener('click', () => addFlexPausa());
 
-// Botao Remover Última Pausa
-document.getElementById('btn-remove-pausa')?.addEventListener('click', () => {
+// Botao Remover Última Pausa (modo flex)
+document.getElementById('btn-remove-pausa')?.addEventListener('click', async () => {
     const container = document.getElementById('pausas-flexiveis-container');
     if (container && container.lastElementChild) {
         container.lastElementChild.remove();
         if (flexPausaCount > 0) flexPausaCount--;
+        if (currentDayRecordId || editingRecordId) {
+            await persistCurrentDayRecord('Remoção de pausa', { silentIfEmpty: true });
+        } else {
+            previewCurrentDayCalc();
+        }
     }
 });
 
-// Helpers for manual time registration buttons
-function setCurrentTime(inputId) {
+// Helpers para botões individuais de registro (preenchem hora atual e salvam imediatamente no Supabase)
+async function setCurrentTime(inputId, label) {
     const el = document.getElementById(inputId);
-    if(el && !el.disabled) {
+    if (el && !el.disabled) {
         const now = new Date();
         el.value = now.toTimeString().substring(0, 5);
+        await persistCurrentDayRecord(label || 'Horário');
     }
 }
-document.getElementById('btn-reg-entrada')?.addEventListener('click',  () => setCurrentTime('ponto-entrada'));
-document.getElementById('btn-reg-pausa')?.addEventListener('click',    () => setCurrentTime('ponto-pausa'));
-document.getElementById('btn-reg-retorno')?.addEventListener('click',  () => setCurrentTime('ponto-retorno'));
-document.getElementById('btn-reg-saida')?.addEventListener('click',    () => setCurrentTime('ponto-saida'));
+document.getElementById('btn-reg-entrada')?.addEventListener('click',  () => setCurrentTime('ponto-entrada', 'Entrada'));
+document.getElementById('btn-reg-pausa')?.addEventListener('click',    () => setCurrentTime('ponto-pausa',   'Pausa 1'));
+document.getElementById('btn-reg-retorno')?.addEventListener('click',  () => setCurrentTime('ponto-retorno', 'Retorno 1'));
+document.getElementById('btn-reg-saida')?.addEventListener('click',    () => setCurrentTime('ponto-saida',   'Saída'));
+
+// Preview ao vivo ao digitar manualmente nos inputs principais
+['ponto-entrada', 'ponto-pausa', 'ponto-retorno', 'ponto-saida'].forEach(id => {
+    document.getElementById(id)?.addEventListener('input', previewCurrentDayCalc);
+});
 
 
 // Helper: Time to Minutes
@@ -509,94 +720,174 @@ function calculateDay(data) {
 }
 
 
-// Save record
+function hasAnyTimeField(record) {
+    if (!record) return false;
+    if (record.entrada || record.saida || record.pausa || record.retorno) return true;
+    if (Array.isArray(record.pausas) && record.pausas.some(p => p && (p.pausa || p.retorno))) return true;
+    return false;
+}
+
+function buildRecordFromDOM() {
+    const date = document.getElementById('ponto-data')?.value || '';
+    if (!date || !currentUser) return null;
+
+    const jornada   = document.getElementById('ponto-jornada')?.value    || '8h';
+    const tipoExtra = document.getElementById('ponto-tipo-extra')?.value || '50';
+    const entrada   = document.getElementById('ponto-entrada')?.value    || null;
+    const saida     = document.getElementById('ponto-saida')?.value      || null;
+
+    const allPausas = (jornada === '7h20flex')
+        ? getFlexPausas()
+        : ((jornada === '4h' || jornada === 'extra') ? [] : getSimpleAllPauses());
+
+    return {
+        userId:    currentUser.id,
+        date:      date,
+        month:     date.substring(0, 7), // YYYY-MM
+        jornada:   jornada,
+        tipoExtra: tipoExtra,
+        entrada:   entrada,
+        pausa:     allPausas[0]?.pausa   || null,
+        retorno:   allPausas[0]?.retorno || null,
+        saida:     saida,
+        pausas:    allPausas.length > 0 ? allPausas : null
+    };
+}
+
+function updateDayStatusBanner(record, calc) {
+    const banner = document.getElementById('ponto-status-banner');
+    if (!banner) return;
+
+    if (!record || !hasAnyTimeField(record)) {
+        banner.style.display = 'none';
+        banner.innerHTML = '';
+        return;
+    }
+
+    const isComplete = !!(record.entrada && record.saida);
+    const pausesCount = Array.isArray(record.pausas)
+        ? record.pausas.length
+        : ((record.pausa || record.retorno) ? 1 : 0);
+
+    const parts = [];
+    if (record.entrada) parts.push(`Entrada: <strong>${record.entrada}</strong>`);
+    if (pausesCount > 0) parts.push(`Pausas: <strong>${pausesCount}</strong>`);
+    if (record.saida) parts.push(`Saída: <strong>${record.saida}</strong>`);
+    const summaryHtml = parts.join(' • ');
+
+    banner.style.display = 'flex';
+    if (isComplete) {
+        banner.style.background = 'rgba(16, 185, 129, 0.12)';
+        banner.style.borderLeft = '4px solid #10b981';
+        banner.style.color      = 'var(--text-color)';
+        banner.innerHTML = `<i class="fa-solid fa-circle-check" style="color:#10b981;"></i> <span><strong>Dia completo e calculado</strong> — ${summaryHtml} (${calc?.horasTrab || '00:00'} trab.)</span>`;
+    } else {
+        banner.style.background = 'rgba(245, 158, 11, 0.14)';
+        banner.style.borderLeft = '4px solid #f59e0b';
+        banner.style.color      = 'var(--text-color)';
+        banner.innerHTML = `<i class="fa-solid fa-clock" style="color:#f59e0b;"></i> <span><strong>Em andamento</strong> — ${summaryHtml || 'Registro parcial'} • Preencha Entrada e Saída para finalizar o cálculo.</span>`;
+    }
+}
+
+async function persistCurrentDayRecord(sourceLabel = 'Registro', opts = {}) {
+    if (!currentUser) {
+        showToast('Sessão expirada. Faça login novamente.', 'error');
+        return;
+    }
+
+    const record = buildRecordFromDOM();
+    if (!record) {
+        showToast('Selecione uma data.', 'warning');
+        return;
+    }
+
+    if (!hasAnyTimeField(record)) {
+        if (!opts.silentIfEmpty) {
+            showToast('Informe ao menos um horário para salvar.', 'warning');
+        }
+        return;
+    }
+
+    if (_isSavingPonto) return;
+    _isSavingPonto = true;
+
+    const calc = calculateDay(record);
+    record.calc = calc;
+
+    const btnSavePontoEl = document.getElementById('btn-save-ponto');
+    const originalText = btnSavePontoEl ? btnSavePontoEl.innerHTML : '';
+    if (btnSavePontoEl && opts.showButtonSpinner) {
+        btnSavePontoEl.disabled = true;
+        btnSavePontoEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Salvando...';
+    }
+
+    try {
+        // Modo de edição via URL ?editId=UUID
+        if (editingRecordId) {
+            record.id = editingRecordId;
+            await db.timeRecords.put(record);
+            updateDayStatusBanner(record, calc);
+            if (record.entrada && record.saida) showDayResultCards(calc);
+            showToast('Registro atualizado com sucesso!', 'success');
+            if (opts.forceRedirectIfEdit) {
+                setTimeout(() => {
+                    window.location.href = 'relatorios.html';
+                }, 1000);
+            }
+            return;
+        }
+
+        // Busca registro existente na data (reaproveita ID em memória ou consulta Supabase)
+        let targetId = currentDayRecordId;
+        if (!targetId) {
+            const existing = await db.timeRecords
+                .where({ userId: currentUser.id, date: record.date })
+                .first();
+            if (existing) targetId = existing.id;
+        }
+
+        if (targetId) {
+            record.id = targetId;
+            await db.timeRecords.put(record);
+            currentDayRecordId = targetId;
+        } else {
+            const newId = await db.timeRecords.add(record);
+            if (newId) currentDayRecordId = newId;
+        }
+
+        updateDayStatusBanner(record, calc);
+
+        if (record.entrada && record.saida) {
+            showDayResultCards(calc);
+            showToast(`${sourceLabel} salvo! Dia finalizado e calculado.`, 'success');
+        } else {
+            const cards = document.getElementById('resultados-dia-cards');
+            if (cards) cards.style.display = 'none';
+            showToast(`${sourceLabel} salvo! Registro em andamento.`, 'info');
+        }
+
+        updateDashboardStats();
+    } catch (error) {
+        console.error('Erro ao salvar registro de ponto:', error);
+        const msg = error?.message || 'Erro ao salvar registro.';
+        showToast(msg, 'error');
+    } finally {
+        _isSavingPonto = false;
+        if (btnSavePontoEl && opts.showButtonSpinner) {
+            btnSavePontoEl.disabled = false;
+            btnSavePontoEl.innerHTML = originalText;
+        }
+    }
+}
+
+// Save record button (permite salvar mesmo com apenas 1 horário preenchido)
 const btnSavePonto = document.getElementById('btn-save-ponto');
 if (btnSavePonto) {
     btnSavePonto.addEventListener('click', async () => {
-        if (!currentUser) {
-            showToast('Sessão expirada. Faça login novamente.', 'error');
-            return;
-        }
-        
-        const date = document.getElementById('ponto-data').value;
-        if(!date) {
-            showToast('Selecione uma data.', 'warning');
-            return;
-        }
-
-        const entrada = document.getElementById('ponto-entrada').value;
-        if (!entrada) {
-            showToast('O horário de entrada é obrigatório.', 'warning');
-            return;
-        }
-
-        const record = {
-            userId:    currentUser.id,
-            date:      date,
-            month:     date.substring(0, 7), // YYYY-MM
-            jornada:   document.getElementById('ponto-jornada').value,
-            tipoExtra: document.getElementById('ponto-tipo-extra').value,
-            entrada:   entrada,
-            pausa:     document.getElementById('ponto-pausa').value   || null,
-            retorno:   document.getElementById('ponto-retorno').value || null,
-            saida:     document.getElementById('ponto-saida').value   || null,
-        };
-
-        // Se for jornada flex, coletar array de pausas
-        if (record.jornada === '7h20flex') {
-            record.pausas  = getFlexPausas();
-            record.pausa   = record.pausas[0]?.pausa   || null;
-            record.retorno = record.pausas[0]?.retorno || null;
-        }
-
-        const calc = calculateDay(record);
-        record.calc = calc;
-
-        // Desabilitar botão para evitar duplo clique
-        btnSavePonto.disabled = true;
-        const originalText = btnSavePonto.innerHTML;
-        btnSavePonto.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Salvando...';
-
-        try {
-            // Modo de edição: atualizar registro específico por ID (UUID)
-            if (editingRecordId) {
-                record.id = editingRecordId;
-                await db.timeRecords.put(record);
-                showToast('Registro atualizado com sucesso!', 'success');
-                setTimeout(() => {
-                    window.location.href = 'relatorios.html';
-                }, 1200);
-                return;
-            }
-
-            // Modo normal: verificar se já existe registro na data (mesmo usuário)
-            const existing = await db.timeRecords
-                .where({ userId: currentUser.id, date: date })
-                .first();
-
-            if (existing) {
-                // Atualizar registro existente do dia
-                record.id = existing.id;
-                await db.timeRecords.put(record);
-                showToast('Registro do dia atualizado com sucesso!', 'success');
-            } else {
-                // Inserir novo registro
-                await db.timeRecords.add(record);
-                showToast('Registro salvo com sucesso!', 'success');
-            }
-            
-            showDayResultCards(calc);
-            updateDashboardStats();
-            clearTimeInputs();
-
-        } catch (error) {
-            console.error('Erro ao salvar registro de ponto:', error);
-            const msg = error?.message || 'Erro ao salvar registro.';
-            showToast(msg, 'error');
-        } finally {
-            btnSavePonto.disabled = false;
-            btnSavePonto.innerHTML = originalText;
-        }
+        await persistCurrentDayRecord('Registro do dia', {
+            showButtonSpinner: true,
+            forceRedirectIfEdit: true
+        });
     });
 }
 

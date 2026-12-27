@@ -168,16 +168,20 @@ async function getReportDataArray(singleEmployeeMode, targetUserId) {
             const c = (typeof window.getEffectiveRecordCalc === 'function')
                 ? window.getEffectiveRecordCalc(r, u)
                 : r.calc;
+            const pInfo = (typeof window.formatRecordPausesDisplay === 'function')
+                ? window.formatRecordPausesDisplay(r, '--:--')
+                : { pausaText: r.pausa || '--:--', retornoText: r.retorno || '--:--' };
+            const isPartial = !(r.entrada && r.saida);
             rows.push([
                 r.date.split('-').reverse().join('/'),
                 r.entrada               || '--:--',
-                r.pausa                 || '--:--',
-                r.retorno               || '--:--',
+                pInfo.pausaText,
+                pInfo.retornoText,
                 r.saida                 || '--:--',
-                minutesToTime(c.minutosNoturnos || 0),
-                c.horasTrab,
-                c.horasExtra50,
-                c.horasExtra100
+                isPartial ? '--:--' : minutesToTime(c.minutosNoturnos || 0),
+                isPartial ? 'Em andamento' : c.horasTrab,
+                isPartial ? '--:--' : c.horasExtra50,
+                isPartial ? '--:--' : c.horasExtra100
             ]);
         });
 
@@ -224,18 +228,22 @@ async function getReportDataArray(singleEmployeeMode, targetUserId) {
             const c = (typeof window.getEffectiveRecordCalc === 'function')
                 ? window.getEffectiveRecordCalc(r, u)
                 : r.calc;
+            const pInfo = (typeof window.formatRecordPausesDisplay === 'function')
+                ? window.formatRecordPausesDisplay(r, '--:--')
+                : { pausaText: r.pausa || '--:--', retornoText: r.retorno || '--:--' };
+            const isPartial = !(r.entrada && r.saida);
             rows.push([
                 u.name,
                 u.matricula,
                 r.date.split('-').reverse().join('/'),
                 r.entrada               || '--:--',
-                r.pausa                 || '--:--',
-                r.retorno               || '--:--',
+                pInfo.pausaText,
+                pInfo.retornoText,
                 r.saida                 || '--:--',
-                minutesToTime(c.minutosNoturnos || 0),
-                c.horasTrab,
-                c.horasExtra50,
-                c.horasExtra100
+                isPartial ? '--:--' : minutesToTime(c.minutosNoturnos || 0),
+                isPartial ? 'Em andamento' : c.horasTrab,
+                isPartial ? '--:--' : c.horasExtra50,
+                isPartial ? '--:--' : c.horasExtra100
             ]);
         });
     }
@@ -620,16 +628,20 @@ document.getElementById('btn-export-pdf')?.addEventListener('click', async () =>
                 const c = (typeof window.getEffectiveRecordCalc === 'function')
                     ? window.getEffectiveRecordCalc(r, uPdf)
                     : r.calc;
+                const pInfo = (typeof window.formatRecordPausesDisplay === 'function')
+                    ? window.formatRecordPausesDisplay(r, '-')
+                    : { pausaText: r.pausa || '-', retornoText: r.retorno || '-' };
+                const isPartial = !(r.entrada && r.saida);
                 return [
                     r.date.split('-').reverse().join('/'),
                     r.entrada  || '-',
-                    r.pausa    || '-',
-                    r.retorno  || '-',
+                    pInfo.pausaText,
+                    pInfo.retornoText,
                     r.saida    || '-',
-                    minutesToTime(c.minutosNoturnos || 0),
-                    c.horasTrab.replace(':', 'h ') + 'm',
-                    c.horasExtra50.replace(':', 'h ') + 'm',
-                    c.horasExtra100.replace(':', 'h ') + 'm'
+                    isPartial ? '-' : minutesToTime(c.minutosNoturnos || 0),
+                    isPartial ? 'Em and.' : c.horasTrab.replace(':', 'h ') + 'm',
+                    isPartial ? '-' : c.horasExtra50.replace(':', 'h ') + 'm',
+                    isPartial ? '-' : c.horasExtra100.replace(':', 'h ') + 'm'
                 ];
             });
         } else {
@@ -640,15 +652,16 @@ document.getElementById('btn-export-pdf')?.addEventListener('click', async () =>
                 const c = (typeof window.getEffectiveRecordCalc === 'function')
                     ? window.getEffectiveRecordCalc(r, u)
                     : r.calc;
+                const isPartial = !(r.entrada && r.saida);
                 return [
                     u.name || '-',
                     r.date.split('-').reverse().join('/'),
                     r.entrada || '-',
                     r.saida   || '-',
-                    minutesToTime(c.minutosNoturnos || 0),
-                    c.horasTrab.replace(':', 'h ') + 'm',
-                    c.horasExtra50.replace(':', 'h ') + 'm',
-                    c.horasExtra100.replace(':', 'h ') + 'm'
+                    isPartial ? '-' : minutesToTime(c.minutosNoturnos || 0),
+                    isPartial ? 'Em and.' : c.horasTrab.replace(':', 'h ') + 'm',
+                    isPartial ? '-' : c.horasExtra50.replace(':', 'h ') + 'm',
+                    isPartial ? '-' : c.horasExtra100.replace(':', 'h ') + 'm'
                 ];
             });
         }

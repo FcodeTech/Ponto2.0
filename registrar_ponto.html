@@ -123,25 +123,36 @@
                                 </div>
                             </div>
 
+                            <!-- Banner de status do registro do dia (Em andamento / Completo) -->
+                            <div id="ponto-status-banner" style="display: none; margin-bottom: 14px; padding: 10px 14px; border-radius: 8px; font-size: 0.88rem; align-items: center; gap: 10px; flex-wrap: wrap;"></div>
+
                             <div class="ponto-actions">
                                 <div class="time-block">
                                     <label>Entrada</label>
                                     <input type="time" id="ponto-entrada" class="time-input">
-                                    <button class="btn btn-primary" id="btn-reg-entrada">Registrar Entrada</button>
+                                    <button class="btn btn-primary" id="btn-reg-entrada" type="button">Registrar Entrada</button>
                                 </div>
 
-                                <!-- Bloco de Pausa Simples (Jornadas 8h e 7h20 Corridas) -->
-                                <div id="bloco-pausa-simples">
+                                <!-- Bloco de Pausa Principal + Pausas Extras (todas as jornadas com intervalo) -->
+                                <div id="bloco-pausa-simples" style="display: flex; flex-direction: column; gap: 12px;">
                                     <div class="time-block">
                                         <label>Início da Pausa</label>
                                         <input type="time" id="ponto-pausa" class="time-input">
-                                        <button class="btn btn-warning" id="btn-reg-pausa">Registrar Pausa</button>
+                                        <button class="btn btn-warning" id="btn-reg-pausa" type="button">Registrar Pausa</button>
                                     </div>
                                     <div class="time-block">
                                         <label>Retorno da Pausa</label>
                                         <input type="time" id="ponto-retorno" class="time-input">
-                                        <button class="btn btn-info" id="btn-reg-retorno">Registrar Retorno</button>
+                                        <button class="btn btn-info" id="btn-reg-retorno" type="button">Registrar Retorno</button>
                                     </div>
+
+                                    <!-- Pausas adicionais (Pausa 2, 3, ...) -->
+                                    <div id="pausas-extras-container" style="display: flex; flex-direction: column; gap: 10px;"></div>
+
+                                    <button class="btn btn-outline" id="btn-add-pausa-extra" type="button"
+                                        style="width: 100%; padding: 0.65rem 0.75rem; border-radius: 8px; font-weight: 600; font-size: 0.88rem; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1.5px dashed var(--warning-color, #f59e0b); color: var(--text-color); background: transparent; cursor: pointer;">
+                                        <i class="fa-solid fa-plus"></i> Adicionar Pausa
+                                    </button>
                                 </div>
 
                                 <!-- Bloco de Pausas Flexíveis (Jornada 7h20 Flexível) -->
@@ -164,7 +175,7 @@
                                 <div class="time-block">
                                     <label>Saída</label>
                                     <input type="time" id="ponto-saida" class="time-input">
-                                    <button class="btn btn-danger" id="btn-reg-saida">Registrar Saída</button>
+                                    <button class="btn btn-danger" id="btn-reg-saida" type="button">Registrar Saída</button>
                                 </div>
                             </div>
                             <div class="form-actions mt-20">
@@ -186,11 +197,11 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase.js"></script>
-    <script src="js/db.js"></script>
+    <script src="js/db.js?v=2"></script>
     <script src="js/auth.js"></script>
-    <script src="js/timeTracker.js"></script>
-    <script src="js/reports.js"></script>
-    <script src="js/export.js"></script>
+    <script src="js/timeTracker.js?v=2"></script>
+    <script src="js/reports.js?v=2"></script>
+    <script src="js/export.js?v=2"></script>
     <script src="js/app.js"></script>
 </body>
 

@@ -169,18 +169,25 @@ function renderReportsTable() {
 
     paginatedItems.forEach(r => {
         const user = userMap[r.userId] || { name: 'Desconhecido' };
+        const pInfo = (typeof window.formatRecordPausesDisplay === 'function')
+            ? window.formatRecordPausesDisplay(r, '--:--')
+            : { pausaText: r.pausa || '--:--', retornoText: r.retorno || '--:--' };
+        const isPartial = !(r.entrada && r.saida);
+        const trabCell = isPartial
+            ? `<span style="display:inline-block; padding:2px 7px; border-radius:999px; background:rgba(245,158,11,0.16); color:#d97706; font-size:0.75rem; font-weight:600;">Em andamento</span>`
+            : r.calc.horasTrab;
         
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td>${user.name}</td>
             <td>${r.date.split('-').reverse().join('/')}</td>
             <td>${r.entrada || '--:--'}</td>
-            <td>${r.pausa || '--:--'}</td>
-            <td>${r.retorno || '--:--'}</td>
+            <td>${pInfo.pausaText}</td>
+            <td>${pInfo.retornoText}</td>
             <td>${r.saida || '--:--'}</td>
-            <td>${r.calc.horasTrab}</td>
-            <td>${r.calc.horasExtra50}</td>
-            <td>${r.calc.horasExtra100}</td>
+            <td>${trabCell}</td>
+            <td>${isPartial ? '--:--' : r.calc.horasExtra50}</td>
+            <td>${isPartial ? '--:--' : r.calc.horasExtra100}</td>
             <td style="text-align: center;">
                 <button class="btn-icon text-primary btn-edit-record" data-id="${r.id}" title="Editar"><i class="fa-solid fa-pen"></i></button>
                 <button class="btn-icon text-danger btn-delete-record" data-id="${r.id}" title="Excluir"><i class="fa-solid fa-trash"></i></button>
