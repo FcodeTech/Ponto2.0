@@ -29,7 +29,6 @@
         _bindFileInput();
         _bindRemoveLogo();
         _bindSaveButton();
-        _bindResetButton();
     };
 
     // ─────────────────────────────────────────────────────────
@@ -514,61 +513,6 @@
             } finally {
                 btnSave.disabled = false;
                 btnSave.innerHTML = originalHtml;
-            }
-        });
-    }
-
-    // ─────────────────────────────────────────────────────────
-    // Bind: botão Resetar Sistema
-    // ─────────────────────────────────────────────────────────
-    function _bindResetButton() {
-        const btnReset = document.getElementById('btn-reset-system');
-        if (!btnReset) return;
-
-        btnReset.addEventListener('click', async () => {
-            if (typeof isAdmin === 'function' && !isAdmin()) {
-                showToast('Acesso negado. Apenas administradores podem resetar o sistema.', 'error');
-                return;
-            }
-
-            if (!confirm('ATENÇÃO: Isso irá apagar todos os usuários e registros de ponto!\nAs configurações visuais (nome, logo, cores) serão mantidas.\n\nDeseja continuar?')) return;
-            if (!confirm('TEM CERTEZA ABSOLUTA? Esta ação é irreversível e você será deslogado.')) return;
-
-            const btnOriginal = btnReset.innerHTML;
-            btnReset.disabled = true;
-            btnReset.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Resetando...';
-
-            try {
-                // Salvar backup das configurações visuais na memória
-                const currentSettings = await db.settings.get('global');
-                const identityBackup = {
-                    systemName:   currentSettings?.systemName   || 'PontoMax',
-                    primaryColor: currentSettings?.primaryColor || '#0066cc',
-                    logoUrl:      currentSettings?.logoUrl      || '',
-                    theme:        currentSettings?.theme        || 'light'
-                };
-
-                // Apagar todos os usuários exceto o atual
-                await db.users.clear();
-                // Apagar todos os registros
-                await db.timeRecords.clear();
-
-                // Restaurar configurações visuais no banco (reinsere para o admin atual)
-                await db.settings.update('global', identityBackup);
-
-                showToast('Sistema resetado! Configurações visuais mantidas. Redirecionando...', 'success');
-
-                setTimeout(async () => {
-                    currentUser = null;
-                    await _supabase.auth.signOut();
-                    window.location.href = 'login.html';
-                }, 2000);
-
-            } catch (error) {
-                console.error('[Configurações] Erro ao resetar:', error);
-                showToast('Erro ao resetar o sistema: ' + (error.message || error), 'error');
-                btnReset.disabled = false;
-                btnReset.innerHTML = btnOriginal;
             }
         });
     }

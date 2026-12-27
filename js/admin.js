@@ -19,6 +19,7 @@ window.initAdminPanel = async function () {
     await initAdminJornadasCard();
     await renderUsersTable();
     await initAdminPermissionsCard();
+    await initAdminDangerPanel();
     bindAdminSearch();
 };
 
@@ -44,7 +45,7 @@ function bindAdminAccordionPanels() {
     if (_accordionsBound) return;
     _accordionsBound = true;
 
-    ['adm-jornadas-panel', 'adm-permissions-panel'].forEach(panelId => {
+    ['adm-jornadas-panel', 'adm-permissions-panel', 'adm-danger-panel'].forEach(panelId => {
         const panel = document.getElementById(panelId);
         if (!panel) return;
         const trigger = panel.querySelector('.adm-accordion-trigger');
@@ -192,6 +193,10 @@ async function renderUsersTable(searchTerm = '') {
 
             const color = u.profileColor || '#0066cc';
             const initials = u.name ? u.name.split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase() : '?';
+            const avatarInner = typeof window.getAvatarInnerHTML === 'function'
+                ? window.getAvatarInnerHTML(u, 'initials')
+                : initials;
+            const avatarPhotoClass = u.avatarUrl ? ' has-photo' : '';
 
             const hM = Math.floor(u.totalMinutesMonth / 60);
             const mM = u.totalMinutesMonth % 60;
@@ -205,7 +210,7 @@ async function renderUsersTable(searchTerm = '') {
             tr.innerHTML = `
                 <td>
                     <div style="display:flex; align-items:center; gap:10px;">
-                        <div class="adm-avatar" style="background-color:${color};">${initials}</div>
+                        <div class="adm-avatar${avatarPhotoClass}" style="background-color:${color};">${avatarInner}</div>
                         <div>
                             <div style="font-weight:600;">${u.name}</div>
                             <div style="font-size:0.78rem; color:var(--text-muted);">${u.email || ''}</div>
@@ -702,8 +707,13 @@ function _updatePermissionsSummary() {
 
     const avatarEl = document.getElementById('perms-selected-avatar');
     if (avatarEl) {
-        avatarEl.textContent = userObj ? _getInitials(userObj.name) : '--';
         avatarEl.style.background = (userObj && userObj.profileColor) ? userObj.profileColor : '#6366f1';
+        if (userObj && typeof window.applyAvatarToElement === 'function') {
+            window.applyAvatarToElement(avatarEl, userObj, 'initials');
+        } else {
+            avatarEl.classList.remove('has-photo');
+            avatarEl.textContent = userObj ? _getInitials(userObj.name) : '--';
+        }
     }
 
     const footerEl = document.getElementById('perms-footer-summary');
@@ -878,3 +888,362 @@ window.focusUserPermissions = function (userId) {
     panel.style.boxShadow = '0 0 0 3px rgba(99, 102, 241, 0.45)';
     setTimeout(() => { panel.style.boxShadow = ''; }, 1400);
 };
+
+// ─────────────────────────────────────────────
+// ZONA DE PERIGO & EXPORTAÇÃO COMPLETA DO BANCO (JSON / SQL / EXCEL)
+// ─────────────────────────────────────────────
+const BACKUP_TABLES = ['users', 'registros', 'settings', 'mp_ativos'];
+let _dangerPanelBound = false;
+
+function _getBackupFileStamp() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
+}
+
+function _triggerTextDownload(content, filename, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function _collectLocalBackupData() {
+    const prefixes = [
+        'ponto_imc_history',
+        'ponto_calc_horas_base',
+        'ponto_selected_jornada_',
+        'ponto_jornadas_config',
+        'ponto_menu_permissions_v1',
+        'user_theme',
+        'user_primary_color',
+        'user_system_name',
+        'ponto_fgts_calculation',
+        'ponto_decimo_terceiro_calculation',
+        'ponto_ferias_calculation',
+        'ponto_irrf_calculation'
+    ];
+    const data = {};
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!k) continue;
+            if (prefixes.some(p => k === p || k.startsWith(p))) {
+                const raw = localStorage.getItem(k);
+                try {
+                    data[k] = JSON.parse(raw);
+                } catch (_) {
+                    data[k] = raw;
+                }
+            }
+        }
+    } catch (_) {}
+    return data;
+}
+
+async function collectFullDatabaseSnapshot() {
+    const tables = {};
+    const warnings = [];
+
+    for (const tbl of BACKUP_TABLES) {
+        try {
+            const { data, error } = await _supabase.from(tbl).select('*');
+            if (error) {
+                tables[tbl] = [];
+                warnings.push(`${tbl}: ${error.message || error.code || 'sem permissão/inexistente'}`);
+            } else {
+                tables[tbl] = Array.isArray(data) ? data : [];
+            }
+        } catch (err) {
+            tables[tbl] = [];
+            warnings.push(`${tbl}: ${err.message || String(err)}`);
+        }
+    }
+
+    const localData = _collectLocalBackupData();
+    const counts = {
+        users: tables.users.length,
+        registros: tables.registros.length,
+        settings: tables.settings.length,
+        mp_ativos: tables.mp_ativos.length,
+        local: Object.keys(localData).length
+    };
+
+    const exportedAt = new Date().toISOString();
+    const exportedAtBR = new Date().toLocaleString('pt-BR');
+    const exportedBy = (currentUser && (currentUser.email || currentUser.name)) || 'admin';
+
+    return {
+        meta: {
+            system: 'PontoMax / Ponto2.0',
+            exportedAt,
+            exportedAtBR,
+            exportedBy,
+            tables: BACKUP_TABLES,
+            counts,
+            warnings
+        },
+        supabase: tables,
+        localStorage: localData
+    };
+}
+
+function _sqlEscapeValue(val) {
+    if (val === null || val === undefined) return 'NULL';
+    if (typeof val === 'boolean') return val ? 'TRUE' : 'FALSE';
+    if (typeof val === 'number') return isFinite(val) ? String(val) : 'NULL';
+    if (typeof val === 'object') {
+        const jsonStr = JSON.stringify(val).replace(/'/g, "''");
+        return `'${jsonStr}'::jsonb`;
+    }
+    return `'${String(val).replace(/'/g, "''")}'`;
+}
+
+function buildFullDatabaseSQL(snapshot) {
+    const lines = [
+        '-- ============================================================================',
+        `-- BACKUP COMPLETO DA BASE DE DADOS (SUPABASE / POSTGRESQL)`,
+        `-- Sistema: ${snapshot.meta.system}`,
+        `-- Exportado em: ${snapshot.meta.exportedAtBR} (${snapshot.meta.exportedAt})`,
+        `-- Exportado por: ${snapshot.meta.exportedBy}`,
+        '-- ============================================================================',
+        '',
+        'BEGIN;',
+        ''
+    ];
+
+    for (const tbl of BACKUP_TABLES) {
+        const rows = snapshot.supabase[tbl] || [];
+        lines.push(`-- Tabela: public.${tbl} (${rows.length} registro(s))`);
+        if (rows.length === 0) {
+            lines.push(`-- (nenhum registro exportado)`);
+            lines.push('');
+            continue;
+        }
+
+        // Unir todas as colunas presentes nos registros da tabela
+        const colSet = new Set();
+        rows.forEach(r => Object.keys(r || {}).forEach(k => colSet.add(k)));
+        const cols = Array.from(colSet);
+        const colListSql = cols.map(c => `"${c.replace(/"/g, '""')}"`).join(', ');
+
+        rows.forEach(r => {
+            const valsSql = cols.map(c => _sqlEscapeValue(r[c])).join(', ');
+            lines.push(`INSERT INTO public."${tbl}" (${colListSql}) VALUES (${valsSql}) ON CONFLICT DO NOTHING;`);
+        });
+        lines.push('');
+    }
+
+    lines.push('COMMIT;');
+    lines.push('');
+
+    if (snapshot.meta.warnings && snapshot.meta.warnings.length > 0) {
+        lines.push('-- AVISOS DURANTE A EXPORTAÇÃO:');
+        snapshot.meta.warnings.forEach(w => lines.push(`--   * ${w}`));
+        lines.push('');
+    }
+
+    const localKeys = Object.keys(snapshot.localStorage || {});
+    if (localKeys.length > 0) {
+        lines.push(`-- DADOS LOCAIS (localStorage - ${localKeys.length} chave(s)):`);
+        localKeys.forEach(k => {
+            lines.push(`--   ${k} = ${JSON.stringify(snapshot.localStorage[k])}`);
+        });
+    }
+
+    return lines.join('\n');
+}
+
+function _updateBackupCountUI(counts) {
+    if (!counts) return;
+    Object.entries(counts).forEach(([key, val]) => {
+        const el = document.getElementById(`backup-count-${key}`);
+        if (el) el.textContent = String(val);
+    });
+}
+
+async function _runBackupExport(format, btnEl) {
+    if (typeof isAdmin === 'function' && !isAdmin()) {
+        showToast('Acesso restrito ao administrador.', 'error');
+        return;
+    }
+
+    const origHtml = btnEl ? btnEl.innerHTML : '';
+    if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Exportando...';
+    }
+
+    try {
+        const snapshot = await collectFullDatabaseSnapshot();
+        _updateBackupCountUI(snapshot.meta.counts);
+        const stamp = _getBackupFileStamp();
+
+        if (format === 'json') {
+            _triggerTextDownload(
+                JSON.stringify(snapshot, null, 2),
+                `backup_completo_ponto_${stamp}.json`,
+                'application/json;charset=utf-8'
+            );
+            showToast('Backup completo em JSON exportado com sucesso!', 'success');
+        } else if (format === 'sql') {
+            const sql = buildFullDatabaseSQL(snapshot);
+            _triggerTextDownload(
+                sql,
+                `backup_completo_ponto_${stamp}.sql`,
+                'application/sql;charset=utf-8'
+            );
+            showToast('Backup completo em SQL exportado com sucesso!', 'success');
+        } else if (format === 'excel') {
+            if (typeof XLSX === 'undefined' || !XLSX.utils) {
+                showToast('Biblioteca de Excel não carregada. Recarregue a página com internet.', 'error');
+                return;
+            }
+            const wb = XLSX.utils.book_new();
+
+            // Aba 1: Resumo
+            const summaryRows = [
+                ['BACKUP COMPLETO DA BASE DE DADOS — SUPABASE'],
+                ['Sistema:', snapshot.meta.system],
+                ['Exportado em:', snapshot.meta.exportedAtBR],
+                ['Exportado por:', snapshot.meta.exportedBy],
+                [],
+                ['Tabela / Origem', 'Quantidade de Registros'],
+                ['users (Supabase)', snapshot.meta.counts.users],
+                ['registros (Supabase)', snapshot.meta.counts.registros],
+                ['settings (Supabase)', snapshot.meta.counts.settings],
+                ['mp_ativos (Supabase)', snapshot.meta.counts.mp_ativos],
+                ['localStorage (navegador)', snapshot.meta.counts.local]
+            ];
+            if (snapshot.meta.warnings.length > 0) {
+                summaryRows.push([], ['Avisos durante a exportação:']);
+                snapshot.meta.warnings.forEach(w => summaryRows.push([w]));
+            }
+            const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+            wsSummary['!cols'] = [{ wch: 36 }, { wch: 28 }];
+            XLSX.utils.book_append_sheet(wb, wsSummary, 'Resumo Backup');
+
+            // Abas por tabela Supabase
+            const serializeCell = (v) => {
+                if (v === null || v === undefined) return '';
+                if (typeof v === 'object') return JSON.stringify(v);
+                return v;
+            };
+
+            BACKUP_TABLES.forEach(tbl => {
+                const rows = snapshot.supabase[tbl] || [];
+                let ws;
+                if (rows.length === 0) {
+                    ws = XLSX.utils.aoa_to_sheet([['Tabela sem registros no momento da exportação']]);
+                    ws['!cols'] = [{ wch: 46 }];
+                } else {
+                    const colSet = new Set();
+                    rows.forEach(r => Object.keys(r || {}).forEach(k => colSet.add(k)));
+                    const cols = Array.from(colSet);
+                    const aoa = [cols, ...rows.map(r => cols.map(c => serializeCell(r[c])))];
+                    ws = XLSX.utils.aoa_to_sheet(aoa);
+                    ws['!cols'] = cols.map(c => ({ wch: Math.max(14, Math.min(44, c.length + 10)) }));
+                }
+                XLSX.utils.book_append_sheet(wb, ws, tbl.substring(0, 31));
+            });
+
+            // Aba localStorage
+            const localEntries = Object.entries(snapshot.localStorage || {}).map(([k, v]) => [k, serializeCell(v)]);
+            const wsLocal = XLSX.utils.aoa_to_sheet(
+                [['Chave', 'Valor'], ...(localEntries.length > 0 ? localEntries : [['(nenhum dado local)', '']])]
+            );
+            wsLocal['!cols'] = [{ wch: 40 }, { wch: 70 }];
+            XLSX.utils.book_append_sheet(wb, wsLocal, 'localStorage');
+
+            XLSX.writeFile(wb, `backup_completo_ponto_${stamp}.xlsx`);
+            showToast('Backup completo em Excel exportado com sucesso!', 'success');
+        }
+    } catch (err) {
+        console.error('[Backup] Erro ao exportar base de dados:', err);
+        showToast('Erro ao exportar base de dados: ' + (err.message || err), 'error');
+    } finally {
+        if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.innerHTML = origHtml;
+        }
+    }
+}
+
+async function _refreshBackupCountsSilently() {
+    try {
+        const snapshot = await collectFullDatabaseSnapshot();
+        _updateBackupCountUI(snapshot.meta.counts);
+    } catch (_) {}
+}
+
+async function initAdminDangerPanel() {
+    const panel = document.getElementById('adm-danger-panel');
+    if (!panel) return;
+
+    await _refreshBackupCountsSilently();
+
+    if (_dangerPanelBound) return;
+    _dangerPanelBound = true;
+
+    const btnJson  = document.getElementById('btn-export-db-json');
+    const btnSql   = document.getElementById('btn-export-db-sql');
+    const btnExcel = document.getElementById('btn-export-db-excel');
+    const btnReset = document.getElementById('btn-reset-system');
+    const trigger  = document.getElementById('btn-toggle-danger');
+
+    if (btnJson)  btnJson.addEventListener('click',  () => _runBackupExport('json', btnJson));
+    if (btnSql)   btnSql.addEventListener('click',   () => _runBackupExport('sql', btnSql));
+    if (btnExcel) btnExcel.addEventListener('click', () => _runBackupExport('excel', btnExcel));
+    if (trigger)  trigger.addEventListener('click',  () => {
+        if (panel.classList.contains('is-open')) _refreshBackupCountsSilently();
+    });
+
+    if (btnReset) {
+        btnReset.addEventListener('click', async () => {
+            if (typeof isAdmin === 'function' && !isAdmin()) {
+                showToast('Acesso negado. Apenas administradores podem resetar o sistema.', 'error');
+                return;
+            }
+
+            if (!confirm('ATENÇÃO: Isso irá apagar todos os usuários e registros de ponto!\nAs configurações visuais (nome, logo, cores) serão mantidas.\n\nDeseja continuar?')) return;
+            if (!confirm('TEM CERTEZA ABSOLUTA? Esta ação é irreversível e você será deslogado.')) return;
+
+            const btnOriginal = btnReset.innerHTML;
+            btnReset.disabled = true;
+            btnReset.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Resetando...';
+
+            try {
+                const currentSettings = await db.settings.get('global');
+                const identityBackup = {
+                    systemName:   currentSettings?.systemName   || 'PontoMax',
+                    primaryColor: currentSettings?.primaryColor || '#0066cc',
+                    logoUrl:      currentSettings?.logoUrl      || '',
+                    theme:        currentSettings?.theme        || 'light',
+                    filters:      currentSettings?.filters      || {}
+                };
+
+                await db.users.clear();
+                await db.timeRecords.clear();
+                await db.settings.update('global', identityBackup);
+
+                showToast('Sistema resetado! Configurações visuais mantidas. Redirecionando...', 'success');
+
+                setTimeout(async () => {
+                    currentUser = null;
+                    await _supabase.auth.signOut();
+                    window.location.href = 'login.html';
+                }, 2000);
+            } catch (error) {
+                console.error('[Painel Admin] Erro ao resetar sistema:', error);
+                showToast('Erro ao resetar o sistema: ' + (error.message || error), 'error');
+                btnReset.disabled = false;
+                btnReset.innerHTML = btnOriginal;
+            }
+        });
+    }
+}

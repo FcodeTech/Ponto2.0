@@ -14,7 +14,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Ponto">
     <meta name="theme-color" content="#0066cc">
-    <link rel="stylesheet" href="css/styles.css?v=3">
+    <link rel="stylesheet" href="css/styles.css?v=5">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Supabase -->
     <style>
@@ -208,6 +208,24 @@
 
                                     <h3><i class="fa-solid fa-palette"></i> Personalização</h3>
                                     <div class="form-group mt-10">
+                                        <label>Foto do Funcionário</label>
+                                        <div class="emp-photo-upload-row">
+                                            <div class="emp-photo-preview" id="emp-photo-preview">?</div>
+                                            <div class="emp-photo-actions">
+                                                <div class="emp-photo-btns">
+                                                    <button type="button" class="btn btn-primary" id="btn-emp-photo-select" style="padding: 8px 14px; font-size: 0.85rem;">
+                                                        <i class="fa-solid fa-camera"></i> Escolher Foto
+                                                    </button>
+                                                    <button type="button" class="btn btn-secondary" id="btn-emp-photo-remove" style="padding: 8px 14px; font-size: 0.85rem; display: none;">
+                                                        <i class="fa-solid fa-trash"></i> Remover Foto
+                                                    </button>
+                                                </div>
+                                                <small style="color: var(--text-muted); font-size: 0.78rem;">Compatível com todos os formatos de imagem (PNG, JPG, WEBP, GIF, SVG, AVIF, HEIC, BMP, TIFF) • máx. 8 MB.</small>
+                                                <input type="file" id="emp-photo-input" accept="image/*" style="display: none;">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="form-group mt-10">
                                         <label>Cor do Perfil</label>
                                         <div class="color-selector" id="emp-color-selector">
                                             <div class="color-option selected" data-color="#0066cc" style="background-color: #0066cc;" title="Azul"></div>
@@ -235,10 +253,10 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase.js"></script>
-    <script src="js/db.js"></script>
+    <script src="js/db.js?v=4"></script>
     <script src="js/auth.js"></script>
-    <script src="js/funcionarios.js?v=2"></script>
-    <script src="js/app.js?v=4"></script>
+    <script src="js/funcionarios.js?v=3"></script>
+    <script src="js/app.js?v=5"></script>
 </body>
 </html>
 

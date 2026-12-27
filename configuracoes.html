@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-title" content="Ponto">
     <meta name="theme-color" content="#0066cc">
     <!-- Styles -->
-    <link rel="stylesheet" href="css/styles.css?v=2">
+    <link rel="stylesheet" href="css/styles.css?v=5">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -831,19 +831,6 @@
                                 <div class="form-actions mt-20" style="text-align: center;">
                                     <button class="btn btn-primary btn-block" style="max-width: 350px; margin: 0 auto; padding: 12px 20px; font-size: 1.1rem; border-radius: 30px; font-weight: 600;" id="btn-save-settings"><i class="fa-solid fa-save"></i> Salvar Configurações</button>
                                 </div>
-
-                                <div class="admin-only" style="width: 100%; display: flex; flex-direction: column;">
-                                    <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 25px 0; width: 100%;">
-                                    <h3 style="color: var(--danger-color, #dc3545);"><i class="fa-solid fa-triangle-exclamation"></i> Zona de Perigo</h3>
-                                    <div class="form-group mt-10">
-                                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 10px;">
-                                            <strong>Atenção:</strong> Isso irá apagar <strong>todos os usuários e todos os registros de ponto do sistema</strong>, zerando completamente o banco de dados. O próximo usuário que criar uma conta será automaticamente o Administrador. Esta ação não pode ser desfeita.
-                                        </p>
-                                        <button class="btn btn-danger" style="background-color: #dc3545; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: 600;" id="btn-reset-system">
-                                            <i class="fa-solid fa-trash-can"></i> Resetar Sistema
-                                        </button>
-                                    </div>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -855,13 +842,13 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase.js"></script>
-    <script src="js/db.js"></script>
+    <script src="js/db.js?v=4"></script>
     <script src="js/auth.js"></script>
     <script src="js/timeTracker.js"></script>
     <script src="js/reports.js"></script>
     <script src="js/export.js"></script>
-    <script src="js/app.js?v=4"></script>
-    <script src="js/configuracoes.js?v=4"></script>
+    <script src="js/app.js?v=5"></script>
+    <script src="js/configuracoes.js?v=5"></script>
     <script>
         // Inicializar página de configurações após restauração da sessão
         const _origInitConfig = window.initDashboard;

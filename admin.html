@@ -15,9 +15,11 @@
     <meta name="apple-mobile-web-app-title" content="Ponto">
     <meta name="theme-color" content="#0066cc">
     <!-- Styles -->
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/styles.css?v=5">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SheetJS (Excel Backup) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
     <!-- Supabase -->
     <style>
         /* ── ADMIN PANEL STYLES ───────────────────── */
@@ -239,7 +241,7 @@
             width: 36px; height: 36px; border-radius: 50%;
             display: flex; align-items: center; justify-content: center;
             font-size: 0.8rem; font-weight: 700; color: #fff;
-            flex-shrink: 0;
+            flex-shrink: 0; overflow: hidden;
         }
 
         /* ── PAINEL DE JORNADAS DE TRABALHO EDITÁVEIS ── */
@@ -833,6 +835,172 @@
             text-align: center;
             color: var(--text-muted);
             font-size: 0.9rem;
+        }
+
+        /* ── Card Zona de Perigo & Backup Completo ───────────────────────── */
+        .danger-body {
+            padding: 20px 24px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .backup-section {
+            padding: 18px 20px;
+            border-radius: 14px;
+            background: var(--secondary-color);
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .backup-section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .backup-section-head h4 {
+            margin: 0;
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--text-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .backup-section-head p {
+            margin: 4px 0 0;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            line-height: 1.45;
+        }
+        .backup-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+        }
+        .backup-stat-chip {
+            padding: 10px 12px;
+            border-radius: 10px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .backup-stat-chip span {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+        }
+        .backup-stat-chip strong {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--text-color);
+            font-variant-numeric: tabular-nums;
+        }
+        .backup-actions-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .backup-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 16px;
+            border-radius: 11px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            border: none;
+            color: #fff;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+        }
+        .backup-btn:hover {
+            transform: translateY(-1px);
+            opacity: 0.94;
+        }
+        .backup-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .backup-btn-json {
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+        }
+        .backup-btn-sql {
+            background: linear-gradient(135deg, #7c3aed, #a855f7);
+            box-shadow: 0 4px 12px rgba(124, 58, 237, 0.28);
+        }
+        .backup-btn-excel {
+            background: linear-gradient(135deg, #059669, #10b981);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
+        }
+
+        .danger-reset-box {
+            padding: 18px 20px;
+            border-radius: 14px;
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.30);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .danger-reset-info {
+            flex: 1;
+            min-width: 240px;
+        }
+        .danger-reset-info h4 {
+            margin: 0 0 6px;
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: #dc2626;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        [data-theme="dark"] .danger-reset-info h4 {
+            color: #f87171;
+        }
+        .danger-reset-info p {
+            margin: 0;
+            font-size: 0.83rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+        .danger-reset-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 20px;
+            border-radius: 11px;
+            border: none;
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            color: #fff;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 5px 14px rgba(220, 38, 38, 0.30);
+            transition: transform 0.15s ease, opacity 0.2s ease;
+            flex-shrink: 0;
+        }
+        .danger-reset-btn:hover {
+            transform: translateY(-1px);
+            opacity: 0.94;
+        }
+        @media (max-width: 768px) {
+            .danger-body { padding: 16px; }
+            .backup-actions-grid { grid-template-columns: 1fr; }
+            .danger-reset-btn { width: 100%; }
         }
 
         /* ── Acordeão Padronizado Premium (Jornadas & Permissões) ────────── */
@@ -1624,6 +1792,90 @@
                         </div>
                     </div>
 
+                    <!-- CARD RECOLHÍVEL: ZONA DE PERIGO & BACKUP COMPLETO -->
+                    <div class="adm-collapsible-panel" id="adm-danger-panel" style="--panel-accent: #ef4444; --panel-icon-bg: linear-gradient(135deg, #dc2626, #f59e0b); --panel-gradient: linear-gradient(90deg, #dc2626, #f59e0b, #2563eb);">
+                        <div class="adm-std-header adm-accordion-trigger" id="btn-toggle-danger" role="button" tabindex="0" aria-expanded="false" aria-controls="danger-accordion-body">
+                            <div class="adm-std-header-top">
+                                <div class="adm-std-brand">
+                                    <div class="adm-std-icon">
+                                        <i class="fa-solid fa-database"></i>
+                                    </div>
+                                    <div class="adm-std-title-wrap">
+                                        <h3>Zona de Perigo &amp; Backup do Banco</h3>
+                                        <div class="adm-std-meta-row">
+                                            <span class="adm-std-status-badge" style="background: rgba(239, 68, 68, 0.14); color: #dc2626; border-color: rgba(239, 68, 68, 0.3);">Acesso Exclusivo Admin</span>
+                                            <span class="adm-std-sub-badge"><i class="fa-solid fa-shield-halved"></i> Supabase Backup</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <span class="adm-accordion-toggle-pill" aria-hidden="true">
+                                    <span class="adm-accordion-label">Expandir</span>
+                                    <i class="fa-solid fa-chevron-down"></i>
+                                </span>
+                            </div>
+
+                            <p class="adm-std-header-desc">
+                                Exporte um backup completo da base de dados do Supabase (JSON, SQL e Excel) incluindo dados locais, ou execute o reset total do sistema.
+                            </p>
+
+                            <div class="adm-std-quick-pills" aria-hidden="true">
+                                <span class="adm-mini-pill is-on" style="--pill-color: #2563eb;"><i class="fa-solid fa-file-code"></i> JSON</span>
+                                <span class="adm-mini-pill is-on" style="--pill-color: #7c3aed;"><i class="fa-solid fa-database"></i> SQL</span>
+                                <span class="adm-mini-pill is-on" style="--pill-color: #10b981;"><i class="fa-solid fa-file-excel"></i> Excel</span>
+                                <span class="adm-mini-pill is-on" style="--pill-color: #ef4444;"><i class="fa-solid fa-triangle-exclamation"></i> Resetar Sistema</span>
+                            </div>
+                        </div>
+
+                        <div class="adm-accordion-content" id="danger-accordion-body">
+                            <div class="adm-accordion-inner">
+                                <div class="danger-body">
+                                    <!-- Seção 1: Exportação Completa da Base de Dados -->
+                                    <div class="backup-section">
+                                        <div class="backup-section-head">
+                                            <div>
+                                                <h4><i class="fa-solid fa-cloud-arrow-down" style="color: #2563eb;"></i> Exportação Completa da Base de Dados</h4>
+                                                <p>Gera cópia completa das tabelas do Supabase (<strong>users</strong>, <strong>registros</strong>, <strong>settings</strong> e <strong>mp_ativos</strong>) mais os dados locais (IMC, Calculadora de Horas e preferências).</p>
+                                            </div>
+                                        </div>
+
+                                        <div class="backup-stats-grid">
+                                            <div class="backup-stat-chip"><span>users</span><strong id="backup-count-users">—</strong></div>
+                                            <div class="backup-stat-chip"><span>registros</span><strong id="backup-count-registros">—</strong></div>
+                                            <div class="backup-stat-chip"><span>settings</span><strong id="backup-count-settings">—</strong></div>
+                                            <div class="backup-stat-chip"><span>mp_ativos</span><strong id="backup-count-mp_ativos">—</strong></div>
+                                            <div class="backup-stat-chip"><span>local</span><strong id="backup-count-local">—</strong></div>
+                                        </div>
+
+                                        <div class="backup-actions-grid">
+                                            <button type="button" class="backup-btn backup-btn-json" id="btn-export-db-json">
+                                                <i class="fa-solid fa-file-code"></i> Exportar JSON (.json)
+                                            </button>
+                                            <button type="button" class="backup-btn backup-btn-sql" id="btn-export-db-sql">
+                                                <i class="fa-solid fa-database"></i> Exportar SQL (.sql)
+                                            </button>
+                                            <button type="button" class="backup-btn backup-btn-excel" id="btn-export-db-excel">
+                                                <i class="fa-solid fa-file-excel"></i> Exportar Excel (.xlsx)
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Seção 2: Resetar Sistema -->
+                                    <div class="danger-reset-box">
+                                        <div class="danger-reset-info">
+                                            <h4><i class="fa-solid fa-triangle-exclamation"></i> Zona de Perigo — Resetar Sistema</h4>
+                                            <p>
+                                                <strong>Atenção:</strong> Isso irá apagar <strong>todos os usuários e todos os registros de ponto do sistema</strong>, zerando completamente o banco de dados. As configurações visuais serão mantidas e o próximo usuário que criar uma conta será automaticamente o Administrador. Esta ação não pode ser desfeita.
+                                            </p>
+                                        </div>
+                                        <button type="button" class="danger-reset-btn" id="btn-reset-system">
+                                            <i class="fa-solid fa-trash-can"></i> Resetar Sistema
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                 </div><!-- /admin-content -->
             </div><!-- /content-wrapper -->
         </main>
@@ -1676,10 +1928,10 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase.js"></script>
-    <script src="js/db.js?v=3"></script>
+    <script src="js/db.js?v=4"></script>
     <script src="js/auth.js"></script>
-    <script src="js/app.js?v=3"></script>
-    <script src="js/admin.js?v=5"></script>
+    <script src="js/app.js?v=5"></script>
+    <script src="js/admin.js?v=7"></script>
     <script>
         // Chama initAdminPanel após initDashboard restaurar a sessão
         const _origInit = window.initDashboard;

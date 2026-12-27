@@ -8,6 +8,10 @@
 function _mapUserFromDB(row) {
     if (!row) return null;
     const localAdmission = row.id ? localStorage.getItem('user_admission_date_' + row.id) : null;
+    const localAvatar = row.id ? localStorage.getItem('user_avatar_url_' + row.id) : null;
+    const dbAvatar = (row.avatar_url !== undefined && row.avatar_url !== null && String(row.avatar_url).trim() !== '')
+        ? String(row.avatar_url).trim()
+        : null;
     return {
         id:                 row.id,
         name:               row.name,
@@ -25,6 +29,7 @@ function _mapUserFromDB(row) {
         journeyEnd:         row.journey_end,
         admissionDate:      (row.admission_date !== undefined && row.admission_date !== null) ? row.admission_date : (localAdmission || null),
         profileColor:       row.profile_color,
+        avatarUrl:          dbAvatar || localAvatar || null,
         status:             row.status,
         createdAt:          row.created_at
     };
@@ -47,6 +52,7 @@ function _mapUserToDB(data) {
     if (data.journeyEnd        !== undefined) row.journey_end        = data.journeyEnd;
     if (data.admissionDate     !== undefined) row.admission_date     = data.admissionDate;
     if (data.profileColor      !== undefined) row.profile_color      = data.profileColor;
+    if (data.avatarUrl         !== undefined) row.avatar_url         = data.avatarUrl;
     if (data.status            !== undefined) row.status             = data.status;
     return row;
 }
@@ -208,9 +214,30 @@ const db = {
         async add(data) {
             // Usado apenas pelo admin ao adicionar funcionário manualmente
             // O ID deve ser fornecido em data.id (UUID do Supabase Auth)
+            if (data.id && data.avatarUrl !== undefined) {
+                try {
+                    if (data.avatarUrl) localStorage.setItem('user_avatar_url_' + data.id, data.avatarUrl);
+                    else localStorage.removeItem('user_avatar_url_' + data.id);
+                } catch (_) {}
+            }
             const row = { ...{ id: data.id }, ..._mapUserToDB(data) };
-            const { error } = await _supabase.from('users').insert(row);
-            if (error) throw error;
+            try {
+                const { error } = await _supabase.from('users').insert(row);
+                if (error) throw error;
+            } catch (err) {
+                const msg = (err && err.message) || '';
+                const isMissingCol = err && (err.code === '42703' || err.code === 'PGRST204' || msg.includes('avatar_url') || msg.includes('admission_date'));
+                if (!isMissingCol) throw err;
+                if (msg.includes('avatar_url') || 'avatar_url' in row) {
+                    console.warn('[db.users] Coluna avatar_url ainda não criada no Supabase. Foto salva localmente.');
+                    delete row.avatar_url;
+                }
+                if (msg.includes('admission_date')) {
+                    delete row.admission_date;
+                }
+                const { error: err2 } = await _supabase.from('users').insert(row);
+                if (err2) throw err2;
+            }
         },
 
         async update(id, data) {
@@ -231,24 +258,39 @@ const db = {
                 }
             }
 
+            if (data.avatarUrl !== undefined) {
+                try {
+                    if (data.avatarUrl) {
+                        localStorage.setItem('user_avatar_url_' + id, data.avatarUrl);
+                    } else {
+                        localStorage.removeItem('user_avatar_url_' + id);
+                    }
+                } catch (_) {}
+            }
+
             const row = _mapUserToDB(data);
             if (Object.keys(row).length > 0) {
-                try {
+                let remaining = { ...row };
+                for (let attempt = 0; attempt < 3; attempt++) {
+                    if (Object.keys(remaining).length === 0) break;
                     const { error } = await _supabase
-                        .from('users').update(row).eq('id', String(id));
-                    if (error) throw error;
-                } catch (err) {
-                    if (err && err.message && (err.message.includes('admission_date') || err.code === '42703' || err.code === 'PGRST204')) {
+                        .from('users').update(remaining).eq('id', String(id));
+                    if (!error) break;
+                    const msg = error.message || '';
+                    const isMissingCol = error.code === '42703' || error.code === 'PGRST204' || msg.includes('admission_date') || msg.includes('avatar_url');
+                    if (!isMissingCol) throw error;
+                    let stripped = false;
+                    if ('admission_date' in remaining && (msg.includes('admission_date') || attempt === 0 && !msg.includes('avatar_url'))) {
                         console.warn('[db.users] Coluna admission_date ainda não criada no Supabase. Salvo localmente.');
-                        delete row.admission_date;
-                        if (Object.keys(row).length > 0) {
-                            const { error: err2 } = await _supabase
-                                .from('users').update(row).eq('id', String(id));
-                            if (err2) throw err2;
-                        }
-                    } else {
-                        throw err;
+                        delete remaining.admission_date;
+                        stripped = true;
                     }
+                    if ('avatar_url' in remaining && msg.includes('avatar_url')) {
+                        console.warn('[db.users] Coluna avatar_url ainda não criada no Supabase. Foto salva localmente.');
+                        delete remaining.avatar_url;
+                        stripped = true;
+                    }
+                    if (!stripped) throw error;
                 }
             }
         },
@@ -1803,5 +1845,191 @@ window.enforceCurrentPageMenuPermission = function () {
     }
     return true;
 };
+
+// ─────────────────────────────────────────────
+// SISTEMA GLOBAL DE FOTOS / AVATARES DE USUÁRIOS
+// Compatível com todos os formatos de imagem + Supabase Storage (system-assets/avatars/)
+// ─────────────────────────────────────────────
+const AVATAR_IMAGE_EXTENSIONS = [
+    'png', 'jpg', 'jpeg', 'jfif', 'pjpeg', 'pjp', 'webp', 'gif', 'bmp',
+    'svg', 'avif', 'heic', 'heif', 'tif', 'tiff', 'ico', 'raw', 'dng',
+    'cr2', 'nef', 'orf', 'sr2', 'arw'
+];
+const AVATAR_MAX_BYTES = 8 * 1024 * 1024; // 8 MB
+
+function _escapeHtmlAttr(str) {
+    return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+window.getUserInitials = function (name) {
+    const clean = String(name || '').trim();
+    if (!clean) return '?';
+    return clean.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+};
+
+window.isValidImageFile = function (file) {
+    if (!file) return false;
+    if (file.type && String(file.type).toLowerCase().startsWith('image/')) return true;
+    const ext = String(file.name || '').split('.').pop().toLowerCase();
+    return AVATAR_IMAGE_EXTENSIONS.includes(ext);
+};
+
+window.getAvatarInnerHTML = function (user, fallbackMode = 'initials') {
+    const initials = window.getUserInitials(user && user.name);
+    const fallbackHtml = fallbackMode === 'icon'
+        ? '<i class="fa-solid fa-user"></i>'
+        : _escapeHtmlAttr(initials);
+    const url = user && user.avatarUrl ? String(user.avatarUrl).trim() : '';
+    if (!url) return fallbackHtml;
+
+    const safeUrl = _escapeHtmlAttr(url);
+    const safeAlt = _escapeHtmlAttr(`Foto de ${(user && user.name) || 'usuário'}`);
+    return `<img src="${safeUrl}" alt="${safeAlt}" class="user-avatar-img" loading="lazy" data-avatar-fallback="${_escapeHtmlAttr(initials)}" data-avatar-mode="${_escapeHtmlAttr(fallbackMode)}">`;
+};
+
+window.applyAvatarToElement = function (el, user, fallbackMode = 'initials') {
+    if (!el) return;
+    el.innerHTML = window.getAvatarInnerHTML(user, fallbackMode);
+    if (user && user.avatarUrl) {
+        el.style.overflow = 'hidden';
+        el.classList.add('has-photo');
+    } else {
+        el.classList.remove('has-photo');
+    }
+};
+
+// Listener global (fase de captura) para fallback automático caso alguma foto falhe ao carregar/decodificar
+if (typeof document !== 'undefined' && !window.__avatarErrorListenerBound) {
+    window.__avatarErrorListenerBound = true;
+    document.addEventListener('error', function (ev) {
+        const target = ev.target;
+        if (!target || target.tagName !== 'IMG' || !target.classList.contains('user-avatar-img')) return;
+        const parent = target.parentElement;
+        if (!parent) return;
+        const mode = target.getAttribute('data-avatar-mode') || 'initials';
+        const initials = target.getAttribute('data-avatar-fallback') || '?';
+        parent.classList.remove('has-photo');
+        parent.innerHTML = mode === 'icon'
+            ? '<i class="fa-solid fa-user"></i>'
+            : _escapeHtmlAttr(initials);
+    }, true);
+}
+
+function _inferImageMime(file) {
+    if (file.type && String(file.type).startsWith('image/')) return file.type;
+    const ext = String(file.name || '').split('.').pop().toLowerCase();
+    const map = {
+        jpg: 'image/jpeg', jpeg: 'image/jpeg', jfif: 'image/jpeg',
+        png: 'image/png', webp: 'image/webp', gif: 'image/gif',
+        bmp: 'image/bmp', svg: 'image/svg+xml', avif: 'image/avif',
+        heic: 'image/heic', heif: 'image/heif', tif: 'image/tiff',
+        tiff: 'image/tiff', ico: 'image/x-icon'
+    };
+    return map[ext] || 'application/octet-stream';
+}
+
+function _readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error || new Error('Falha ao ler imagem'));
+        reader.readAsDataURL(file);
+    });
+}
+
+window.uploadUserAvatar = async function (userId, file) {
+    if (!userId) throw new Error('ID de usuário inválido para envio da foto.');
+    if (!window.isValidImageFile(file)) {
+        throw new Error('Selecione um arquivo de imagem válido (PNG, JPG, WEBP, GIF, SVG, AVIF, HEIC, BMP, TIFF, etc.).');
+    }
+    if (file.size > AVATAR_MAX_BYTES) {
+        throw new Error('A imagem deve ter no máximo 8 MB.');
+    }
+
+    const rawExt = (String(file.name || '').includes('.') ? file.name.split('.').pop() : '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const ext = rawExt || (file.type && file.type.split('/')[1] ? file.type.split('/')[1].replace(/[^a-z0-9]/g, '') : 'png') || 'png';
+    const filePath = `avatars/${userId}_${Date.now()}.${ext}`;
+    const mimeType = _inferImageMime(file);
+
+    try {
+        // Remove fotos antigas deste usuário no bucket system-assets/avatars
+        try {
+            const { data: existingFiles } = await _supabase.storage
+                .from('system-assets')
+                .list('avatars', { search: String(userId) });
+            if (Array.isArray(existingFiles) && existingFiles.length > 0) {
+                const toRemove = existingFiles
+                    .filter(f => f && f.name && f.name.startsWith(`${userId}`))
+                    .map(f => `avatars/${f.name}`);
+                if (toRemove.length > 0) {
+                    await _supabase.storage.from('system-assets').remove(toRemove).catch(() => {});
+                }
+            }
+        } catch (_) {}
+
+        let uploadRes = await _supabase.storage
+            .from('system-assets')
+            .upload(filePath, file, {
+                cacheControl: '3600',
+                upsert: true,
+                contentType: mimeType
+            });
+
+        // Se o bucket restringir algum MIME raro (ex.: heic/tiff/svg), tenta novamente como octet-stream
+        if (uploadRes.error && /mime|content[- ]type/i.test(uploadRes.error.message || '')) {
+            uploadRes = await _supabase.storage
+                .from('system-assets')
+                .upload(filePath, file, {
+                    cacheControl: '3600',
+                    upsert: true,
+                    contentType: 'application/octet-stream'
+                });
+        }
+
+        if (uploadRes.error) throw uploadRes.error;
+
+        const { data: urlData } = _supabase.storage
+            .from('system-assets')
+            .getPublicUrl(filePath);
+
+        const publicUrl = `${urlData.publicUrl}?t=${Date.now()}`;
+        await db.users.update(userId, { avatarUrl: publicUrl });
+        return { url: publicUrl, storage: 'supabase' };
+    } catch (storageErr) {
+        console.warn('[Avatar] Falha no Supabase Storage:', storageErr);
+        // Fallback local seguro apenas para imagens até 1.5 MB (para não estourar cota do localStorage)
+        if (file.size <= 1.5 * 1024 * 1024) {
+            const dataUrl = await _readFileAsDataUrl(file);
+            await db.users.update(userId, { avatarUrl: dataUrl });
+            return { url: dataUrl, storage: 'local', warning: storageErr.message || String(storageErr) };
+        }
+        throw storageErr;
+    }
+};
+
+window.removeUserAvatar = async function (userId) {
+    if (!userId) return;
+    try {
+        const { data: existingFiles } = await _supabase.storage
+            .from('system-assets')
+            .list('avatars', { search: String(userId) });
+        if (Array.isArray(existingFiles) && existingFiles.length > 0) {
+            const toRemove = existingFiles
+                .filter(f => f && f.name && f.name.startsWith(`${userId}`))
+                .map(f => `avatars/${f.name}`);
+            if (toRemove.length > 0) {
+                await _supabase.storage.from('system-assets').remove(toRemove).catch(() => {});
+            }
+        }
+    } catch (_) {}
+    await db.users.update(userId, { avatarUrl: null });
+};
+
+
 
 

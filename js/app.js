@@ -242,6 +242,10 @@ async function initDashboard() {
     // Set user details in Sidebar
     document.getElementById('sidebar-user-name').textContent = currentUser.name;
     document.getElementById('sidebar-user-role').textContent = currentUser.role === 'admin' ? 'Administrador' : 'Funcionário';
+    const sidebarAvatarEl = document.querySelector('.user-info .avatar');
+    if (sidebarAvatarEl && typeof window.applyAvatarToElement === 'function') {
+        window.applyAvatarToElement(sidebarAvatarEl, currentUser, 'icon');
+    }
 
     // Mostrar/ocultar itens de menu admin-only conforme a role
     const adminMenus = document.querySelectorAll('.admin-only');

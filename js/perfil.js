@@ -19,6 +19,7 @@ window.initPerfilScreen = async function () {
     }
     populateProfileView(currentUser);
     populateProfileForms(currentUser);
+    bindProfileAvatarControls();
 };
 
 // ─────────────────────────────────────────────
@@ -30,15 +31,26 @@ function populateProfileView(user) {
     const heroEmail  = document.getElementById('profile-hero-email');
     const heroRole   = document.getElementById('profile-hero-role');
     const avatarEl   = document.getElementById('profile-avatar-initials');
+    const avatarWrap = document.getElementById('profile-avatar-wrap');
 
-    const initials = (user.name || 'U')
-        .split(' ')
-        .slice(0, 2)
-        .map(w => w[0])
-        .join('')
-        .toUpperCase();
+    const initials = (typeof window.getUserInitials === 'function')
+        ? window.getUserInitials(user.name)
+        : (user.name || 'U').split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
-    if (avatarEl) avatarEl.textContent = initials;
+    if (avatarEl) {
+        if (typeof window.applyAvatarToElement === 'function') {
+            window.applyAvatarToElement(avatarEl, user, 'initials');
+        } else {
+            avatarEl.textContent = initials;
+        }
+    }
+    if (avatarWrap) {
+        avatarWrap.classList.toggle('has-photo', !!(user && user.avatarUrl));
+    }
+    const sidebarAvatar = document.querySelector('.user-info .avatar');
+    if (sidebarAvatar && typeof window.applyAvatarToElement === 'function') {
+        window.applyAvatarToElement(sidebarAvatar, user, 'icon');
+    }
     if (heroName)  heroName.textContent  = user.name  || '—';
     if (heroEmail) heroEmail.textContent = user.email || '—';
 
@@ -263,6 +275,74 @@ if (changePasswordForm) {
             showToast('Erro ao alterar senha.', 'error');
         }
     });
+}
+
+// ─────────────────────────────────────────────
+// UPLOAD / REMOÇÃO DE FOTO DE PERFIL
+// ─────────────────────────────────────────────
+let _profileAvatarBound = false;
+function bindProfileAvatarControls() {
+    if (_profileAvatarBound) return;
+    const btnUpload = document.getElementById('btn-upload-avatar');
+    const btnRemove = document.getElementById('btn-remove-avatar');
+    const fileInput = document.getElementById('profile-avatar-input');
+    if (!btnUpload || !fileInput) return;
+    _profileAvatarBound = true;
+
+    btnUpload.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file || !currentUser) return;
+
+        if (typeof window.isValidImageFile === 'function' && !window.isValidImageFile(file)) {
+            showToast('Selecione um arquivo de imagem válido (PNG, JPG, WEBP, GIF, SVG, AVIF, HEIC, BMP, TIFF, etc.).', 'error');
+            fileInput.value = '';
+            return;
+        }
+
+        const origIcon = btnUpload.innerHTML;
+        btnUpload.disabled = true;
+        btnUpload.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+
+        try {
+            const res = await window.uploadUserAvatar(currentUser.id, file);
+            currentUser.avatarUrl = res.url;
+            populateProfileView(currentUser);
+            if (res.storage === 'local') {
+                showToast('Foto salva localmente (configure o Storage do Supabase para sincronizar entre dispositivos).', 'warning');
+            } else {
+                showToast('Foto de perfil atualizada com sucesso!', 'success');
+            }
+        } catch (err) {
+            console.error('[Perfil] Erro ao enviar foto:', err);
+            showToast('Erro ao enviar foto: ' + (err.message || err), 'error');
+        } finally {
+            btnUpload.disabled = false;
+            btnUpload.innerHTML = origIcon;
+            fileInput.value = '';
+        }
+    });
+
+    if (btnRemove) {
+        btnRemove.addEventListener('click', async () => {
+            if (!currentUser || !currentUser.avatarUrl) return;
+            if (!confirm('Remover sua foto de perfil? As iniciais do seu nome voltarão a ser exibidas.')) return;
+
+            btnRemove.disabled = true;
+            try {
+                await window.removeUserAvatar(currentUser.id);
+                currentUser.avatarUrl = null;
+                populateProfileView(currentUser);
+                showToast('Foto de perfil removida.', 'info');
+            } catch (err) {
+                console.error('[Perfil] Erro ao remover foto:', err);
+                showToast('Erro ao remover foto: ' + (err.message || err), 'error');
+            } finally {
+                btnRemove.disabled = false;
+            }
+        });
+    }
 }
 
 // ─────────────────────────────────────────────

@@ -2,6 +2,83 @@
 
 let currentEmployees = [];
 let editingEmployeeId = null;
+let _pendingEmpPhotoFile = null;
+let _pendingEmpPhotoRemoved = false;
+let _currentEmpAvatarUrl = null;
+let _empPhotoPreviewDataUrl = null;
+let _empPhotoControlsBound = false;
+
+function _updateEmpPhotoPreview(color, name, previewUrl) {
+    const previewEl = document.getElementById('emp-photo-preview');
+    const removeBtn = document.getElementById('btn-emp-photo-remove');
+    if (!previewEl) return;
+    const effectiveColor = color || document.getElementById('emp-color')?.value || '#0066cc';
+    previewEl.style.setProperty('--emp-color', effectiveColor);
+    const fakeUser = { name: name || document.getElementById('emp-name')?.value || '?', avatarUrl: previewUrl || null };
+    if (typeof window.applyAvatarToElement === 'function') {
+        window.applyAvatarToElement(previewEl, fakeUser, 'initials');
+    } else {
+        previewEl.textContent = (fakeUser.name || '?').trim().slice(0, 2).toUpperCase();
+    }
+    if (removeBtn) {
+        removeBtn.style.display = previewUrl ? 'inline-flex' : 'none';
+    }
+}
+
+function _bindEmpPhotoControls() {
+    if (_empPhotoControlsBound) return;
+    const btnSelect = document.getElementById('btn-emp-photo-select');
+    const btnRemove = document.getElementById('btn-emp-photo-remove');
+    const fileInput = document.getElementById('emp-photo-input');
+    const nameInput = document.getElementById('emp-name');
+    if (!btnSelect || !fileInput) return;
+    _empPhotoControlsBound = true;
+
+    btnSelect.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (typeof window.isValidImageFile === 'function' && !window.isValidImageFile(file)) {
+            showToast('Selecione um arquivo de imagem válido (PNG, JPG, WEBP, GIF, SVG, AVIF, HEIC, BMP, TIFF, etc.).', 'error');
+            fileInput.value = '';
+            return;
+        }
+        if (file.size > 8 * 1024 * 1024) {
+            showToast('A imagem deve ter no máximo 8 MB.', 'error');
+            fileInput.value = '';
+            return;
+        }
+        _pendingEmpPhotoFile = file;
+        _pendingEmpPhotoRemoved = false;
+
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+            _empPhotoPreviewDataUrl = evt.target.result;
+            _updateEmpPhotoPreview(null, null, _empPhotoPreviewDataUrl);
+        };
+        reader.readAsDataURL(file);
+    });
+
+    if (btnRemove) {
+        btnRemove.addEventListener('click', () => {
+            _pendingEmpPhotoFile = null;
+            _empPhotoPreviewDataUrl = null;
+            _pendingEmpPhotoRemoved = !!_currentEmpAvatarUrl;
+            _currentEmpAvatarUrl = null;
+            if (fileInput) fileInput.value = '';
+            _updateEmpPhotoPreview(null, null, null);
+        });
+    }
+
+    if (nameInput) {
+        nameInput.addEventListener('input', () => {
+            if (!_empPhotoPreviewDataUrl && !_currentEmpAvatarUrl) {
+                _updateEmpPhotoPreview(null, nameInput.value, null);
+            }
+        });
+    }
+}
 
 window.initEmployeesScreen = function() {
     if (!currentUser) {
@@ -52,6 +129,13 @@ window.initEmployeesScreen = function() {
             // Set defaults
             document.getElementById('emp-color').value = '#0066cc';
             updateColorSelector('#0066cc');
+            _pendingEmpPhotoFile = null;
+            _pendingEmpPhotoRemoved = false;
+            _currentEmpAvatarUrl = null;
+            _empPhotoPreviewDataUrl = null;
+            const photoInput = document.getElementById('emp-photo-input');
+            if (photoInput) photoInput.value = '';
+            _updateEmpPhotoPreview('#0066cc', '?', null);
             
             showFormView();
         });
@@ -71,8 +155,11 @@ window.initEmployeesScreen = function() {
             const color = e.target.getAttribute('data-color');
             document.getElementById('emp-color').value = color;
             updateColorSelector(color);
+            _updateEmpPhotoPreview(color, null, _empPhotoPreviewDataUrl || _currentEmpAvatarUrl);
         });
     });
+
+    _bindEmpPhotoControls();
 
     // Form Submit
     if (form) {
@@ -159,12 +246,17 @@ async function loadEmployees() {
                 ? window.getJornadaLabel(emp.hourType || '8h')
                 : (emp.hourType || '8h');
 
+            const avatarInner = typeof window.getAvatarInnerHTML === 'function'
+                ? window.getAvatarInnerHTML(emp, 'initials')
+                : initials;
+            const avatarPhotoClass = emp.avatarUrl ? ' has-photo' : '';
+
             const card = document.createElement('article');
             card.className = 'emp-card';
             card.style.setProperty('--emp-color', color);
             card.innerHTML = `
                 <div class="emp-card-header">
-                    <div class="emp-avatar">${initials}</div>
+                    <div class="emp-avatar${avatarPhotoClass}">${avatarInner}</div>
                     <div class="emp-header-info">
                         <h3 class="emp-name" title="${emp.name || ''}">${emp.name || 'Sem nome'}</h3>
                         <div class="emp-email" title="${emp.email || ''}">${emp.email || 'E-mail não informado'}</div>
@@ -246,6 +338,14 @@ async function editEmployee(id) {
         const color = emp.profileColor || '#0066cc';
         document.getElementById('emp-color').value = color;
         updateColorSelector(color);
+
+        _pendingEmpPhotoFile = null;
+        _pendingEmpPhotoRemoved = false;
+        _empPhotoPreviewDataUrl = null;
+        _currentEmpAvatarUrl = emp.avatarUrl || null;
+        const photoInput = document.getElementById('emp-photo-input');
+        if (photoInput) photoInput.value = '';
+        _updateEmpPhotoPreview(color, emp.name, _currentEmpAvatarUrl);
         
         showFormView();
     } catch (e) {
@@ -331,12 +431,37 @@ async function saveEmployee() {
                 }
             }
 
+            let finalAvatarUrl = _currentEmpAvatarUrl;
+            let photoWarning = '';
+            if (_pendingEmpPhotoFile && typeof window.uploadUserAvatar === 'function') {
+                try {
+                    const upRes = await window.uploadUserAvatar(editingEmployeeId, _pendingEmpPhotoFile);
+                    finalAvatarUrl = upRes.url;
+                    if (upRes.storage === 'local') photoWarning = ' (foto salva localmente)';
+                } catch (upErr) {
+                    console.error('Erro ao enviar foto do funcionário:', upErr);
+                    showToast('Dados salvos, mas erro ao enviar foto: ' + (upErr.message || upErr), 'warning');
+                }
+            } else if (_pendingEmpPhotoRemoved && typeof window.removeUserAvatar === 'function') {
+                await window.removeUserAvatar(editingEmployeeId);
+                finalAvatarUrl = null;
+            }
+
             if (typeof currentUser !== 'undefined' && currentUser && String(currentUser.id) === String(editingEmployeeId)) {
                 currentUser.hourType = data.hourType;
                 currentUser.baseSalary = data.baseSalary;
+                currentUser.avatarUrl = finalAvatarUrl;
+                const sidebarAvatar = document.querySelector('.user-info .avatar');
+                if (sidebarAvatar && typeof window.applyAvatarToElement === 'function') {
+                    window.applyAvatarToElement(sidebarAvatar, currentUser, 'icon');
+                }
             }
 
-            showToast(`Funcionário atualizado com sucesso!${recalcMsg}`, 'success');
+            _pendingEmpPhotoFile = null;
+            _pendingEmpPhotoRemoved = false;
+            _empPhotoPreviewDataUrl = null;
+
+            showToast(`Funcionário atualizado com sucesso!${recalcMsg}${photoWarning}`, 'success');
 
         } else {
             // ── CRIAR NOVO FUNCIONÁRIO ───────────────────────────────────────
@@ -400,7 +525,22 @@ async function saveEmployee() {
             delete data.password;
             
             await db.users.add(data);
-            showToast('Funcionário cadastrado com sucesso!', 'success');
+
+            let photoWarning = '';
+            if (_pendingEmpPhotoFile && typeof window.uploadUserAvatar === 'function') {
+                try {
+                    const upRes = await window.uploadUserAvatar(data.id, _pendingEmpPhotoFile);
+                    if (upRes.storage === 'local') photoWarning = ' (foto salva localmente)';
+                } catch (upErr) {
+                    console.error('Erro ao enviar foto do novo funcionário:', upErr);
+                    showToast('Funcionário criado, mas erro ao enviar foto: ' + (upErr.message || upErr), 'warning');
+                }
+            }
+            _pendingEmpPhotoFile = null;
+            _pendingEmpPhotoRemoved = false;
+            _empPhotoPreviewDataUrl = null;
+
+            showToast(`Funcionário cadastrado com sucesso!${photoWarning}`, 'success');
         }
         
         showListView();
