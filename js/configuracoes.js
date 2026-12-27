@@ -36,13 +36,23 @@
 
     function _updateCltActiveCount() {
         const badge = document.getElementById('clt-active-count');
-        if (!badge) return;
         let active = 0;
         _cltToggleIds.forEach(id => {
             const el = document.getElementById(id);
-            if (el && el.checked) active++;
+            const isChecked = !!(el && el.checked);
+            if (isChecked) active++;
+
+            const pill = document.querySelector(`.clt-mini-pill[data-pill-for="${id}"]`);
+            if (pill) pill.classList.toggle('is-on', isChecked);
+
+            const card = document.querySelector(`.clt-item-card[data-card-for="${id}"]`);
+            if (card) {
+                card.classList.toggle('is-active', isChecked);
+                const statusEl = card.querySelector('.clt-item-status');
+                if (statusEl) statusEl.textContent = isChecked ? 'Ativo' : 'Inativo';
+            }
         });
-        badge.textContent = `${active}/${_cltToggleIds.length} ativos`;
+        if (badge) badge.textContent = `${active} de ${_cltToggleIds.length} ativos`;
     }
 
     function _setCltPanelOpen(isOpen) {

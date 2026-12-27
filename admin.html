@@ -835,42 +835,216 @@
             font-size: 0.9rem;
         }
 
-        /* ── Acordeão / Menu Recolhível (Jornadas & Permissões) ──────────── */
-        .adm-collapsible-panel .adm-accordion-trigger {
+        /* ── Acordeão Padronizado Premium (Jornadas & Permissões) ────────── */
+        .adm-collapsible-panel {
+            position: relative;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+            margin-bottom: 24px;
+            overflow: hidden;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+        [data-theme="dark"] .adm-collapsible-panel {
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.72), rgba(15, 23, 42, 0.85));
+            border-color: rgba(148, 163, 184, 0.16);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+        }
+        .adm-collapsible-panel:hover {
+            border-color: color-mix(in srgb, var(--panel-accent, var(--primary-color)) 42%, var(--border-color));
+        }
+        .adm-collapsible-panel.is-open {
+            border-color: color-mix(in srgb, var(--panel-accent, var(--primary-color)) 52%, var(--border-color));
+        }
+        .adm-collapsible-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: var(--panel-gradient, linear-gradient(90deg, var(--primary-color), #0ea5e9, #10b981));
+            opacity: 0.92;
+            z-index: 2;
+        }
+
+        .adm-std-header {
+            padding: 20px 24px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
             cursor: pointer;
             user-select: none;
-            transition: background 0.2s ease;
+            border-bottom: 1px solid var(--border-color);
+            background: linear-gradient(135deg, color-mix(in srgb, var(--panel-accent, var(--primary-color)) 7%, transparent), rgba(16, 185, 129, 0.04));
+            transition: background 0.2s ease, border-color 0.2s ease;
         }
-        .adm-collapsible-panel .adm-accordion-trigger:hover {
-            filter: brightness(0.98);
+        .adm-std-header:hover {
+            background: linear-gradient(135deg, color-mix(in srgb, var(--panel-accent, var(--primary-color)) 11%, transparent), rgba(16, 185, 129, 0.06));
         }
-        [data-theme="dark"] .adm-collapsible-panel .adm-accordion-trigger:hover {
-            filter: brightness(1.06);
-        }
-        .adm-collapsible-panel:not(.is-open) .jornadas-panel-header,
-        .adm-collapsible-panel:not(.is-open) .perms-panel-header {
+        .adm-collapsible-panel:not(.is-open) .adm-std-header {
             border-bottom-color: transparent;
         }
+
+        .adm-std-header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .adm-std-brand {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            min-width: 0;
+            flex: 1;
+        }
+        .adm-std-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: var(--panel-icon-bg, linear-gradient(135deg, var(--primary-color), #0ea5e9));
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            flex-shrink: 0;
+            box-shadow: 0 6px 16px color-mix(in srgb, var(--panel-accent, var(--primary-color)) 32%, transparent);
+        }
+        .adm-std-title-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+        .adm-std-title-wrap h3 {
+            margin: 0;
+            font-size: 1.1rem;
+            font-weight: 750;
+            letter-spacing: -0.01em;
+            line-height: 1.25;
+            color: var(--text-color);
+        }
+        .adm-std-meta-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .adm-std-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            background: rgba(16, 185, 129, 0.14);
+            color: #059669;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            white-space: nowrap;
+        }
+        .adm-std-status-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+        [data-theme="dark"] .adm-std-status-badge {
+            color: #34d399;
+            background: rgba(16, 185, 129, 0.16);
+        }
+        .adm-std-sub-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            background: color-mix(in srgb, var(--panel-accent, #6366f1) 13%, transparent);
+            color: var(--panel-accent, #6366f1);
+            border: 1px solid color-mix(in srgb, var(--panel-accent, #6366f1) 30%, transparent);
+            white-space: nowrap;
+        }
+        [data-theme="dark"] .adm-std-sub-badge {
+            filter: brightness(1.25);
+        }
+
+        .adm-std-header-desc {
+            margin: 0;
+            font-size: 0.86rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .adm-std-quick-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding-top: 2px;
+        }
+        .adm-mini-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 7px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            background: var(--secondary-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            opacity: 0.68;
+            transition: all 0.2s ease;
+        }
+        .adm-mini-pill i {
+            font-size: 0.68rem;
+        }
+        .adm-mini-pill strong {
+            font-weight: 700;
+            color: var(--text-color);
+        }
+        .adm-mini-pill.is-on {
+            opacity: 1;
+            background: color-mix(in srgb, var(--pill-color, #6366f1) 14%, var(--card-bg));
+            border-color: color-mix(in srgb, var(--pill-color, #6366f1) 40%, var(--border-color));
+            color: var(--text-color);
+        }
+        .adm-mini-pill.is-on i {
+            color: var(--pill-color, #6366f1);
+        }
+
         .adm-accordion-toggle-pill {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
+            gap: 7px;
             padding: 8px 14px;
             border-radius: 999px;
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             font-weight: 700;
             background: var(--secondary-color);
             border: 1px solid var(--border-color);
             color: var(--text-color);
             flex-shrink: 0;
-            transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+        }
+        .adm-std-header:hover .adm-accordion-toggle-pill {
+            border-color: color-mix(in srgb, var(--panel-accent, var(--primary-color)) 45%, var(--border-color));
         }
         .adm-collapsible-panel.is-open .adm-accordion-toggle-pill {
-            background: color-mix(in srgb, var(--primary-color) 12%, var(--card-bg));
-            border-color: color-mix(in srgb, var(--primary-color) 40%, var(--border-color));
-            color: var(--primary-color);
+            background: color-mix(in srgb, var(--panel-accent, var(--primary-color)) 14%, var(--card-bg));
+            border-color: color-mix(in srgb, var(--panel-accent, var(--primary-color)) 45%, var(--border-color));
+            color: var(--panel-accent, var(--primary-color));
+        }
+        [data-theme="dark"] .adm-collapsible-panel.is-open .adm-accordion-toggle-pill {
+            filter: brightness(1.25);
         }
         .adm-accordion-toggle-pill i {
+            font-size: 0.75rem;
             transition: transform 0.28s ease;
         }
         .adm-collapsible-panel.is-open .adm-accordion-toggle-pill i {
@@ -902,6 +1076,12 @@
         }
 
         @media (max-width: 768px) {
+            .adm-std-header {
+                padding: 16px;
+            }
+            .adm-std-header-top {
+                align-items: flex-start;
+            }
             .adm-accordion-actions-bar {
                 padding: 12px 16px;
                 justify-content: stretch;
@@ -910,8 +1090,13 @@
                 flex: 1;
                 justify-content: center;
             }
+        }
+        @media (max-width: 520px) {
+            .adm-accordion-toggle-pill .adm-accordion-label {
+                display: none;
+            }
             .adm-accordion-toggle-pill {
-                align-self: flex-start;
+                padding: 8px 11px;
             }
         }
 
@@ -1041,19 +1226,40 @@
                     </div>
 
                     <!-- CARD DE JORNADAS DE TRABALHO EDITÁVEIS -->
-                    <div class="jornadas-admin-panel adm-collapsible-panel" id="adm-jornadas-panel">
-                        <div class="jornadas-panel-header adm-accordion-trigger" id="btn-toggle-jornadas" role="button" tabindex="0" aria-expanded="false" aria-controls="jornadas-accordion-body">
-                            <div class="jornadas-header-info">
-                                <h3>
-                                    <i class="fa-solid fa-clock-rotate-left"></i>
-                                    Jornada de Trabalho
-                                </h3>
-                                <p>Personalize livremente o valor de horas e minutos de cada jornada. As regras e cálculos de horas extras são mantidos automaticamente.</p>
+                    <div class="jornadas-admin-panel adm-collapsible-panel" id="adm-jornadas-panel" style="--panel-accent: var(--primary-color, #ec4899); --panel-icon-bg: linear-gradient(135deg, var(--primary-color, #ec4899), #6366f1); --panel-gradient: linear-gradient(90deg, var(--primary-color, #ec4899), #6366f1, #0ea5e9);">
+                        <div class="adm-std-header adm-accordion-trigger" id="btn-toggle-jornadas" role="button" tabindex="0" aria-expanded="false" aria-controls="jornadas-accordion-body">
+                            <div class="adm-std-header-top">
+                                <div class="adm-std-brand">
+                                    <div class="adm-std-icon">
+                                        <i class="fa-solid fa-clock-rotate-left"></i>
+                                    </div>
+                                    <div class="adm-std-title-wrap">
+                                        <h3>Jornada de Trabalho</h3>
+                                        <div class="adm-std-meta-row">
+                                            <span class="adm-std-status-badge">7 jornadas ativas</span>
+                                            <span class="adm-std-sub-badge"><i class="fa-solid fa-scale-balanced"></i> CLT &amp; Decreto 13.173/2026</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <span class="adm-accordion-toggle-pill" aria-hidden="true">
+                                    <span class="adm-accordion-label">Expandir</span>
+                                    <i class="fa-solid fa-chevron-down"></i>
+                                </span>
                             </div>
-                            <span class="adm-accordion-toggle-pill" aria-hidden="true">
-                                <span class="adm-accordion-label">Expandir</span>
-                                <i class="fa-solid fa-chevron-down"></i>
-                            </span>
+
+                            <p class="adm-std-header-desc">
+                                Personalize livremente o valor de horas e minutos de cada jornada. As regras e cálculos de horas extras são mantidos automaticamente em todo o sistema.
+                            </p>
+
+                            <div class="adm-std-quick-pills" aria-hidden="true">
+                                <span class="adm-mini-pill is-on" style="--pill-color: #6366f1;"><i class="fa-solid fa-briefcase"></i> Normal: <strong id="j-pill-8h">08:00</strong></span>
+                                <span class="adm-mini-pill is-on" style="--pill-color: #0ea5e9;"><i class="fa-solid fa-forward-fast"></i> Corrida: <strong id="j-pill-7h20">07:20</strong></span>
+                                <span class="adm-mini-pill is-on" style="--pill-color: #8b5cf6;"><i class="fa-solid fa-sliders"></i> Flexível: <strong id="j-pill-7h20flex">07:20</strong></span>
+                                <span class="adm-mini-pill is-on" style="--pill-color: #10b981;"><i class="fa-solid fa-hourglass-half"></i> Reduzida: <strong id="j-pill-4h">04:00</strong></span>
+                                <span class="adm-mini-pill is-on" style="--pill-color: #f59e0b;"><i class="fa-solid fa-bolt"></i> Extras: <strong id="j-pill-extra">100% HE</strong></span>
+                                <span class="adm-mini-pill is-on" style="--pill-color: #2563eb;"><i class="fa-solid fa-scale-balanced"></i> 2026: <strong id="j-pill-8h24_2026">08:24</strong></span>
+                                <span class="adm-mini-pill is-on" style="--pill-color: #0d9488;"><i class="fa-solid fa-calendar-check"></i> 2027: <strong id="j-pill-8h_2027">08:00</strong></span>
+                            </div>
                         </div>
 
                         <div class="adm-accordion-content" id="jornadas-accordion-body">
@@ -1272,24 +1478,42 @@
                     </div>
 
                     <!-- CARD DE PERMISSÕES DE MENUS POR USUÁRIO -->
-                    <div class="perms-admin-panel adm-collapsible-panel" id="adm-permissions-panel">
-                        <div class="perms-panel-header adm-accordion-trigger" id="btn-toggle-permissions" role="button" tabindex="0" aria-expanded="false" aria-controls="permissions-accordion-body">
-                            <div class="perms-header-title-row">
-                                <div class="perms-header-icon">
-                                    <i class="fa-solid fa-user-shield"></i>
+                    <div class="perms-admin-panel adm-collapsible-panel" id="adm-permissions-panel" style="--panel-accent: #6366f1; --panel-icon-bg: linear-gradient(135deg, #6366f1, #8b5cf6); --panel-gradient: linear-gradient(90deg, #6366f1, #8b5cf6, #10b981);">
+                        <div class="adm-std-header adm-accordion-trigger" id="btn-toggle-permissions" role="button" tabindex="0" aria-expanded="false" aria-controls="permissions-accordion-body">
+                            <div class="adm-std-header-top">
+                                <div class="adm-std-brand">
+                                    <div class="adm-std-icon">
+                                        <i class="fa-solid fa-user-shield"></i>
+                                    </div>
+                                    <div class="adm-std-title-wrap">
+                                        <h3>Permissões de Menus por Usuário</h3>
+                                        <div class="adm-std-meta-row">
+                                            <span class="adm-std-status-badge" id="perms-header-count-badge">5 de 9 menus liberados</span>
+                                            <span class="adm-std-sub-badge"><i class="fa-solid fa-check"></i> Sincronizado com Supabase</span>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div>
-                                    <h3>
-                                        Permissões de Menus por Usuário
-                                        <span class="perms-sync-badge"><i class="fa-solid fa-cloud-check fa-check"></i> Supabase</span>
-                                    </h3>
-                                    <p>Conceda ou retire acesso aos menus do sistema para cada usuário comum. O <strong>Painel Admin</strong> permanece exclusivo de administradores.</p>
-                                </div>
+                                <span class="adm-accordion-toggle-pill" aria-hidden="true">
+                                    <span class="adm-accordion-label">Expandir</span>
+                                    <i class="fa-solid fa-chevron-down"></i>
+                                </span>
                             </div>
-                            <span class="adm-accordion-toggle-pill" aria-hidden="true">
-                                <span class="adm-accordion-label">Expandir</span>
-                                <i class="fa-solid fa-chevron-down"></i>
-                            </span>
+
+                            <p class="adm-std-header-desc">
+                                Conceda ou retire acesso aos menus do sistema individualmente para cada usuário comum. O <strong>Painel Admin</strong> permanece exclusivo de administradores.
+                            </p>
+
+                            <div class="adm-std-quick-pills" id="perms-header-quick-pills" aria-hidden="true">
+                                <span class="adm-mini-pill is-on" data-perm-pill="dashboard" style="--pill-color: #3b82f6;"><i class="fa-solid fa-chart-pie"></i> Dashboard</span>
+                                <span class="adm-mini-pill is-on" data-perm-pill="registrar_ponto" style="--pill-color: #ec4899;"><i class="fa-solid fa-fingerprint"></i> Registrar Ponto</span>
+                                <span class="adm-mini-pill is-on" data-perm-pill="relatorios" style="--pill-color: #10b981;"><i class="fa-solid fa-file-invoice"></i> Relatórios</span>
+                                <span class="adm-mini-pill is-on" data-perm-pill="configuracoes" style="--pill-color: #64748b;"><i class="fa-solid fa-gear"></i> Configurações</span>
+                                <span class="adm-mini-pill is-on" data-perm-pill="perfil" style="--pill-color: #0ea5e9;"><i class="fa-solid fa-user-pen"></i> Perfil</span>
+                                <span class="adm-mini-pill" data-perm-pill="imc" style="--pill-color: #f59e0b;"><i class="fa-solid fa-weight-scale"></i> IMC</span>
+                                <span class="adm-mini-pill" data-perm-pill="calculadora_horas" style="--pill-color: #6366f1;"><i class="fa-solid fa-calculator"></i> Calculadora</span>
+                                <span class="adm-mini-pill" data-perm-pill="fc_financas" style="--pill-color: #14b8a6;"><i class="fa-solid fa-chart-line"></i> FC Finanças</span>
+                                <span class="adm-mini-pill" data-perm-pill="funcionarios" style="--pill-color: #8b5cf6;"><i class="fa-solid fa-users"></i> Funcionários</span>
+                            </div>
                         </div>
 
                         <div class="adm-accordion-content" id="permissions-accordion-body">
@@ -1455,7 +1679,7 @@
     <script src="js/db.js?v=3"></script>
     <script src="js/auth.js"></script>
     <script src="js/app.js?v=3"></script>
-    <script src="js/admin.js?v=4"></script>
+    <script src="js/admin.js?v=5"></script>
     <script>
         // Chama initAdminPanel após initDashboard restaurar a sessão
         const _origInit = window.initDashboard;

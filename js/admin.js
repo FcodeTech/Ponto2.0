@@ -551,6 +551,14 @@ function updateSingleJornadaPreview(key) {
             metaEl.textContent = `${hStr}h ${mStr}m (${totalMin} min)`;
         }
     }
+
+    const pillEl = document.getElementById(`j-pill-${key}`);
+    if (pillEl) {
+        const totalMin = (h * 60) + m;
+        const hStr = String(h).padStart(2, '0');
+        const mStr = String(m).padStart(2, '0');
+        pillEl.textContent = (key === 'extra' && totalMin === 0) ? '100% HE' : `${hStr}:${mStr}`;
+    }
 }
 
 function populateJornadasInputs(cfg) {
@@ -676,9 +684,21 @@ function _updatePermissionsSummary() {
     const countEl = document.getElementById('perms-enabled-count');
     if (countEl) countEl.textContent = String(enabledCount);
 
+    const headerBadgeEl = document.getElementById('perms-header-count-badge');
     const selectEl = document.getElementById('perms-user-select');
     const selectedId = selectEl ? selectEl.value : '';
     const userObj = _permsCommonUsers.find(u => String(u.id) === String(selectedId));
+
+    if (headerBadgeEl) {
+        headerBadgeEl.textContent = userObj
+            ? `${enabledCount} de ${total} liberados • ${userObj.name.split(' ')[0]}`
+            : `${enabledCount} de ${total} menus liberados`;
+    }
+
+    defs.forEach(d => {
+        const pill = document.querySelector(`#perms-header-quick-pills [data-perm-pill="${d.key}"]`);
+        if (pill) pill.classList.toggle('is-on', !!_permsWorkingState[d.key]);
+    });
 
     const avatarEl = document.getElementById('perms-selected-avatar');
     if (avatarEl) {
