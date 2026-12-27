@@ -1,4 +1,4 @@
-﻿# Sistema operacional
+# Sistema operacional
 .DS_Store
 Thumbs.db
 desktop.ini
@@ -27,3 +27,10 @@ build/
 
 # Vercel
 .vercel/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Pasta de arquivos descartados/sem uso
+Lixo/
