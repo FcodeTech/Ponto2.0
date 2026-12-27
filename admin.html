@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-title" content="Ponto">
     <meta name="theme-color" content="#0066cc">
     <!-- Styles -->
-    <link rel="stylesheet" href="css/styles.css?v=7">
+    <link rel="stylesheet" href="css/styles.css?v=8">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SheetJS (Excel Backup) -->
@@ -92,36 +92,42 @@
         }
         .metric-card {
             background: var(--card-bg);
-            border-radius: var(--border-radius);
+            border-radius: 16px;
             padding: 20px;
             display: flex;
             flex-direction: column;
             gap: 8px;
-            box-shadow: var(--shadow-sm);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
             border: 1px solid var(--border-color);
-            transition: transform 0.2s, box-shadow 0.2s;
+            transition: transform 0.2s ease, box-shadow 0.25s ease, border-color 0.25s ease;
             position: relative;
             overflow: hidden;
         }
+        [data-theme="dark"] .metric-card {
+            background: color-mix(in srgb, var(--card-bg) 90%, rgba(30, 41, 59, 0.82));
+            border-color: color-mix(in srgb, var(--border-color) 85%, rgba(148, 163, 184, 0.2));
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+        }
         .metric-card:hover {
             transform: translateY(-3px);
-            box-shadow: var(--shadow-md);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.09);
+            border-color: color-mix(in srgb, var(--metric-color, var(--primary-color)) 48%, var(--border-color));
         }
         .metric-card::after {
             content: '';
             position: absolute;
             top: 0; left: 0; right: 0;
             height: 3px;
-            background: var(--metric-color, var(--primary-color));
-            border-radius: var(--border-radius) var(--border-radius) 0 0;
+            background: linear-gradient(90deg, var(--metric-color, var(--primary-color)), color-mix(in srgb, var(--metric-color, var(--primary-color)) 65%, #0ea5e9));
         }
         .metric-icon {
-            width: 38px; height: 38px;
-            border-radius: 10px;
+            width: 42px; height: 42px;
+            border-radius: 12px;
             display: flex; align-items: center; justify-content: center;
             font-size: 1.1rem;
-            background: color-mix(in srgb, var(--metric-color, var(--primary-color)) 15%, transparent);
-            color: var(--metric-color, var(--primary-color));
+            background: linear-gradient(135deg, var(--metric-color, var(--primary-color)), color-mix(in srgb, var(--metric-color, var(--primary-color)) 72%, #0f172a));
+            color: #fff;
+            box-shadow: 0 5px 14px color-mix(in srgb, var(--metric-color, var(--primary-color)) 32%, transparent);
             margin-bottom: 4px;
         }
         .metric-value {
@@ -138,40 +144,46 @@
             letter-spacing: 0.05em;
         }
 
-        /* Users panel */
+        /* Users panel — padrão executivo sem recolher */
         .users-panel {
+            position: relative;
             background: var(--card-bg);
-            border-radius: var(--border-radius);
-            box-shadow: var(--shadow-sm);
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
             border: 1px solid var(--border-color);
             overflow: hidden;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+        .users-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary-color, #0066cc), #0ea5e9, #10b981);
+            opacity: 0.92;
+            pointer-events: none;
+            z-index: 2;
+        }
+        [data-theme="dark"] .users-panel {
+            background: color-mix(in srgb, var(--card-bg) 90%, rgba(30, 41, 59, 0.82));
+            border-color: color-mix(in srgb, var(--border-color) 85%, rgba(148, 163, 184, 0.2));
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+        }
+        .users-panel:hover {
+            border-color: color-mix(in srgb, var(--primary-color, #0066cc) 45%, var(--border-color));
         }
         .users-panel-header {
-            padding: 18px 24px;
+            padding: 18px 24px 16px;
             border-bottom: 1px solid var(--border-color);
             display: flex;
             align-items: center;
             justify-content: space-between;
             flex-wrap: wrap;
-            gap: 12px;
-            background: var(--secondary-color);
+            gap: 14px;
+            background: linear-gradient(135deg, color-mix(in srgb, var(--primary-color, #0066cc) 7%, transparent), rgba(16, 185, 129, 0.04));
         }
-        .users-panel-header h3 {
-            font-size: 1rem;
-            font-weight: 600;
-            display: flex; align-items: center; gap: 8px;
-        }
-        .users-panel-header h3 i { color: var(--primary-color); }
         .users-panel-header .header-right {
             display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-        }
-        #adm-users-count {
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            background: var(--card-bg);
-            padding: 3px 10px;
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
         }
         .adm-search-wrap {
             position: relative;
@@ -1766,12 +1778,18 @@
                     <!-- TABELA DE USUÁRIOS -->
                     <div class="users-panel">
                         <div class="users-panel-header">
-                            <h3>
-                                <i class="fa-solid fa-list-ul"></i>
-                                Lista de Usuários
-                            </h3>
+                            <div class="std-card-brand">
+                                <div class="std-card-icon" style="--icon-bg: linear-gradient(135deg, var(--primary-color, #0066cc), #6366f1);">
+                                    <i class="fa-solid fa-users"></i>
+                                </div>
+                                <div class="std-card-title-wrap">
+                                    <h3>Lista de Usuários</h3>
+                                    <div class="std-card-meta">
+                                        <span class="std-card-badge" id="adm-users-count">— usuários</span>
+                                    </div>
+                                </div>
+                            </div>
                             <div class="header-right">
-                                <span id="adm-users-count">— usuários</span>
                                 <div class="adm-search-wrap">
                                     <i class="fa-solid fa-magnifying-glass"></i>
                                     <input type="text" id="adm-search" placeholder="Buscar por nome, e-mail, matrícula...">

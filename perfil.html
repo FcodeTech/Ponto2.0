@@ -14,7 +14,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Ponto">
     <meta name="theme-color" content="#0066cc">
-    <link rel="stylesheet" href="css/styles.css?v=7">
+    <link rel="stylesheet" href="css/styles.css?v=8">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Supabase -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -288,11 +288,22 @@
 
                         <!-- Dados Pessoais -->
                         <div class="profile-section panel">
-                            <div class="panel-body">
-                                <div class="section-title">
-                                    <i class="fa-solid fa-id-card"></i>
-                                    <h3>Dados Pessoais</h3>
+                            <div class="std-card-header">
+                                <div class="std-card-top">
+                                    <div class="std-card-brand">
+                                        <div class="std-card-icon" style="--icon-bg: linear-gradient(135deg, var(--primary-color, #0066cc), #0ea5e9);">
+                                            <i class="fa-solid fa-id-card"></i>
+                                        </div>
+                                        <div class="std-card-title-wrap">
+                                            <h3>Dados Pessoais</h3>
+                                            <div class="std-card-meta">
+                                                <span class="std-card-badge">Cadastro</span>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
+                            </div>
+                            <div class="panel-body">
 
                                 <div class="info-row">
                                     <div class="info-icon"><i class="fa-solid fa-user"></i></div>
@@ -341,11 +352,22 @@
 
                         <!-- Contrato & Jornada -->
                         <div class="profile-section panel">
-                            <div class="panel-body">
-                                <div class="section-title">
-                                    <i class="fa-solid fa-briefcase"></i>
-                                    <h3>Contrato & Jornada</h3>
+                            <div class="std-card-header">
+                                <div class="std-card-top">
+                                    <div class="std-card-brand">
+                                        <div class="std-card-icon" style="--icon-bg: linear-gradient(135deg, #6366f1, #10b981);">
+                                            <i class="fa-solid fa-briefcase"></i>
+                                        </div>
+                                        <div class="std-card-title-wrap">
+                                            <h3>Contrato &amp; Jornada</h3>
+                                            <div class="std-card-meta">
+                                                <span class="std-card-badge">Vínculo CLT</span>
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
+                            </div>
+                            <div class="panel-body">
 
                                 <div class="info-row">
                                     <div class="info-icon"><i class="fa-solid fa-sack-dollar"></i></div>
@@ -400,11 +422,23 @@
 
                     <!-- EDITAR DADOS PESSOAIS -->
                     <div class="panel profile-form-panel mt-20">
-                        <div class="panel-body">
-                            <div class="section-title">
-                                <i class="fa-solid fa-pen-to-square"></i>
-                                <h3>Editar Informações</h3>
+                        <div class="std-card-header">
+                            <div class="std-card-top">
+                                <div class="std-card-brand">
+                                    <div class="std-card-icon" style="--icon-bg: linear-gradient(135deg, var(--primary-color, #0066cc), #8b5cf6);">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                    </div>
+                                    <div class="std-card-title-wrap">
+                                        <h3>Editar Informações</h3>
+                                        <div class="std-card-meta">
+                                            <span class="std-card-badge">Atualização</span>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
+                            <p class="std-card-desc">Atualize seus dados pessoais, salário base e jornada padrão de trabalho.</p>
+                        </div>
+                        <div class="panel-body">
                             <form id="profile-form">
                                 <h4 style="margin-bottom: 10px; color: var(--primary-color);">Dados Pessoais</h4>
                                 <div class="form-col-2">
@@ -481,11 +515,23 @@
 
                     <!-- ALTERAR SENHA -->
                     <div class="panel password-section">
-                        <div class="panel-body">
-                            <div class="section-title">
-                                <i class="fa-solid fa-lock"></i>
-                                <h3>Alterar Senha</h3>
+                        <div class="std-card-header">
+                            <div class="std-card-top">
+                                <div class="std-card-brand">
+                                    <div class="std-card-icon" style="--icon-bg: linear-gradient(135deg, #f59e0b, #ef4444);">
+                                        <i class="fa-solid fa-lock"></i>
+                                    </div>
+                                    <div class="std-card-title-wrap">
+                                        <h3>Alterar Senha</h3>
+                                        <div class="std-card-meta">
+                                            <span class="std-card-badge">Segurança</span>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
+                            <p class="std-card-desc">Mantenha sua conta protegida definindo uma senha pessoal segura.</p>
+                        </div>
+                        <div class="panel-body">
                             <form id="change-password-form">
                                 <div class="form-col-2">
                                     <div class="form-group">

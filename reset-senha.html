@@ -4,17 +4,32 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Redefinir Senha - Ponto Eletrônico</title>
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/styles.css?v=8">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Supabase -->
     <style>
         .reset-card {
+            position: relative;
+            overflow: hidden;
             max-width: 420px;
             margin: 80px auto;
             padding: 40px;
             background: var(--card-bg);
+            border: 1px solid var(--border-color);
             border-radius: 16px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.12);
+            box-shadow: 0 12px 34px rgba(0,0,0,0.10);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+        .reset-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary-color, #0066cc), #0ea5e9, #10b981);
+            opacity: 0.92;
+        }
+        .reset-card:hover {
+            border-color: color-mix(in srgb, var(--primary-color, #0066cc) 45%, var(--border-color));
         }
         .reset-icon { text-align: center; font-size: 3rem; margin-bottom: 20px; color: var(--primary-color); }
         .reset-card h2 { text-align: center; margin-bottom: 8px; }
