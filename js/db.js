@@ -2223,6 +2223,10 @@ window.removeUserAvatar = async function (userId) {
             inst.portal.parentNode.removeChild(inst.portal);
         }
         inst.portal = null;
+        if (inst.backdrop && inst.backdrop.parentNode) {
+            inst.backdrop.parentNode.removeChild(inst.backdrop);
+        }
+        inst.backdrop = null;
     }
 
     function positionPortal(triggerEl, portalEl) {
@@ -2444,10 +2448,21 @@ window.removeUserAvatar = async function (userId) {
                 listEl.className = 'ponto-select-list';
                 portal.appendChild(listEl);
 
+                const backdrop = document.createElement('div');
+                backdrop.className = 'ponto-select-backdrop';
+                backdrop.setAttribute('aria-hidden', 'true');
+                backdrop.addEventListener('click', (ev) => {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    closeActiveDropdown();
+                });
+
+                inst.backdrop = backdrop;
                 inst.portal = portal;
                 inst.listEl = listEl;
                 inst.renderPortalOptions('');
 
+                document.body.appendChild(backdrop);
                 document.body.appendChild(portal);
                 positionPortal(trigger, portal);
 
