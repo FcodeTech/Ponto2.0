@@ -2,16 +2,30 @@
 
 // ── CATÁLOGO GLOBAL DE TEMAS (Claro & Escuro) ────────────────────────────────
 window.THEME_CATALOG = [
-    // Claros
+    // Claros — Padrão e Coleções Originais
     { id: 'default-light', mode: 'light', name: 'Padrão Claro',       desc: 'Clean clássico azul',            primary: '#0066cc', preview: 'linear-gradient(135deg, #f4f6f9 0%, #ffffff 55%, #0066cc 100%)' },
     { id: 'marketly',      mode: 'light', name: 'Marketly Vibrant',   desc: 'Rosa, roxo e azul clean',        primary: '#ff4f9a', preview: 'linear-gradient(135deg, #ff4f9a 0%, #7c3aed 55%, #2f80ed 100%)' },
     { id: 'pastel-cream',  mode: 'light', name: 'Soft Pastel Cream',  desc: 'Creme quente e lavanda',         primary: '#9b72f2', preview: 'linear-gradient(135deg, #fdf5eb 0%, #e7ddf9 55%, #9b72f2 100%)' },
     { id: 'aurora-glass',  mode: 'light', name: 'Aurora Glass',       desc: 'Vidro fosco iridescente',        primary: '#6366f1', preview: 'linear-gradient(135deg, #a78bfa 0%, #38bdf8 50%, #fb7185 100%)' },
     { id: 'crystal-frost', mode: 'light', name: 'Crystal Frost',      desc: 'Cristal gelo, violeta e menta',  primary: '#7c3aed', preview: 'linear-gradient(135deg, #e7ecf3 0%, #8b5cf6 52%, #14b8a6 100%)' },
+    // Claros — Paleta de Degradês Vibrantes (12 temas)
+    { id: 'grad-neon-violet',      mode: 'light', name: 'Violeta Neon',     desc: 'Magenta, violeta e azul elétrico',  primary: '#7c3aed', preview: 'linear-gradient(135deg, #e11dff 0%, #633cff 52%, #225bff 100%)' },
+    { id: 'grad-sky-pink',         mode: 'light', name: 'Céu & Rosa',       desc: 'Ciano suave, lilás e rosa choque',  primary: '#ec4899', preview: 'linear-gradient(135deg, #1ad3ee 0%, #a884f5 50%, #f0388b 100%)' },
+    { id: 'grad-emerald-ocean',    mode: 'light', name: 'Esmeralda Oceano', desc: 'Verde esmeralda ao azul royal',     primary: '#059669', preview: 'linear-gradient(135deg, #10b981 0%, #0d9488 52%, #1d4ed8 100%)' },
+    { id: 'grad-aqua-azure',       mode: 'light', name: 'Aqua Azul',        desc: 'Turquesa luminoso e azul profundo', primary: '#0284c7', preview: 'linear-gradient(135deg, #06d6f0 0%, #0284c7 52%, #1d4ed8 100%)' },
+    { id: 'grad-solar-flame',      mode: 'light', name: 'Chama Solar',      desc: 'Amarelo dourado e laranja intenso', primary: '#ea580c', preview: 'linear-gradient(135deg, #facc15 0%, #fb923c 52%, #ea580c 100%)' },
+    { id: 'grad-pearl-rose',       mode: 'light', name: 'Pérola Rose',      desc: 'Pêssego pérola e carmesim suave',   primary: '#e11d48', preview: 'linear-gradient(135deg, #f9d8c9 0%, #f472b6 55%, #e11d48 100%)' },
+    { id: 'grad-mint-lime',        mode: 'light', name: 'Menta Lima',       desc: 'Lima pastel, menta e aqua fresco',  primary: '#0d9488', preview: 'linear-gradient(135deg, #b5f36b 0%, #34d399 52%, #14b8a6 100%)' },
+    { id: 'grad-electric-magenta', mode: 'light', name: 'Magenta Vivo',     desc: 'Rosa elétrico e fúcsia vibrante',   primary: '#db2777', preview: 'linear-gradient(135deg, #ff1f7a 0%, #ec4899 52%, #b81466 100%)' },
+    { id: 'grad-royal-orchid',     mode: 'light', name: 'Orquídea Real',    desc: 'Índigo real, violeta e orquídea',   primary: '#6d28d9', preview: 'linear-gradient(135deg, #4f46e5 0%, #8b5cf6 52%, #d946ef 100%)' },
+    { id: 'grad-sunset-coral',     mode: 'light', name: 'Pôr do Sol Coral', desc: 'Âmbar dourado, coral e tangerina',  primary: '#f97316', preview: 'linear-gradient(135deg, #f59e0b 0%, #fb7185 52%, #f97316 100%)' },
+    { id: 'grad-fresh-jade',       mode: 'light', name: 'Jade Fresco',      desc: 'Verde lima, jade e turquesa',       primary: '#16a34a', preview: 'linear-gradient(135deg, #84cc16 0%, #22c55e 52%, #0f9f8f 100%)' },
+    { id: 'grad-berry-plum',       mode: 'light', name: 'Ameixa Fúcsia',    desc: 'Ameixa profunda e magenta nobre',   primary: '#a21caf', preview: 'linear-gradient(135deg, #701a75 0%, #c026d3 52%, #db2777 100%)' },
     // Escuros
     { id: 'default-dark',  mode: 'dark',  name: 'Padrão Escuro',      desc: 'Deep navy elegante',             primary: '#3b82f6', preview: 'linear-gradient(135deg, #0b1121 0%, #1e293b 60%, #3b82f6 100%)' },
     { id: 'neon-cyber',    mode: 'dark',  name: 'Neon Cyber',         desc: 'Preto neon ciano & magenta',     primary: '#00e5ff', preview: 'linear-gradient(135deg, #080b14 0%, #00e5ff 45%, #ec4899 100%)' },
     { id: 'carbon-pink',   mode: 'dark',  name: 'Carbon Pink',        desc: 'Grafite fosco & magenta',        primary: '#ff007f', preview: 'linear-gradient(135deg, #141417 0%, #2a1423 55%, #ff007f 100%)' },
+    { id: 'obsidian-pink', mode: 'dark',  name: 'Obsidian Pink',      desc: 'Preto carvão & neon rosa',       primary: '#ff007a', preview: 'linear-gradient(135deg, #0b0b0e 0%, #1d151b 45%, #ff007a 82%, #ff3b9a 100%)' },
     { id: 'shadow-violet', mode: 'dark',  name: 'Shadow Violet',      desc: 'Roxo obsidiana luminoso',        primary: '#e879f9', preview: 'linear-gradient(135deg, #0d0917 0%, #6d28d9 52%, #e879f9 100%)' }
 ];
 

@@ -1816,6 +1816,347 @@ input:checked + .slider:before { transform: translateX(20px); }
 }
 
 /* ============================================================================
+   COLEÇÃO DE 12 TEMAS CLAROS DEGRADÊ (apenas cores, zero alteração de layout)
+   ============================================================================ */
+
+/* 1. Violeta Neon (#e11dff -> #633cff -> #225bff) */
+[data-theme="light"][data-theme-style="grad-neon-violet"] {
+    --bg-color: #f6f2ff;
+    --card-bg: #ffffff;
+    --surface-overlay-bg: rgba(255, 255, 255, 0.94);
+    --surface-overlay-sub: rgba(244, 238, 255, 0.94);
+    --secondary-color: #f3ecff;
+    --text-color: #1f1640;
+    --text-muted: #665b8c;
+    --border-color: #e4d8ff;
+    --primary-color: #7c3aed;
+    --primary-hover: #633cff;
+    --info-color: #225bff;
+    --purple-color: #c026d3;
+    --card-accent-gradient: linear-gradient(90deg, #e11dff, #633cff, #225bff);
+}
+[data-theme="light"][data-theme-style="grad-neon-violet"] body,
+[data-theme="light"][data-theme-style="grad-neon-violet"] .main-content {
+    background: radial-gradient(circle at 10% 10%, rgba(225, 29, 255, 0.10), transparent 36%), radial-gradient(circle at 90% 85%, rgba(34, 91, 255, 0.12), transparent 38%), #f6f2ff;
+}
+[data-theme="light"][data-theme-style="grad-neon-violet"] .sidebar { background: linear-gradient(180deg, #ffffff 0%, #f5eeff 100%); border-right: 1px solid #e4d8ff; }
+[data-theme="light"][data-theme-style="grad-neon-violet"] .topbar { background: rgba(255, 255, 255, 0.88); border-bottom: 1px solid #e4d8ff; }
+[data-theme="light"][data-theme-style="grad-neon-violet"] .btn-primary { background: linear-gradient(135deg, #c026d3, #633cff, #225bff); border: none; color: #fff; }
+
+/* 2. Céu & Rosa (#1ad3ee -> #a884f5 -> #f0388b) */
+[data-theme="light"][data-theme-style="grad-sky-pink"] {
+    --bg-color: #f3f7fc;
+    --card-bg: #ffffff;
+    --surface-overlay-bg: rgba(255, 255, 255, 0.94);
+    --surface-overlay-sub: rgba(239, 245, 253, 0.94);
+    --secondary-color: #eef5fc;
+    --text-color: #19223a;
+    --text-muted: #5f6c88;
+    --border-color: #dce6f5;
+    --primary-color: #ec4899;
+    --primary-hover: #db2777;
+    --info-color: #06b6d4;
+    --purple-color: #8b5cf6;
+    --card-accent-gradient: linear-gradient(90deg, #1ad3ee, #a884f5, #f0388b);
+}
+[data-theme="light"][data-theme-style="grad-sky-pink"] body,
+[data-theme="light"][data-theme-style="grad-sky-pink"] .main-content {
+    background: radial-gradient(circle at 8% 12%, rgba(26, 211, 238, 0.14), transparent 36%), radial-gradient(circle at 90% 82%, rgba(240, 56, 139, 0.12), transparent 38%), #f3f7fc;
+}
+[data-theme="light"][data-theme-style="grad-sky-pink"] .sidebar { background: linear-gradient(180deg, #f5fdff 0%, #fff2f8 100%); border-right: 1px solid #dce6f5; }
+[data-theme="light"][data-theme-style="grad-sky-pink"] .topbar { background: rgba(255, 255, 255, 0.88); border-bottom: 1px solid #dce6f5; }
+[data-theme="light"][data-theme-style="grad-sky-pink"] .btn-primary { background: linear-gradient(135deg, #1ad3ee, #a884f5, #f0388b); border: none; color: #fff; }
+
+/* 3. Esmeralda Oceano (#10b981 -> #0d9488 -> #1d4ed8) */
+[data-theme="light"][data-theme-style="grad-emerald-ocean"] {
+    --bg-color: #f0f9f6;
+    --card-bg: #ffffff;
+    --surface-overlay-bg: rgba(255, 255, 255, 0.94);
+    --surface-overlay-sub: rgba(232, 247, 242, 0.94);
+    --secondary-color: #e9f6f1;
+    --text-color: #122926;
+    --text-muted: #52706c;
+    --border-color: #cce8df;
+    --primary-color: #059669;
+    --primary-hover: #047857;
+    --info-color: #1d4ed8;
+    --success-color: #10b981;
+    --card-accent-gradient: linear-gradient(90deg, #10b981, #0d9488, #1d4ed8);
+}
+[data-theme="light"][data-theme-style="grad-emerald-ocean"] body,
+[data-theme="light"][data-theme-style="grad-emerald-ocean"] .main-content {
+    background: radial-gradient(circle at 10% 12%, rgba(16, 185, 129, 0.12), transparent 36%), radial-gradient(circle at 90% 85%, rgba(29, 78, 216, 0.10), transparent 38%), #f0f9f6;
+}
+[data-theme="light"][data-theme-style="grad-emerald-ocean"] .sidebar { background: linear-gradient(180deg, #f3fcf8 0%, #edf4ff 100%); border-right: 1px solid #cce8df; }
+[data-theme="light"][data-theme-style="grad-emerald-ocean"] .topbar { background: rgba(255, 255, 255, 0.88); border-bottom: 1px solid #cce8df; }
+[data-theme="light"][data-theme-style="grad-emerald-ocean"] .btn-primary { background: linear-gradient(135deg, #10b981, #0d9488, #1d4ed8); border: none; color: #fff; }
+
+/* 4. Aqua Azul (#06d6f0 -> #0284c7 -> #1d4ed8) */
+[data-theme="light"][data-theme-style="grad-aqua-azure"] {
+    --bg-color: #eff8fc;
+    --card-bg: #ffffff;
+    --surface-overlay-bg: rgba(255, 255, 255, 0.94);
+    --surface-overlay-sub: rgba(230, 245, 253, 0.94);
+    --secondary-color: #e8f4fc;
+    --text-color: #10253f;
+    --text-muted: #526a87;
+    --border-color: #cde3f5;
+    --primary-color: #0284c7;
+    --primary-hover: #0369a1;
+    --info-color: #06b6d4;
+    --card-accent-gradient: linear-gradient(90deg, #06d6f0, #0284c7, #1d4ed8);
+}
+[data-theme="light"][data-theme-style="grad-aqua-azure"] body,
+[data-theme="light"][data-theme-style="grad-aqua-azure"] .main-content {
+    background: radial-gradient(circle at 10% 12%, rgba(6, 214, 240, 0.14), transparent 36%), radial-gradient(circle at 90% 85%, rgba(29, 78, 216, 0.10), transparent 38%), #eff8fc;
+}
+[data-theme="light"][data-theme-style="grad-aqua-azure"] .sidebar { background: linear-gradient(180deg, #f2fcff 0%, #ebf2ff 100%); border-right: 1px solid #cde3f5; }
+[data-theme="light"][data-theme-style="grad-aqua-azure"] .topbar { background: rgba(255, 255, 255, 0.88); border-bottom: 1px solid #cde3f5; }
+[data-theme="light"][data-theme-style="grad-aqua-azure"] .btn-primary { background: linear-gradient(135deg, #06b6d4, #0284c7, #1d4ed8); border: none; color: #fff; }
+
+/* 5. Chama Solar (#facc15 -> #fb923c -> #ea580c) */
+[data-theme="light"][data-theme-style="grad-solar-flame"] {
+    --bg-color: #fff8ef;
+    --card-bg: #ffffff;
+    --surface-overlay-bg: rgba(255, 255, 255, 0.94);
+    --surface-overlay-sub: rgba(255, 244, 229, 0.94);
+    --secondary-color: #fff3e3;
+    --text-color: #362010;
+    --text-muted: #7c5c42;
+    --border-color: #f7dfc1;
+    --primary-color: #ea580c;
+    --primary-hover: #c2410c;
+    --warning-color: #f59e0b;
+    --card-accent-gradient: linear-gradient(90deg, #facc15, #fb923c, #ea580c);
+}
+[data-theme="light"][data-theme-style="grad-solar-flame"] body,
+[data-theme="light"][data-theme-style="grad-solar-flame"] .main-content {
+    background: radial-gradient(circle at 10% 10%, rgba(250, 204, 21, 0.16), transparent 38%), radial-gradient(circle at 90% 85%, rgba(234, 88, 12, 0.10), transparent 38%), #fff8ef;
+}
+[data-theme="light"][data-theme-style="grad-solar-flame"] .sidebar { background: linear-gradient(180deg, #fffdf2 0%, #fff1e4 100%); border-right: 1px solid #f7dfc1; }
+[data-theme="light"][data-theme-style="grad-solar-flame"] .topbar { background: rgba(255, 255, 255, 0.88); border-bottom: 1px solid #f7dfc1; }
+[data-theme="light"][data-theme-style="grad-solar-flame"] .btn-primary { background: linear-gradient(135deg, #f59e0b, #fb923c, #ea580c); border: none; color: #fff; }
+
+/* 6. Pérola Rose (#f9d8c9 -> #f472b6 -> #e11d48) */
+[data-theme="light"][data-theme-style="grad-pearl-rose"] {
+    --bg-color: #fff4f5;
+    --card-bg: #ffffff;
+    --surface-overlay-bg: rgba(255, 255, 255, 0.94);
+    --surface-overlay-sub: rgba(255, 238, 241, 0.94);
+    --secondary-color: #ffedf0;
+    --text-color: #361722;
+    --text-muted: #7c5664;
+    --border-color: #f4d3dc;
+    --primary-color: #e11d48;
+    --primary-hover: #be123c;
+    --card-accent-gradient: linear-gradient(90deg, #f9d8c9, #f472b6, #e11d48);
+}
+[data-theme="light"][data-theme-style="grad-pearl-rose"] body,
+[data-theme="light"][data-theme-style="grad-pearl-rose"] .main-content {
+    background: radial-gradient(circle at 12% 10%, rgba(249, 216, 201, 0.35), transparent 40%), radial-gradient(circle at 88% 84%, rgba(225, 29, 72, 0.10), transparent 38%), #fff4f5;
+}
+[data-theme="light"][data-theme-style="grad-pearl-rose"] .sidebar { background: linear-gradient(180deg, #fff6f1 0%, #ffebf0 100%); border-right: 1px solid #f4d3dc; }
+[data-theme="light"][data-theme-style="grad-pearl-rose"] .topbar { background: rgba(255, 255, 255, 0.88); border-bottom: 1px solid #f4d3dc; }
+[data-theme="light"][data-theme-style="grad-pearl-rose"] .btn-primary { background: linear-gradient(135deg, #f472b6, #e11d48); border: none; color: #fff; }
+
+/* 7. Menta Lima (#b5f36b -> #34d399 -> #14b8a6) */
+[data-theme="light"][data-theme-style="grad-mint-lime"] {
+    --bg-color: #f1fbf7;
+    --card-bg: #ffffff;
+    --surface-overlay-bg: rgba(255, 255, 255, 0.94);
+    --surface-overlay-sub: rgba(232, 250, 242, 0.94);
+    --secondary-color: #e9f8f1;
+    --text-color: #133026;
+    --text-muted: #507368;
+    --border-color: #c8ebde;
+    --primary-color: #0d9488;
+    --primary-hover: #0f766e;
+    --success-color: #10b981;
+    --card-accent-gradient: linear-gradient(90deg, #b5f36b, #34d399, #14b8a6);
+}
+[data-theme="light"][data-theme-style="grad-mint-lime"] body,
+[data-theme="light"][data-theme-style="grad-mint-lime"] .main-content {
+    background: radial-gradient(circle at 10% 10%, rgba(181, 243, 107, 0.18), transparent 38%), radial-gradient(circle at 90% 85%, rgba(20, 184, 166, 0.12), transparent 38%), #f1fbf7;
+}
+[data-theme="light"][data-theme-style="grad-mint-lime"] .sidebar { background: linear-gradient(180deg, #f6fdf0 0%, #eafaf6 100%); border-right: 1px solid #c8ebde; }
+[data-theme="light"][data-theme-style="grad-mint-lime"] .topbar { background: rgba(255, 255, 255, 0.88); border-bottom: 1px solid #c8ebde; }
+[data-theme="light"][data-theme-style="grad-mint-lime"] .btn-primary { background: linear-gradient(135deg, #22c55e, #10b981, #0d9488); border: none; color: #fff; }
+
+/* 8. Magenta Vivo (#ff1f7a -> #ec4899 -> #b81466) */
+[data-theme="light"][data-theme-style="grad-electric-magenta"] {
+    --bg-color: #fff2f7;
+    --card-bg: #ffffff;
+    --surface-overlay-bg: rgba(255, 255, 255, 0.94);
+    --surface-overlay-sub: rgba(255, 234, 244, 0.94);
+    --secondary-color: #ffebf4;
+    --text-color: #361224;
+    --text-muted: #7f5369;
+    --border-color: #f5cde0;
+    --primary-color: #db2777;
+    --primary-hover: #be185d;
+    --purple-color: #ec4899;
+    --card-accent-gradient: linear-gradient(90deg, #ff1f7a, #ec4899, #b81466);
+}
+[data-theme="light"][data-theme-style="grad-electric-magenta"] body,
+[data-theme="light"][data-theme-style="grad-electric-magenta"] .main-content {
+    background: radial-gradient(circle at 10% 10%, rgba(255, 31, 122, 0.12), transparent 36%), radial-gradient(circle at 90% 85%, rgba(184, 20, 102, 0.10), transparent 38%), #fff2f7;
+}
+[data-theme="light"][data-theme-style="grad-electric-magenta"] .sidebar { background: linear-gradient(180deg, #ffffff 0%, #ffedf5 100%); border-right: 1px solid #f5cde0; }
+[data-theme="light"][data-theme-style="grad-electric-magenta"] .topbar { background: rgba(255, 255, 255, 0.88); border-bottom: 1px solid #f5cde0; }
+[data-theme="light"][data-theme-style="grad-electric-magenta"] .btn-primary { background: linear-gradient(135deg, #ff1f7a, #db2777, #b81466); border: none; color: #fff; }
+
+/* 9. Orquídea Real (#4f46e5 -> #8b5cf6 -> #d946ef) */
+[data-theme="light"][data-theme-style="grad-royal-orchid"] {
+    --bg-color: #f5f3ff;
+    --card-bg: #ffffff;
+    --surface-overlay-bg: rgba(255, 255, 255, 0.94);
+    --surface-overlay-sub: rgba(241, 237, 255, 0.94);
+    --secondary-color: #f0ecff;
+    --text-color: #211842;
+    --text-muted: #655b8a;
+    --border-color: #dfd7fd;
+    --primary-color: #6d28d9;
+    --primary-hover: #5b21b6;
+    --purple-color: #d946ef;
+    --card-accent-gradient: linear-gradient(90deg, #4f46e5, #8b5cf6, #d946ef);
+}
+[data-theme="light"][data-theme-style="grad-royal-orchid"] body,
+[data-theme="light"][data-theme-style="grad-royal-orchid"] .main-content {
+    background: radial-gradient(circle at 10% 10%, rgba(79, 70, 229, 0.12), transparent 36%), radial-gradient(circle at 90% 85%, rgba(217, 70, 239, 0.12), transparent 38%), #f5f3ff;
+}
+[data-theme="light"][data-theme-style="grad-royal-orchid"] .sidebar { background: linear-gradient(180deg, #f3f1ff 0%, #fcf0ff 100%); border-right: 1px solid #dfd7fd; }
+[data-theme="light"][data-theme-style="grad-royal-orchid"] .topbar { background: rgba(255, 255, 255, 0.88); border-bottom: 1px solid #dfd7fd; }
+[data-theme="light"][data-theme-style="grad-royal-orchid"] .btn-primary { background: linear-gradient(135deg, #4f46e5, #8b5cf6, #d946ef); border: none; color: #fff; }
+
+/* 10. Pôr do Sol Coral (#f59e0b -> #fb7185 -> #f97316) */
+[data-theme="light"][data-theme-style="grad-sunset-coral"] {
+    --bg-color: #fff6f1;
+    --card-bg: #ffffff;
+    --surface-overlay-bg: rgba(255, 255, 255, 0.94);
+    --surface-overlay-sub: rgba(255, 239, 232, 0.94);
+    --secondary-color: #ffefe8;
+    --text-color: #381e18;
+    --text-muted: #7f5a51;
+    --border-color: #f6d7cb;
+    --primary-color: #f97316;
+    --primary-hover: #ea580c;
+    --warning-color: #f59e0b;
+    --card-accent-gradient: linear-gradient(90deg, #f59e0b, #fb7185, #f97316);
+}
+[data-theme="light"][data-theme-style="grad-sunset-coral"] body,
+[data-theme="light"][data-theme-style="grad-sunset-coral"] .main-content {
+    background: radial-gradient(circle at 10% 10%, rgba(245, 158, 11, 0.14), transparent 36%), radial-gradient(circle at 90% 85%, rgba(251, 113, 133, 0.14), transparent 38%), #fff6f1;
+}
+[data-theme="light"][data-theme-style="grad-sunset-coral"] .sidebar { background: linear-gradient(180deg, #fffaf0 0%, #fff0f1 100%); border-right: 1px solid #f6d7cb; }
+[data-theme="light"][data-theme-style="grad-sunset-coral"] .topbar { background: rgba(255, 255, 255, 0.88); border-bottom: 1px solid #f6d7cb; }
+[data-theme="light"][data-theme-style="grad-sunset-coral"] .btn-primary { background: linear-gradient(135deg, #f59e0b, #fb7185, #f97316); border: none; color: #fff; }
+
+/* 11. Jade Fresco (#84cc16 -> #22c55e -> #0f9f8f) */
+[data-theme="light"][data-theme-style="grad-fresh-jade"] {
+    --bg-color: #f2faf2;
+    --card-bg: #ffffff;
+    --surface-overlay-bg: rgba(255, 255, 255, 0.94);
+    --surface-overlay-sub: rgba(233, 248, 234, 0.94);
+    --secondary-color: #e9f7ea;
+    --text-color: #16301e;
+    --text-muted: #52725b;
+    --border-color: #cae8cf;
+    --primary-color: #16a34a;
+    --primary-hover: #15803d;
+    --success-color: #10b981;
+    --card-accent-gradient: linear-gradient(90deg, #84cc16, #22c55e, #0f9f8f);
+}
+[data-theme="light"][data-theme-style="grad-fresh-jade"] body,
+[data-theme="light"][data-theme-style="grad-fresh-jade"] .main-content {
+    background: radial-gradient(circle at 10% 10%, rgba(132, 204, 22, 0.14), transparent 36%), radial-gradient(circle at 90% 85%, rgba(15, 159, 143, 0.12), transparent 38%), #f2faf2;
+}
+[data-theme="light"][data-theme-style="grad-fresh-jade"] .sidebar { background: linear-gradient(180deg, #f6fcf1 0%, #ebf9f5 100%); border-right: 1px solid #cae8cf; }
+[data-theme="light"][data-theme-style="grad-fresh-jade"] .topbar { background: rgba(255, 255, 255, 0.88); border-bottom: 1px solid #cae8cf; }
+[data-theme="light"][data-theme-style="grad-fresh-jade"] .btn-primary { background: linear-gradient(135deg, #65a30d, #16a34a, #0f9f8f); border: none; color: #fff; }
+
+/* 12. Ameixa Fúcsia (#701a75 -> #c026d3 -> #db2777) */
+[data-theme="light"][data-theme-style="grad-berry-plum"] {
+    --bg-color: #faf2f9;
+    --card-bg: #ffffff;
+    --surface-overlay-bg: rgba(255, 255, 255, 0.94);
+    --surface-overlay-sub: rgba(248, 234, 247, 0.94);
+    --secondary-color: #f6eaf5;
+    --text-color: #30132f;
+    --text-muted: #765274;
+    --border-color: #ead0e8;
+    --primary-color: #a21caf;
+    --primary-hover: #86198f;
+    --purple-color: #c026d3;
+    --card-accent-gradient: linear-gradient(90deg, #701a75, #c026d3, #db2777);
+}
+[data-theme="light"][data-theme-style="grad-berry-plum"] body,
+[data-theme="light"][data-theme-style="grad-berry-plum"] .main-content {
+    background: radial-gradient(circle at 10% 10%, rgba(112, 26, 117, 0.10), transparent 36%), radial-gradient(circle at 90% 85%, rgba(219, 39, 119, 0.12), transparent 38%), #faf2f9;
+}
+[data-theme="light"][data-theme-style="grad-berry-plum"] .sidebar { background: linear-gradient(180deg, #f9f0fa 0%, #fff0f6 100%); border-right: 1px solid #ead0e8; }
+[data-theme="light"][data-theme-style="grad-berry-plum"] .topbar { background: rgba(255, 255, 255, 0.88); border-bottom: 1px solid #ead0e8; }
+[data-theme="light"][data-theme-style="grad-berry-plum"] .btn-primary { background: linear-gradient(135deg, #701a75, #c026d3, #db2777); border: none; color: #fff; }
+
+/* ── 🌙 TEMA ESCURO 4: Obsidian Pink (Ref. Carvão Profundo & Neon Magenta) ── */
+[data-theme="dark"][data-theme-style="obsidian-pink"] {
+    --bg-color: #0b0b0e;
+    --card-bg: #16161b;
+    --surface-overlay-bg: rgba(22, 22, 27, 0.94);
+    --surface-overlay-sub: rgba(31, 31, 38, 0.94);
+    --secondary-color: #1f1f26;
+    --text-color: #f6f6f9;
+    --text-muted: #9898a6;
+    --border-color: rgba(255, 0, 122, 0.24);
+    --primary-color: #ff007a;
+    --primary-hover: #d60066;
+    --success-color: #10b981;
+    --info-color: #ff3b9a;
+    --warning-color: #f59e0b;
+    --danger-color: #ff2e6d;
+    --purple-color: #ff1e8e;
+    --card-accent-gradient: linear-gradient(90deg, #ff007a, #ff3b9a, #c80064);
+    --shadow-sm: 6px 6px 16px rgba(0, 0, 0, 0.65), -1px -1px 6px rgba(255, 255, 255, 0.03);
+    --shadow-md: 10px 10px 26px rgba(0, 0, 0, 0.72), 0 0 18px rgba(255, 0, 122, 0.14);
+    --shadow-lg: 0 18px 40px rgba(0, 0, 0, 0.80), 0 0 26px rgba(255, 0, 122, 0.20);
+}
+[data-theme="dark"][data-theme-style="obsidian-pink"] body,
+[data-theme="dark"][data-theme-style="obsidian-pink"] .main-content {
+    background:
+        radial-gradient(circle at 86% 12%, rgba(255, 0, 122, 0.12), transparent 36%),
+        radial-gradient(circle at 12% 88%, rgba(200, 0, 100, 0.08), transparent 38%),
+        #0b0b0e;
+    background-attachment: fixed;
+}
+[data-theme="dark"][data-theme-style="obsidian-pink"] .sidebar {
+    background: linear-gradient(180deg, #121216 0%, #0d0d10 100%);
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+[data-theme="dark"][data-theme-style="obsidian-pink"] .topbar {
+    background: rgba(15, 15, 19, 0.92);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+[data-theme="dark"][data-theme-style="obsidian-pink"] .panel,
+[data-theme="dark"][data-theme-style="obsidian-pink"] .stat-card,
+[data-theme="dark"][data-theme-style="obsidian-pink"] .metric-card,
+[data-theme="dark"][data-theme-style="obsidian-pink"] .clt-collapsible-panel,
+[data-theme="dark"][data-theme-style="obsidian-pink"] .adm-collapsible-panel,
+[data-theme="dark"][data-theme-style="obsidian-pink"] .users-panel {
+    background: #16161b;
+    border-color: rgba(255, 255, 255, 0.07);
+}
+[data-theme="dark"][data-theme-style="obsidian-pink"] .sidebar .nav-item.active {
+    background: linear-gradient(135deg, #ff007a, #c80064);
+    color: #fff;
+    box-shadow: 0 0 20px rgba(255, 0, 122, 0.45);
+}
+[data-theme="dark"][data-theme-style="obsidian-pink"] .btn-primary {
+    background: linear-gradient(135deg, #ff007a, #d60066);
+    border: none;
+    color: #fff;
+    box-shadow: 0 0 18px rgba(255, 0, 122, 0.40);
+}
+
+/* ============================================================================
    CARDS MODERNOS DE FUNCIONÁRIOS (Desktop, Tablet & Mobile)
    Mesmo padrão executivo de Painel Admin e Configurações
    ============================================================================ */
