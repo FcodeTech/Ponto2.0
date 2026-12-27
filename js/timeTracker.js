@@ -1,13 +1,17 @@
 // js/timeTracker.js
 
-let editingRecordId       = null;
-let currentDayRecordId    = null;
-let flexPausaCount        = 0; // counter for unique IDs in flex mode
-let simpleExtraPausaCount = 0; // counter for extra pauses in standard mode
-let _isSavingPonto        = false;
+let editingRecordId           = null;
+let currentDayRecordId        = null;
+let currentDayCompletedRecord = null;
+let currentDayPartialRecord   = null;
+let flexPausaCount            = 0; // counter for unique IDs in flex mode
+let simpleExtraPausaCount     = 0; // counter for extra pauses in standard mode
+let _isSavingPonto            = false;
+let _lastAutoSaveTimestamp    = 0;
+let _saidaBlurTimer           = null;
 
 // Helper to clear time inputs automatically
-function clearTimeInputs() {
+function clearTimeInputs(keepSummary = false) {
     if (editingRecordId) return; // Não limpa em modo de edição
     ['ponto-entrada', 'ponto-pausa', 'ponto-retorno', 'ponto-saida'].forEach(id => {
         const el = document.getElementById(id);
@@ -25,9 +29,31 @@ function clearTimeInputs() {
         extraContainer.innerHTML = '';
         simpleExtraPausaCount = 0;
     }
-    updateDayStatusBanner(null, null);
-    const cards = document.getElementById('resultados-dia-cards');
-    if (cards) cards.style.display = 'none';
+    if (!keepSummary) {
+        updateDayStatusBanner(null, null);
+        const cards = document.getElementById('resultados-dia-cards');
+        if (cards) cards.style.display = 'none';
+    }
+}
+
+function resetInputsReadyForNextRecord(keepSummary = true) {
+    if (editingRecordId) return;
+    clearTimeInputs(keepSummary);
+    const jornadaAtual = document.getElementById('ponto-jornada')?.value;
+    if (jornadaAtual === '7h20flex' && typeof addFlexPausa === 'function') {
+        addFlexPausa('', '');
+    }
+}
+
+function notifyExistingCompletedDay(completedRec) {
+    const rec = completedRec || currentDayCompletedRecord;
+    resetInputsReadyForNextRecord(true);
+    if (rec) {
+        const calc = calculateDay(rec);
+        updateDayStatusBanner(rec, calc, { alreadyExistsNotice: true });
+        showDayResultCards(calc);
+    }
+    showToast('Já existe registro finalizado neste dia. Só é possível editar o registro existente.', 'warning');
 }
 
 // Pre-fill Date
@@ -146,17 +172,26 @@ function populatePausesInDOM(record) {
 async function loadDayRecordForDate(dateStr) {
     if (!currentUser || !dateStr || editingRecordId) return;
     try {
-        const existing = await db.timeRecords
+        const dayRecords = await db.timeRecords
             .where({ userId: currentUser.id, date: dateStr })
-            .first();
+            .toArray();
+
+        const completed = Array.isArray(dayRecords)
+            ? dayRecords.find(r => r && r.entrada && r.saida)
+            : null;
+        const existing = completed || (Array.isArray(dayRecords) ? dayRecords[0] : null);
 
         if (!existing) {
             currentDayRecordId = null;
-            clearTimeInputs();
+            currentDayCompletedRecord = null;
+            currentDayPartialRecord = null;
+            clearTimeInputs(false);
+            const jornadaAtual = document.getElementById('ponto-jornada')?.value;
+            if (jornadaAtual === '7h20flex' && typeof addFlexPausa === 'function') {
+                addFlexPausa('', '');
+            }
             return;
         }
-
-        currentDayRecordId = existing.id;
 
         const jornadaEl   = document.getElementById('ponto-jornada');
         const tipoExtraEl = document.getElementById('ponto-tipo-extra');
@@ -168,20 +203,33 @@ async function loadDayRecordForDate(dateStr) {
             jornadaEl.dispatchEvent(new Event('change'));
         }
         if (tipoExtraEl && existing.tipoExtra) tipoExtraEl.value = existing.tipoExtra;
+
+        const calc = calculateDay(existing);
+
+        // Se o dia já está finalizado (Entrada + Saída), mantém todos os inputs limpos e bloqueia novo registro duplicado
+        if (existing.entrada && existing.saida) {
+            currentDayRecordId = null;
+            currentDayCompletedRecord = existing;
+            currentDayPartialRecord = null;
+            resetInputsReadyForNextRecord(true);
+            updateDayStatusBanner(existing, calc, { alreadyExistsNotice: true });
+            showDayResultCards(calc);
+            return;
+        }
+
+        // Registro parcial em andamento: carrega os horários parciais para permitir concluir o dia
+        currentDayRecordId = existing.id;
+        currentDayCompletedRecord = null;
+        currentDayPartialRecord = existing;
+
         if (entradaEl) entradaEl.value = existing.entrada || '';
         if (saidaEl)   saidaEl.value   = existing.saida   || '';
 
         populatePausesInDOM(existing);
-
-        const calc = calculateDay(existing);
         updateDayStatusBanner(existing, calc);
 
-        if (existing.entrada && existing.saida) {
-            showDayResultCards(calc);
-        } else {
-            const cards = document.getElementById('resultados-dia-cards');
-            if (cards) cards.style.display = 'none';
-        }
+        const cards = document.getElementById('resultados-dia-cards');
+        if (cards) cards.style.display = 'none';
     } catch (e) {
         console.warn('[Ponto] Aviso ao carregar registro do dia:', e);
     }
@@ -316,10 +364,23 @@ if (pontoTipoExtraEl) {
 }
 
 function previewCurrentDayCalc() {
+    if (!editingRecordId && currentDayCompletedRecord) {
+        const calcDone = calculateDay(currentDayCompletedRecord);
+        updateDayStatusBanner(currentDayCompletedRecord, calcDone, { alreadyExistsNotice: true });
+        showDayResultCards(calcDone);
+        return;
+    }
+
     const entrada = document.getElementById('ponto-entrada')?.value || '';
     const saida   = document.getElementById('ponto-saida')?.value   || '';
     const rec     = buildRecordFromDOM();
     if (!rec) return;
+
+    if (!editingRecordId && !hasAnyTimeField(rec) && currentDayPartialRecord) {
+        const calcPartial = calculateDay(currentDayPartialRecord);
+        updateDayStatusBanner(currentDayPartialRecord, calcPartial);
+        return;
+    }
 
     const calc = calculateDay(rec);
     updateDayStatusBanner(rec, calc);
@@ -388,8 +449,12 @@ function addSimpleExtraPausa(pausaVal = '', retornoVal = '') {
             previewCurrentDayCalc();
         }
     });
-    wrapper.querySelector('.extra-simple-pausa-in').addEventListener('input', previewCurrentDayCalc);
-    wrapper.querySelector('.extra-simple-retorno-in').addEventListener('input', previewCurrentDayCalc);
+    wrapper.querySelectorAll('input[type="time"]').forEach(inp => {
+        inp.addEventListener('input', previewCurrentDayCalc);
+        inp.addEventListener('change', (ev) => {
+            if (!editingRecordId && currentDayCompletedRecord && ev.target.value) notifyExistingCompletedDay();
+        });
+    });
 
     container.appendChild(wrapper);
 }
@@ -433,7 +498,13 @@ function getSimpleAllPauses() {
     return pairs;
 }
 
-document.getElementById('btn-add-pausa-extra')?.addEventListener('click', () => addSimpleExtraPausa());
+document.getElementById('btn-add-pausa-extra')?.addEventListener('click', () => {
+    if (!editingRecordId && currentDayCompletedRecord) {
+        notifyExistingCompletedDay();
+        return;
+    }
+    addSimpleExtraPausa();
+});
 
 // ─────────────────────────────────────────────
 // PAUSAS FLEXÍVEIS — funções dinâmicas
@@ -473,6 +544,13 @@ function addFlexPausa(pausaVal = '', retornoVal = '') {
         </div>
     `;
 
+    wrapper.querySelectorAll('input[type="time"]').forEach(inp => {
+        inp.addEventListener('input', previewCurrentDayCalc);
+        inp.addEventListener('change', (ev) => {
+            if (!editingRecordId && currentDayCompletedRecord && ev.target.value) notifyExistingCompletedDay();
+        });
+    });
+
     container.appendChild(wrapper);
 }
 
@@ -484,6 +562,10 @@ function removeFlexPausa(idx) {
 
 /** Define a hora atual em um input flex e salva automaticamente no Supabase */
 async function setFlexTime(inputId) {
+    if (!editingRecordId && currentDayCompletedRecord) {
+        notifyExistingCompletedDay();
+        return;
+    }
     const el = document.getElementById(inputId);
     if (el && !el.disabled) {
         const now = new Date();
@@ -511,10 +593,20 @@ function getFlexPausas() {
 }
 
 // Botao Adicionar Pausa (modo flex)
-document.getElementById('btn-add-pausa')?.addEventListener('click', () => addFlexPausa());
+document.getElementById('btn-add-pausa')?.addEventListener('click', () => {
+    if (!editingRecordId && currentDayCompletedRecord) {
+        notifyExistingCompletedDay();
+        return;
+    }
+    addFlexPausa();
+});
 
 // Botao Remover Última Pausa (modo flex)
 document.getElementById('btn-remove-pausa')?.addEventListener('click', async () => {
+    if (!editingRecordId && currentDayCompletedRecord) {
+        notifyExistingCompletedDay();
+        return;
+    }
     const container = document.getElementById('pausas-flexiveis-container');
     if (container && container.lastElementChild) {
         container.lastElementChild.remove();
@@ -529,11 +621,18 @@ document.getElementById('btn-remove-pausa')?.addEventListener('click', async () 
 
 // Helpers para botões individuais de registro (preenchem hora atual e salvam imediatamente no Supabase)
 async function setCurrentTime(inputId, label) {
+    if (!editingRecordId && currentDayCompletedRecord) {
+        notifyExistingCompletedDay();
+        return;
+    }
     const el = document.getElementById(inputId);
     if (el && !el.disabled) {
         const now = new Date();
         el.value = now.toTimeString().substring(0, 5);
-        await persistCurrentDayRecord(label || 'Horário');
+        const isSaida = (inputId === 'ponto-saida');
+        await persistCurrentDayRecord(label || 'Horário', {
+            clearOnComplete: isSaida
+        });
     }
 }
 document.getElementById('btn-reg-entrada')?.addEventListener('click',  () => setCurrentTime('ponto-entrada', 'Entrada'));
@@ -541,10 +640,53 @@ document.getElementById('btn-reg-pausa')?.addEventListener('click',    () => set
 document.getElementById('btn-reg-retorno')?.addEventListener('click',  () => setCurrentTime('ponto-retorno', 'Retorno 1'));
 document.getElementById('btn-reg-saida')?.addEventListener('click',    () => setCurrentTime('ponto-saida',   'Saída'));
 
-// Preview ao vivo ao digitar manualmente nos inputs principais
+// Preview ao vivo ao digitar manualmente nos inputs principais + bloqueio em dia já finalizado
 ['ponto-entrada', 'ponto-pausa', 'ponto-retorno', 'ponto-saida'].forEach(id => {
-    document.getElementById(id)?.addEventListener('input', previewCurrentDayCalc);
+    const inputEl = document.getElementById(id);
+    if (!inputEl) return;
+    inputEl.addEventListener('input', previewCurrentDayCalc);
+    if (id !== 'ponto-saida') {
+        inputEl.addEventListener('change', (ev) => {
+            if (!editingRecordId && currentDayCompletedRecord && ev.target.value) {
+                notifyExistingCompletedDay();
+            }
+        });
+    }
 });
+
+// Auto-save + limpeza automática ao confirmar manualmente o campo de Saída
+const pontoSaidaInput = document.getElementById('ponto-saida');
+if (pontoSaidaInput) {
+    pontoSaidaInput.addEventListener('blur', (ev) => {
+        if (editingRecordId) return;
+        const rel = ev && ev.relatedTarget;
+        if (rel && typeof rel.closest === 'function' && rel.closest('#btn-save-ponto, #btn-reg-saida')) {
+            return; // deixa o clique do botão tratar o salvamento uma única vez
+        }
+        if (_saidaBlurTimer) clearTimeout(_saidaBlurTimer);
+        _saidaBlurTimer = setTimeout(async () => {
+            _saidaBlurTimer = null;
+            if (editingRecordId || _isSavingPonto) return;
+            const saidaVal = document.getElementById('ponto-saida')?.value || '';
+            if (!/^\d{2}:\d{2}$/.test(saidaVal)) return;
+
+            if (currentDayCompletedRecord) {
+                notifyExistingCompletedDay();
+                return;
+            }
+
+            const entradaVal = document.getElementById('ponto-entrada')?.value
+                || (currentDayPartialRecord && currentDayPartialRecord.entrada)
+                || '';
+            if (!/^\d{2}:\d{2}$/.test(entradaVal)) return;
+
+            await persistCurrentDayRecord('Saída', {
+                clearOnComplete: true,
+                fromAutoBlur: true
+            });
+        }, 180);
+    });
+}
 
 
 // Helper: Time to Minutes
@@ -754,7 +896,7 @@ function buildRecordFromDOM() {
     };
 }
 
-function updateDayStatusBanner(record, calc) {
+function updateDayStatusBanner(record, calc, bannerOpts = {}) {
     const banner = document.getElementById('ponto-status-banner');
     if (!banner) return;
 
@@ -776,17 +918,53 @@ function updateDayStatusBanner(record, calc) {
     const summaryHtml = parts.join(' • ');
 
     banner.style.display = 'flex';
+    banner.style.justifyContent = 'space-between';
     if (isComplete) {
         banner.style.background = 'rgba(16, 185, 129, 0.12)';
         banner.style.borderLeft = '4px solid #10b981';
         banner.style.color      = 'var(--text-color)';
-        banner.innerHTML = `<i class="fa-solid fa-circle-check" style="color:#10b981;"></i> <span><strong>Dia completo e calculado</strong> — ${summaryHtml} (${calc?.horasTrab || '00:00'} trab.)</span>`;
+        const titleLabel = bannerOpts.alreadyExistsNotice
+            ? 'Registro já cadastrado neste dia (somente edição)'
+            : 'Dia completo e calculado';
+        const editBtnHtml = (!editingRecordId && record.id)
+            ? `<a href="registrar_ponto.html?editId=${encodeURIComponent(record.id)}" class="btn btn-warning" style="padding: 5px 12px; font-size: 0.8rem; border-radius: 6px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 600;">
+                   <i class="fa-solid fa-pen-to-square"></i> Editar Registro
+               </a>`
+            : '';
+        banner.innerHTML = `
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <i class="fa-solid fa-circle-check" style="color:#10b981;"></i>
+                <span><strong>${titleLabel}</strong> — ${summaryHtml} (${calc?.horasTrab || '00:00'} trab.)</span>
+            </div>
+            ${editBtnHtml}
+        `;
     } else {
         banner.style.background = 'rgba(245, 158, 11, 0.14)';
         banner.style.borderLeft = '4px solid #f59e0b';
         banner.style.color      = 'var(--text-color)';
-        banner.innerHTML = `<i class="fa-solid fa-clock" style="color:#f59e0b;"></i> <span><strong>Em andamento</strong> — ${summaryHtml || 'Registro parcial'} • Preencha Entrada e Saída para finalizar o cálculo.</span>`;
+        banner.innerHTML = `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><i class="fa-solid fa-clock" style="color:#f59e0b;"></i> <span><strong>Em andamento</strong> — ${summaryHtml || 'Registro parcial'} • Preencha Entrada e Saída para finalizar o cálculo.</span></div>`;
     }
+}
+
+function mergeWithPartialRecord(domRecord, partialRec) {
+    if (!partialRec) return domRecord;
+    const merged = { ...domRecord };
+    if (!merged.entrada && partialRec.entrada) merged.entrada = partialRec.entrada;
+    if (!merged.saida   && partialRec.saida)   merged.saida   = partialRec.saida;
+
+    const domHasPauses = (Array.isArray(merged.pausas) && merged.pausas.length > 0) || merged.pausa || merged.retorno;
+    if (!domHasPauses) {
+        if (Array.isArray(partialRec.pausas) && partialRec.pausas.length > 0) {
+            merged.pausas  = partialRec.pausas;
+            merged.pausa   = partialRec.pausas[0]?.pausa   || partialRec.pausa   || null;
+            merged.retorno = partialRec.pausas[0]?.retorno || partialRec.retorno || null;
+        } else if (partialRec.pausa || partialRec.retorno) {
+            merged.pausa   = partialRec.pausa   || null;
+            merged.retorno = partialRec.retorno || null;
+            merged.pausas  = [{ pausa: merged.pausa, retorno: merged.retorno }];
+        }
+    }
+    return merged;
 }
 
 async function persistCurrentDayRecord(sourceLabel = 'Registro', opts = {}) {
@@ -795,9 +973,25 @@ async function persistCurrentDayRecord(sourceLabel = 'Registro', opts = {}) {
         return;
     }
 
-    const record = buildRecordFromDOM();
+    if (_saidaBlurTimer && !opts.fromAutoBlur) {
+        clearTimeout(_saidaBlurTimer);
+        _saidaBlurTimer = null;
+    }
+
+    let record = buildRecordFromDOM();
     if (!record) {
         showToast('Selecione uma data.', 'warning');
+        return;
+    }
+
+    // Se o clique no botão "Salvar Registro do Dia" ocorreu logo após o auto-save do campo Saída, não exibe falso aviso
+    if (!editingRecordId && opts.fromSaveButton && !hasAnyTimeField(record) && (Date.now() - _lastAutoSaveTimestamp < 2000) && currentDayCompletedRecord) {
+        return;
+    }
+
+    // Bloqueio imediato se a data selecionada já possui registro finalizado (fora do modo Edição)
+    if (!editingRecordId && currentDayCompletedRecord && currentDayCompletedRecord.date === record.date) {
+        notifyExistingCompletedDay(currentDayCompletedRecord);
         return;
     }
 
@@ -811,9 +1005,6 @@ async function persistCurrentDayRecord(sourceLabel = 'Registro', opts = {}) {
     if (_isSavingPonto) return;
     _isSavingPonto = true;
 
-    const calc = calculateDay(record);
-    record.calc = calc;
-
     const btnSavePontoEl = document.getElementById('btn-save-ponto');
     const originalText = btnSavePontoEl ? btnSavePontoEl.innerHTML : '';
     if (btnSavePontoEl && opts.showButtonSpinner) {
@@ -824,10 +1015,12 @@ async function persistCurrentDayRecord(sourceLabel = 'Registro', opts = {}) {
     try {
         // Modo de edição via URL ?editId=UUID
         if (editingRecordId) {
+            const calcEdit = calculateDay(record);
+            record.calc = calcEdit;
             record.id = editingRecordId;
             await db.timeRecords.put(record);
-            updateDayStatusBanner(record, calc);
-            if (record.entrada && record.saida) showDayResultCards(calc);
+            updateDayStatusBanner(record, calcEdit);
+            if (record.entrada && record.saida) showDayResultCards(calcEdit);
             showToast('Registro atualizado com sucesso!', 'success');
             if (opts.forceRedirectIfEdit) {
                 setTimeout(() => {
@@ -837,33 +1030,71 @@ async function persistCurrentDayRecord(sourceLabel = 'Registro', opts = {}) {
             return;
         }
 
-        // Busca registro existente na data (reaproveita ID em memória ou consulta Supabase)
-        let targetId = currentDayRecordId;
-        if (!targetId) {
-            const existing = await db.timeRecords
-                .where({ userId: currentUser.id, date: record.date })
-                .first();
-            if (existing) targetId = existing.id;
+        // Consulta registros existentes da data no Supabase para garantir que não haja duplicação nem perda de batidas parciais
+        const dayRecords = await db.timeRecords
+            .where({ userId: currentUser.id, date: record.date })
+            .toArray();
+        const completedInDb = Array.isArray(dayRecords)
+            ? dayRecords.find(r => r && r.entrada && r.saida)
+            : null;
+
+        if (completedInDb) {
+            currentDayRecordId = null;
+            currentDayCompletedRecord = completedInDb;
+            currentDayPartialRecord = null;
+            notifyExistingCompletedDay(completedInDb);
+            return;
         }
 
+        const partialInDb = Array.isArray(dayRecords)
+            ? dayRecords.find(r => r && !(r.entrada && r.saida))
+            : null;
+        const basePartial = partialInDb || (currentDayPartialRecord && currentDayPartialRecord.date === record.date ? currentDayPartialRecord : null);
+
+        if (basePartial) {
+            record = mergeWithPartialRecord(record, basePartial);
+        }
+
+        const calc = calculateDay(record);
+        record.calc = calc;
+
+        let targetId = currentDayRecordId || (partialInDb ? partialInDb.id : null);
         if (targetId) {
             record.id = targetId;
             await db.timeRecords.put(record);
-            currentDayRecordId = targetId;
         } else {
             const newId = await db.timeRecords.add(record);
-            if (newId) currentDayRecordId = newId;
+            if (newId) {
+                targetId = newId;
+                record.id = newId;
+            }
         }
 
-        updateDayStatusBanner(record, calc);
+        const isNowComplete = !!(record.entrada && record.saida);
 
-        if (record.entrada && record.saida) {
+        if (isNowComplete) {
+            currentDayCompletedRecord = { ...record, id: targetId };
+            currentDayRecordId = null;
+            currentDayPartialRecord = null;
+            if (opts.fromAutoBlur) {
+                _lastAutoSaveTimestamp = Date.now();
+            }
+            updateDayStatusBanner(currentDayCompletedRecord, calc, { alreadyExistsNotice: true });
             showDayResultCards(calc);
             showToast(`${sourceLabel} salvo! Dia finalizado e calculado.`, 'success');
+            // Sempre limpa os inputs ao finalizar o dia (seja via Saída automática, Registrar Saída ou Salvar Registro do Dia)
+            resetInputsReadyForNextRecord(true);
         } else {
+            currentDayRecordId = targetId;
+            currentDayCompletedRecord = null;
+            currentDayPartialRecord = { ...record, id: targetId };
+            updateDayStatusBanner(record, calc);
             const cards = document.getElementById('resultados-dia-cards');
             if (cards) cards.style.display = 'none';
             showToast(`${sourceLabel} salvo! Registro em andamento.`, 'info');
+            if (opts.clearAfterSave) {
+                resetInputsReadyForNextRecord(true);
+            }
         }
 
         updateDashboardStats();
@@ -886,7 +1117,9 @@ if (btnSavePonto) {
     btnSavePonto.addEventListener('click', async () => {
         await persistCurrentDayRecord('Registro do dia', {
             showButtonSpinner: true,
-            forceRedirectIfEdit: true
+            forceRedirectIfEdit: true,
+            clearAfterSave: true,
+            fromSaveButton: true
         });
     });
 }
