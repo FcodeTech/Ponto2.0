@@ -15,11 +15,58 @@ window.initAdminPanel = async function () {
     }
 
     await renderAdminMetrics();
+    bindAdminAccordionPanels();
     await initAdminJornadasCard();
     await renderUsersTable();
     await initAdminPermissionsCard();
     bindAdminSearch();
 };
+
+// ─────────────────────────────────────────────
+// CARDS RECOLHÍVEIS (ACCORDION) — JORNADAS & PERMISSÕES
+// ─────────────────────────────────────────────
+let _accordionsBound = false;
+
+function setAccordionPanelOpen(panelId, isOpen) {
+    const panel = document.getElementById(panelId);
+    if (!panel) return;
+    panel.classList.toggle('is-open', !!isOpen);
+
+    const trigger = panel.querySelector('.adm-accordion-trigger');
+    if (trigger) {
+        trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        const label = trigger.querySelector('.adm-accordion-label');
+        if (label) label.textContent = isOpen ? 'Recolher' : 'Expandir';
+    }
+}
+
+function bindAdminAccordionPanels() {
+    if (_accordionsBound) return;
+    _accordionsBound = true;
+
+    ['adm-jornadas-panel', 'adm-permissions-panel'].forEach(panelId => {
+        const panel = document.getElementById(panelId);
+        if (!panel) return;
+        const trigger = panel.querySelector('.adm-accordion-trigger');
+        if (!trigger) return;
+
+        const toggle = () => {
+            const willOpen = !panel.classList.contains('is-open');
+            setAccordionPanelOpen(panelId, willOpen);
+        };
+
+        trigger.addEventListener('click', toggle);
+        trigger.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggle();
+            }
+        });
+
+        // Garante estado inicial recolhido e rótulo consistente
+        setAccordionPanelOpen(panelId, false);
+    });
+}
 
 // ─────────────────────────────────────────────
 // MÉTRICAS DE RESUMO
@@ -801,6 +848,9 @@ window.focusUserPermissions = function (userId) {
     const panel = document.getElementById('adm-permissions-panel');
     const selectEl = document.getElementById('perms-user-select');
     if (!panel || !selectEl) return;
+
+    // Abre o card recolhível automaticamente ao clicar no atalho da tabela
+    setAccordionPanelOpen('adm-permissions-panel', true);
 
     selectEl.value = String(userId);
     _loadSelectedUserPermsIntoCard(userId);

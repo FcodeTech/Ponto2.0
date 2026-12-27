@@ -835,6 +835,86 @@
             font-size: 0.9rem;
         }
 
+        /* ── Acordeão / Menu Recolhível (Jornadas & Permissões) ──────────── */
+        .adm-collapsible-panel .adm-accordion-trigger {
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.2s ease;
+        }
+        .adm-collapsible-panel .adm-accordion-trigger:hover {
+            filter: brightness(0.98);
+        }
+        [data-theme="dark"] .adm-collapsible-panel .adm-accordion-trigger:hover {
+            filter: brightness(1.06);
+        }
+        .adm-collapsible-panel:not(.is-open) .jornadas-panel-header,
+        .adm-collapsible-panel:not(.is-open) .perms-panel-header {
+            border-bottom-color: transparent;
+        }
+        .adm-accordion-toggle-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            background: var(--secondary-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            flex-shrink: 0;
+            transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+        }
+        .adm-collapsible-panel.is-open .adm-accordion-toggle-pill {
+            background: color-mix(in srgb, var(--primary-color) 12%, var(--card-bg));
+            border-color: color-mix(in srgb, var(--primary-color) 40%, var(--border-color));
+            color: var(--primary-color);
+        }
+        .adm-accordion-toggle-pill i {
+            transition: transform 0.28s ease;
+        }
+        .adm-collapsible-panel.is-open .adm-accordion-toggle-pill i {
+            transform: rotate(180deg);
+        }
+        .adm-accordion-content {
+            display: grid;
+            grid-template-rows: 0fr;
+            opacity: 0;
+            transition: grid-template-rows 0.32s ease, opacity 0.24s ease;
+        }
+        .adm-collapsible-panel.is-open > .adm-accordion-content {
+            grid-template-rows: 1fr;
+            opacity: 1;
+        }
+        .adm-accordion-inner {
+            overflow: hidden;
+            min-height: 0;
+        }
+        .adm-accordion-actions-bar {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 14px 24px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--secondary-color);
+        }
+
+        @media (max-width: 768px) {
+            .adm-accordion-actions-bar {
+                padding: 12px 16px;
+                justify-content: stretch;
+            }
+            .adm-accordion-actions-bar button {
+                flex: 1;
+                justify-content: center;
+            }
+            .adm-accordion-toggle-pill {
+                align-self: flex-start;
+            }
+        }
+
         @media (max-width: 768px) {
             .admin-hero { flex-direction: column; align-items: flex-start; }
             .admin-hero-icon { display: none; }
@@ -961,8 +1041,8 @@
                     </div>
 
                     <!-- CARD DE JORNADAS DE TRABALHO EDITÁVEIS -->
-                    <div class="jornadas-admin-panel" id="adm-jornadas-panel">
-                        <div class="jornadas-panel-header">
+                    <div class="jornadas-admin-panel adm-collapsible-panel" id="adm-jornadas-panel">
+                        <div class="jornadas-panel-header adm-accordion-trigger" id="btn-toggle-jornadas" role="button" tabindex="0" aria-expanded="false" aria-controls="jornadas-accordion-body">
                             <div class="jornadas-header-info">
                                 <h3>
                                     <i class="fa-solid fa-clock-rotate-left"></i>
@@ -970,15 +1050,22 @@
                                 </h3>
                                 <p>Personalize livremente o valor de horas e minutos de cada jornada. As regras e cálculos de horas extras são mantidos automaticamente.</p>
                             </div>
-                            <div class="jornadas-header-actions">
-                                <button type="button" class="btn-jornada-reset" id="btn-reset-jornadas" title="Voltar todas as jornadas para os valores originais">
-                                    <i class="fa-solid fa-rotate-left"></i> Restaurar Padrão
-                                </button>
-                                <button type="button" class="btn-jornada-save" id="btn-save-jornadas">
-                                    <i class="fa-solid fa-floppy-disk"></i> Salvar Jornadas
-                                </button>
-                            </div>
+                            <span class="adm-accordion-toggle-pill" aria-hidden="true">
+                                <span class="adm-accordion-label">Expandir</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </span>
                         </div>
+
+                        <div class="adm-accordion-content" id="jornadas-accordion-body">
+                            <div class="adm-accordion-inner">
+                                <div class="adm-accordion-actions-bar">
+                                    <button type="button" class="btn-jornada-reset" id="btn-reset-jornadas" title="Voltar todas as jornadas para os valores originais">
+                                        <i class="fa-solid fa-rotate-left"></i> Restaurar Padrão
+                                    </button>
+                                    <button type="button" class="btn-jornada-save" id="btn-save-jornadas">
+                                        <i class="fa-solid fa-floppy-disk"></i> Salvar Jornadas
+                                    </button>
+                                </div>
 
                         <div class="jornadas-cards-grid">
                             <!-- 1. Jornada Normal (Padrão 8 Horas) -->
@@ -1180,11 +1267,13 @@
                                 As jornadas antigas permanecem inalteradas com divisor <strong>220</strong> e seus valores personalizados não são sobrescritos.
                             </div>
                         </div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- CARD DE PERMISSÕES DE MENUS POR USUÁRIO -->
-                    <div class="perms-admin-panel" id="adm-permissions-panel">
-                        <div class="perms-panel-header">
+                    <div class="perms-admin-panel adm-collapsible-panel" id="adm-permissions-panel">
+                        <div class="perms-panel-header adm-accordion-trigger" id="btn-toggle-permissions" role="button" tabindex="0" aria-expanded="false" aria-controls="permissions-accordion-body">
                             <div class="perms-header-title-row">
                                 <div class="perms-header-icon">
                                     <i class="fa-solid fa-user-shield"></i>
@@ -1197,18 +1286,25 @@
                                     <p>Conceda ou retire acesso aos menus do sistema para cada usuário comum. O <strong>Painel Admin</strong> permanece exclusivo de administradores.</p>
                                 </div>
                             </div>
-                            <div class="perms-header-actions">
-                                <button type="button" class="perms-btn" id="btn-perms-default" title="Aplicar conjunto padrão (5 menus básicos liberados)">
-                                    <i class="fa-solid fa-rotate-left"></i> Padrão
-                                </button>
-                                <button type="button" class="perms-btn" id="btn-perms-allow-all" title="Liberar todos os 9 menus para o usuário selecionado">
-                                    <i class="fa-solid fa-check-double"></i> Liberar Todos
-                                </button>
-                                <button type="button" class="perms-btn perms-btn-bulk" id="btn-perms-apply-all" title="Copiar estas permissões para todos os usuários comuns">
-                                    <i class="fa-solid fa-users-gear"></i> Aplicar a Todos
-                                </button>
-                            </div>
+                            <span class="adm-accordion-toggle-pill" aria-hidden="true">
+                                <span class="adm-accordion-label">Expandir</span>
+                                <i class="fa-solid fa-chevron-down"></i>
+                            </span>
                         </div>
+
+                        <div class="adm-accordion-content" id="permissions-accordion-body">
+                            <div class="adm-accordion-inner">
+                                <div class="adm-accordion-actions-bar">
+                                    <button type="button" class="perms-btn" id="btn-perms-default" title="Aplicar conjunto padrão (5 menus básicos liberados)">
+                                        <i class="fa-solid fa-rotate-left"></i> Padrão
+                                    </button>
+                                    <button type="button" class="perms-btn" id="btn-perms-allow-all" title="Liberar todos os 9 menus para o usuário selecionado">
+                                        <i class="fa-solid fa-check-double"></i> Liberar Todos
+                                    </button>
+                                    <button type="button" class="perms-btn perms-btn-bulk" id="btn-perms-apply-all" title="Copiar estas permissões para todos os usuários comuns">
+                                        <i class="fa-solid fa-users-gear"></i> Aplicar a Todos
+                                    </button>
+                                </div>
 
                         <div class="perms-user-bar">
                             <div class="perms-user-select-wrap">
@@ -1257,6 +1353,8 @@
                             <button type="button" class="perms-btn perms-btn-primary" id="btn-perms-save">
                                 <i class="fa-solid fa-floppy-disk"></i> Salvar Permissões
                             </button>
+                        </div>
+                            </div>
                         </div>
                     </div>
 
@@ -1357,7 +1455,7 @@
     <script src="js/db.js?v=3"></script>
     <script src="js/auth.js"></script>
     <script src="js/app.js?v=3"></script>
-    <script src="js/admin.js?v=3"></script>
+    <script src="js/admin.js?v=4"></script>
     <script>
         // Chama initAdminPanel após initDashboard restaurar a sessão
         const _origInit = window.initDashboard;
