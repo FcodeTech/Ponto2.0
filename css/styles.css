@@ -478,12 +478,9 @@ h1, h2, h3, h4 {
     border-bottom: 1px solid var(--border-color);
     justify-content: space-between;
 }
-.sidebar-header i.fa-clock { margin-right: 10px; }
-.sidebar-header .brand-logo {
-    border-radius: 50% !important;
-    width: 32px !important;
-    height: 32px !important;
-    object-fit: cover !important;
+.sidebar-header .brand-logo,
+.sidebar-header .brand-icon-default {
+    display: none !important;
 }
 .user-info {
     padding: 20px;

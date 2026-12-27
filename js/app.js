@@ -132,37 +132,19 @@ async function applyGlobalSettings() {
             financeFrame.addEventListener('load', syncFinance);
         }
 
-        // ── Logo ─────────────────────────────────────────────
-        // Suporta URL do Supabase Storage e base64 (legado)
-        const logoUrl = settings.logoUrl || 'favicon.png';
-
-        // Tela de login
-        const loginLogoImg = document.getElementById('login-logo');
-        if (loginLogoImg) {
-            loginLogoImg.src = logoUrl;
-            loginLogoImg.style.display = 'block';
-            const defaultIcon = document.querySelector('.login-default-icon');
-            if (defaultIcon) defaultIcon.style.display = 'none';
+        // ── Foto no Login (usa apenas a foto do perfil do usuário) ──
+        if (typeof window.applyLoginLogoAvatar === 'function') {
+            window.applyLoginLogoAvatar(typeof currentUser !== 'undefined' ? currentUser : null);
         }
 
-        // Sidebar (todas as páginas autenticadas)
+        // Sidebar: exibir SOMENTE o nome do App (sem foto/ícone ao lado do nome)
         document.querySelectorAll('.brand-logo').forEach(el => {
-            el.src = logoUrl;
-            el.style.display = 'inline-block';
+            el.src = '';
+            el.style.display = 'none';
         });
         document.querySelectorAll('.brand-icon-default').forEach(el => {
             el.style.display = 'none';
         });
-
-        // Preview na página de configurações
-        if (settings.logoUrl) {
-            const previewImg = document.getElementById('config-logo-preview');
-            const previewContainer = document.getElementById('config-logo-preview-container');
-            if (previewImg && previewContainer) {
-                previewImg.src = settings.logoUrl;
-                previewContainer.style.display = 'block';
-            }
-        }
 
         // ── Nome do Sistema ──────────────────────────────────
         const sysName = settings.systemName || 'PontoMax';
@@ -242,6 +224,9 @@ async function initDashboard() {
     // Set user details in Sidebar
     document.getElementById('sidebar-user-name').textContent = currentUser.name;
     document.getElementById('sidebar-user-role').textContent = currentUser.role === 'admin' ? 'Administrador' : 'Funcionário';
+    if (typeof window.syncLastUserAvatar === 'function') {
+        window.syncLastUserAvatar(currentUser);
+    }
     const sidebarAvatarEl = document.querySelector('.user-info .avatar');
     if (sidebarAvatarEl && typeof window.applyAvatarToElement === 'function') {
         window.applyAvatarToElement(sidebarAvatarEl, currentUser, 'icon');

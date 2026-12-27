@@ -40,21 +40,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             document.title = document.title.replace(/PontoMax|Ponto Eletrônico/g, sysName);
             document.querySelectorAll('.brand').forEach(el => el.textContent = sysName);
 
-            const logoUrl = settings.logoUrl || 'favicon.png';
-
-            // Logo na tela de login
-            const loginLogoImg = document.getElementById('login-logo');
-            if (loginLogoImg) {
-                loginLogoImg.src = logoUrl;
-                loginLogoImg.style.display = 'block';
-                const defaultIcon = document.querySelector('.login-default-icon');
-                if (defaultIcon) defaultIcon.style.display = 'none';
+            // Tela de login: exibe a foto do perfil do usuário (ou ícone padrão se não houver)
+            if (typeof window.applyLoginLogoAvatar === 'function') {
+                window.applyLoginLogoAvatar(currentUser);
             }
 
-            // Logo nas sidebars (outras páginas)
+            // Sidebar: exibir SOMENTE o nome do App (sem foto/ícone ao lado do nome)
             document.querySelectorAll('.brand-logo').forEach(el => {
-                el.src = logoUrl;
-                el.style.display = 'inline-block';
+                el.src = '';
+                el.style.display = 'none';
             });
             document.querySelectorAll('.brand-icon-default').forEach(el => {
                 el.style.display = 'none';
@@ -73,6 +67,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             // Buscar perfil do usuário na tabela users
             currentUser = await db.users.get(session.user.id);
             window.currentUser = currentUser;
+            if (currentUser && typeof window.syncLastUserAvatar === 'function') {
+                window.syncLastUserAvatar(currentUser);
+            }
 
             if (currentUser) {
                 if (currentUser.role !== 'admin' && currentUser.status !== 'approved') {
@@ -267,6 +264,9 @@ if (loginForm) {
 
             currentUser = await db.users.get(data.user.id);
             window.currentUser = currentUser;
+            if (currentUser && typeof window.syncLastUserAvatar === 'function') {
+                window.syncLastUserAvatar(currentUser);
+            }
             if (currentUser && currentUser.role !== 'admin' && currentUser.status !== 'approved') {
                 await _supabase.auth.signOut();
                 showToast('Sua conta está aguardando aprovação do administrador.', 'error');

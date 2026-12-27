@@ -1903,12 +1903,55 @@ window.applyAvatarToElement = function (el, user, fallbackMode = 'initials') {
     }
 };
 
+// Sincroniza a foto do último usuário logado para exibição na tela de login
+window.syncLastUserAvatar = function (user) {
+    try {
+        if (user && user.avatarUrl && String(user.avatarUrl).trim() !== '') {
+            localStorage.setItem('last_user_avatar_url', String(user.avatarUrl).trim());
+        } else if (user) {
+            localStorage.removeItem('last_user_avatar_url');
+        }
+    } catch (_) {}
+};
+
+// Aplica a foto do perfil do usuário logado/último logado na tela de login (sem depender de settings.logo_url)
+window.applyLoginLogoAvatar = function (user) {
+    if (typeof document === 'undefined') return;
+    const loginLogoImg = document.getElementById('login-logo');
+    const defaultIcon = document.querySelector('.login-default-icon');
+    if (!loginLogoImg) return;
+
+    let avatarUrl = '';
+    if (user && user.avatarUrl && String(user.avatarUrl).trim() !== '') {
+        avatarUrl = String(user.avatarUrl).trim();
+    } else {
+        try { avatarUrl = localStorage.getItem('last_user_avatar_url') || ''; } catch (_) {}
+    }
+
+    if (avatarUrl) {
+        loginLogoImg.src = avatarUrl;
+        loginLogoImg.style.display = 'block';
+        if (defaultIcon) defaultIcon.style.display = 'none';
+    } else {
+        loginLogoImg.src = '';
+        loginLogoImg.style.display = 'none';
+        if (defaultIcon) defaultIcon.style.display = 'block';
+    }
+};
+
 // Listener global (fase de captura) para fallback automático caso alguma foto falhe ao carregar/decodificar
 if (typeof document !== 'undefined' && !window.__avatarErrorListenerBound) {
     window.__avatarErrorListenerBound = true;
     document.addEventListener('error', function (ev) {
         const target = ev.target;
-        if (!target || target.tagName !== 'IMG' || !target.classList.contains('user-avatar-img')) return;
+        if (!target || target.tagName !== 'IMG') return;
+        if (target.id === 'login-logo') {
+            target.style.display = 'none';
+            const defaultIcon = document.querySelector('.login-default-icon');
+            if (defaultIcon) defaultIcon.style.display = 'block';
+            return;
+        }
+        if (!target.classList.contains('user-avatar-img')) return;
         const parent = target.parentElement;
         if (!parent) return;
         const mode = target.getAttribute('data-avatar-mode') || 'initials';
@@ -1999,6 +2042,10 @@ window.uploadUserAvatar = async function (userId, file) {
 
         const publicUrl = `${urlData.publicUrl}?t=${Date.now()}`;
         await db.users.update(userId, { avatarUrl: publicUrl });
+        if (typeof window.currentUser !== 'undefined' && window.currentUser && String(window.currentUser.id) === String(userId)) {
+            window.currentUser.avatarUrl = publicUrl;
+            window.syncLastUserAvatar(window.currentUser);
+        }
         return { url: publicUrl, storage: 'supabase' };
     } catch (storageErr) {
         console.warn('[Avatar] Falha no Supabase Storage:', storageErr);
@@ -2006,6 +2053,10 @@ window.uploadUserAvatar = async function (userId, file) {
         if (file.size <= 1.5 * 1024 * 1024) {
             const dataUrl = await _readFileAsDataUrl(file);
             await db.users.update(userId, { avatarUrl: dataUrl });
+            if (typeof window.currentUser !== 'undefined' && window.currentUser && String(window.currentUser.id) === String(userId)) {
+                window.currentUser.avatarUrl = dataUrl;
+                window.syncLastUserAvatar(window.currentUser);
+            }
             return { url: dataUrl, storage: 'local', warning: storageErr.message || String(storageErr) };
         }
         throw storageErr;
@@ -2028,6 +2079,10 @@ window.removeUserAvatar = async function (userId) {
         }
     } catch (_) {}
     await db.users.update(userId, { avatarUrl: null });
+    if (typeof window.currentUser !== 'undefined' && window.currentUser && String(window.currentUser.id) === String(userId)) {
+        window.currentUser.avatarUrl = null;
+        window.syncLastUserAvatar(window.currentUser);
+    }
 };
 
 

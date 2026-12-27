@@ -6,8 +6,7 @@
 
     // ── Estado local ───────────────────────────────────────────
     let _selectedColor = '#0066cc';
-    let _selectedFile  = null;  // File object do input
-    let _currentLogoUrl = '';   // URL atual salva no banco
+    let _avatarControlsBound = false;
     let _themePrefs = {
         lightStyle: 'default-light',
         darkStyle: 'default-dark',
@@ -26,8 +25,7 @@
         _updateCltActiveCount();
         _bindColorButtons();
         _bindResetThemeAccent();
-        _bindFileInput();
-        _bindRemoveLogo();
+        _initUnifiedAvatarControl();
         _bindSaveButton();
     };
 
@@ -120,12 +118,6 @@
             _activeThemeMode = settings.theme || localStorage.getItem('user_theme') || 'light';
             if (typeof window.getSavedThemePrefs === 'function') {
                 _themePrefs = window.getSavedThemePrefs(settings);
-            }
-
-            // Logo atual
-            if (settings.logoUrl) {
-                _currentLogoUrl = settings.logoUrl;
-                _showLogoPreview(settings.logoUrl);
             }
 
             // Cor principal — marcar botão ativo
@@ -334,109 +326,104 @@
     }
 
     // ─────────────────────────────────────────────────────────
-    // Bind: input de arquivo (logo)
+    // Controle unificado de Foto de Perfil (mesmo sistema de Perfil/Funcionários/Admin)
     // ─────────────────────────────────────────────────────────
-    function _bindFileInput() {
-        const fileInput = document.getElementById('config-logo-file');
-        if (!fileInput) return;
+    function _refreshConfigAvatarPreview() {
+        const previewEl = document.getElementById('config-avatar-preview');
+        const removeBtn = document.getElementById('btn-config-photo-remove');
+        const sidebarAvatar = document.querySelector('.user-info .avatar');
+        const u = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
 
-        fileInput.addEventListener('change', function (e) {
-            const file = e.target.files[0];
-            if (!file) return;
-
-            // Validação de tipo
-            if (!file.type.startsWith('image/')) {
-                showToast('Selecione um arquivo de imagem válido (PNG, JPG, etc.).', 'error');
-                fileInput.value = '';
-                return;
+        if (previewEl) {
+            previewEl.style.setProperty('--emp-color', (u && u.profileColor) || _selectedColor || '#0066cc');
+            if (typeof window.applyAvatarToElement === 'function') {
+                window.applyAvatarToElement(previewEl, u, 'initials');
+            } else {
+                previewEl.textContent = (u && u.name) ? u.name.trim().slice(0, 2).toUpperCase() : '?';
             }
-
-            // Validação de tamanho (máx 2MB)
-            if (file.size > 2 * 1024 * 1024) {
-                showToast('A imagem deve ter no máximo 2MB.', 'error');
-                fileInput.value = '';
-                return;
-            }
-
-            _selectedFile = file;
-
-            // Preview local imediato
-            const reader = new FileReader();
-            reader.onload = function (evt) {
-                _showLogoPreview(evt.target.result);
-            };
-            reader.readAsDataURL(file);
-        });
-    }
-
-    // ─────────────────────────────────────────────────────────
-    // Exibir preview da logo
-    // ─────────────────────────────────────────────────────────
-    function _showLogoPreview(src) {
-        const previewImg = document.getElementById('config-logo-preview');
-        const previewContainer = document.getElementById('config-logo-preview-container');
-        if (previewImg && previewContainer) {
-            previewImg.src = src;
-            previewContainer.style.display = 'flex';
+        }
+        if (removeBtn) {
+            removeBtn.style.display = (u && u.avatarUrl) ? 'inline-flex' : 'none';
+        }
+        if (sidebarAvatar && u && typeof window.applyAvatarToElement === 'function') {
+            window.applyAvatarToElement(sidebarAvatar, u, 'icon');
         }
     }
 
-    function _hideLogoPreview() {
-        const previewContainer = document.getElementById('config-logo-preview-container');
-        const previewImg = document.getElementById('config-logo-preview');
-        if (previewContainer) previewContainer.style.display = 'none';
-        if (previewImg) previewImg.src = '';
-        _currentLogoUrl = '';
-        _selectedFile = null;
-        const fileInput = document.getElementById('config-logo-file');
-        if (fileInput) fileInput.value = '';
-    }
+    function _initUnifiedAvatarControl() {
+        _refreshConfigAvatarPreview();
+        if (_avatarControlsBound) return;
 
-    // ─────────────────────────────────────────────────────────
-    // Bind: botão Remover Logo
-    // ─────────────────────────────────────────────────────────
-    function _bindRemoveLogo() {
-        const btnRemove = document.getElementById('btn-remove-logo');
-        if (!btnRemove) return;
-        btnRemove.addEventListener('click', () => {
-            if (!confirm('Remover a logo atual? Ela será excluída ao salvar as configurações.')) return;
-            _hideLogoPreview();
-            showToast('Logo removida. Clique em "Salvar Configurações" para confirmar.', 'info');
+        const btnSelect = document.getElementById('btn-config-photo-select');
+        const btnRemove = document.getElementById('btn-config-photo-remove');
+        const fileInput = document.getElementById('config-avatar-input');
+        if (!btnSelect || !fileInput) return;
+        _avatarControlsBound = true;
+
+        btnSelect.addEventListener('click', () => fileInput.click());
+
+        fileInput.addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            if (typeof currentUser === 'undefined' || !currentUser || !currentUser.id) {
+                showToast('Usuário não identificado. Recarregue a página.', 'error');
+                fileInput.value = '';
+                return;
+            }
+            if (typeof window.isValidImageFile === 'function' && !window.isValidImageFile(file)) {
+                showToast('Selecione um arquivo de imagem válido (PNG, JPG, WEBP, GIF, SVG, AVIF, HEIC, BMP, TIFF, etc.).', 'error');
+                fileInput.value = '';
+                return;
+            }
+
+            const origHtml = btnSelect.innerHTML;
+            btnSelect.disabled = true;
+            btnSelect.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...';
+
+            try {
+                const res = await window.uploadUserAvatar(currentUser.id, file);
+                currentUser.avatarUrl = res.url;
+                if (typeof window.syncLastUserAvatar === 'function') {
+                    window.syncLastUserAvatar(currentUser);
+                }
+                _refreshConfigAvatarPreview();
+                if (res.storage === 'local') {
+                    showToast('Foto salva localmente (configure o Storage do Supabase para sincronizar entre dispositivos).', 'warning');
+                } else {
+                    showToast('Foto de perfil atualizada em todo o sistema!', 'success');
+                }
+            } catch (err) {
+                console.error('[Configurações] Erro ao enviar foto:', err);
+                showToast('Erro ao enviar foto: ' + (err.message || err), 'error');
+            } finally {
+                btnSelect.disabled = false;
+                btnSelect.innerHTML = origHtml;
+                fileInput.value = '';
+            }
         });
-    }
 
-    // ─────────────────────────────────────────────────────────
-    // Upload da logo para o Supabase Storage
-    // ─────────────────────────────────────────────────────────
-    async function _uploadLogoToStorage(file) {
-        // Obter user_id para isolar no storage
-        const { data: { session } } = await _supabase.auth.getSession();
-        const userId = session?.user?.id;
-        if (!userId) throw new Error('Usuário não autenticado para upload');
+        if (btnRemove) {
+            btnRemove.addEventListener('click', async () => {
+                if (typeof currentUser === 'undefined' || !currentUser || !currentUser.avatarUrl) return;
+                if (!confirm('Remover sua foto de perfil? As iniciais voltarão a aparecer em todo o sistema.')) return;
 
-        const ext = file.name.split('.').pop() || 'png';
-        const filePath = `${userId}/logo.${ext}`;
-
-        // Remover arquivo anterior (ignorar erro se não existir)
-        await _supabase.storage.from('system-assets').remove([filePath]).catch(() => {});
-
-        const { data, error } = await _supabase.storage
-            .from('system-assets')
-            .upload(filePath, file, {
-                cacheControl: '3600',
-                upsert: true,
-                contentType: file.type
+                btnRemove.disabled = true;
+                try {
+                    await window.removeUserAvatar(currentUser.id);
+                    currentUser.avatarUrl = null;
+                    if (typeof window.syncLastUserAvatar === 'function') {
+                        window.syncLastUserAvatar(currentUser);
+                    }
+                    _refreshConfigAvatarPreview();
+                    showToast('Foto de perfil removida.', 'info');
+                } catch (err) {
+                    console.error('[Configurações] Erro ao remover foto:', err);
+                    showToast('Erro ao remover foto: ' + (err.message || err), 'error');
+                } finally {
+                    btnRemove.disabled = false;
+                }
             });
-
-        if (error) throw error;
-
-        // Obter URL pública
-        const { data: urlData } = _supabase.storage
-            .from('system-assets')
-            .getPublicUrl(filePath);
-
-        // Adicionar cache-buster para forçar reload da imagem
-        return urlData.publicUrl + '?t=' + Date.now();
+        }
     }
 
     // ─────────────────────────────────────────────────────────
@@ -460,16 +447,6 @@
                 const decimoTerceiroCalculation = document.getElementById('checkbox-13')?.checked ?? false;
                 const feriasCalculation = document.getElementById('checkbox-ferias')?.checked ?? true;
 
-                let logoUrl = _currentLogoUrl;
-
-                // Se há novo arquivo selecionado, fazer upload
-                if (_selectedFile) {
-                    showToast('Enviando logo para o servidor...', 'info');
-                    logoUrl = await _uploadLogoToStorage(_selectedFile);
-                    _selectedFile = null; // reset após upload
-                    _currentLogoUrl = logoUrl;
-                }
-
                 const currentMode = document.documentElement.getAttribute('data-theme') || _activeThemeMode || 'light';
                 const updatedFilters = {
                     ..._existingFilters,
@@ -485,7 +462,6 @@
                 const newSettings = {
                     theme:                      currentMode,
                     primaryColor:               _selectedColor,
-                    logoUrl:                    logoUrl,
                     systemName:                 sysName,
                     inssCalculation:            inssCalculation,
                     irrfCalculation:            irrfCalculation,

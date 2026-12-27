@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-title" content="Ponto">
     <meta name="theme-color" content="#0066cc">
     <!-- Styles -->
-    <link rel="stylesheet" href="css/styles.css?v=5">
+    <link rel="stylesheet" href="css/styles.css?v=6">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -584,17 +584,20 @@
                                 </div>
                                 
                                 <div class="form-group mt-20">
-                                    <label><i class="fa-solid fa-image"></i> Logotipo da Empresa</label>
-                                    <input type="file" id="config-logo-file" accept="image/*" style="padding: 0.5rem; background: var(--card-bg);">
-                                    <small>Será exibida na tela de login e no menu. Formatos: PNG, JPG, SVG. Máx: 2MB.</small>
-                                    <div id="config-logo-preview-container" style="display: none; margin-top: 15px; display: none; align-items: center; gap: 16px; padding: 12px; background: var(--secondary-color); border-radius: 10px; border: 1px solid var(--border-color);">
-                                        <img id="config-logo-preview" src="" alt="Preview do Logo" style="height: 80px; width: 80px; object-fit: contain; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); background: white; padding: 4px;">
-                                        <div style="flex: 1;">
-                                            <p style="font-size: 0.85rem; font-weight: 600; margin-bottom: 4px;">Logo atual</p>
-                                            <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 10px;">Armazenada no Supabase Storage</p>
-                                            <button type="button" id="btn-remove-logo" class="btn btn-danger" style="padding: 6px 14px; font-size: 0.82rem; border-radius: 6px;">
-                                                <i class="fa-solid fa-trash-can"></i> Remover Logo
-                                            </button>
+                                    <label><i class="fa-solid fa-user-circle"></i> Foto de Perfil</label>
+                                    <div class="emp-photo-upload-row">
+                                        <div class="emp-photo-preview" id="config-avatar-preview">?</div>
+                                        <div class="emp-photo-actions">
+                                            <div class="emp-photo-btns">
+                                                <button type="button" class="btn btn-primary" id="btn-config-photo-select" style="padding: 8px 14px; font-size: 0.85rem;">
+                                                    <i class="fa-solid fa-camera"></i> Escolher Foto
+                                                </button>
+                                                <button type="button" class="btn btn-secondary" id="btn-config-photo-remove" style="padding: 8px 14px; font-size: 0.85rem; display: none;">
+                                                    <i class="fa-solid fa-trash"></i> Remover Foto
+                                                </button>
+                                            </div>
+                                            <small style="color: var(--text-muted); font-size: 0.78rem;">Mesmo sistema unificado de Perfil, Funcionários, Painel Admin e Tela de Login (Supabase Storage). Compatível com todos os formatos de imagem • máx. 8 MB.</small>
+                                            <input type="file" id="config-avatar-input" accept="image/*" style="display: none;">
                                         </div>
                                     </div>
                                 </div>
@@ -842,13 +845,13 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase.js"></script>
-    <script src="js/db.js?v=4"></script>
-    <script src="js/auth.js"></script>
+    <script src="js/db.js?v=5"></script>
+    <script src="js/auth.js?v=2"></script>
     <script src="js/timeTracker.js"></script>
     <script src="js/reports.js"></script>
     <script src="js/export.js"></script>
-    <script src="js/app.js?v=5"></script>
-    <script src="js/configuracoes.js?v=5"></script>
+    <script src="js/app.js?v=6"></script>
+    <script src="js/configuracoes.js?v=6"></script>
     <script>
         // Inicializar página de configurações após restauração da sessão
         const _origInitConfig = window.initDashboard;
