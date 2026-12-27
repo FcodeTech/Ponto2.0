@@ -369,7 +369,23 @@ document.getElementById('link-forgot-password')?.addEventListener('click', (e) =
 
 // Fechar modal (botões, clique fora ou Escape)
 document.getElementById('btn-close-forgot')?.addEventListener('click', _closeForgotModal);
-document.getElementById('btn-close-forgot-success')?.addEventListener('click', _closeForgotModal);
+document.getElementById('btn-close-forgot-success')?.addEventListener('click', (ev) => {
+    const btn = ev.currentTarget;
+    if (btn && btn.dataset && btn.dataset.mode === 'retry') {
+        ev.preventDefault();
+        const step1 = document.getElementById('forgot-step-1');
+        const step2 = document.getElementById('forgot-step-2');
+        if (step1) step1.style.display = 'block';
+        if (step2) step2.style.display = 'none';
+        const inp = document.getElementById('forgot-email');
+        if (inp) {
+            if (btn.dataset.retryEmail) inp.value = btn.dataset.retryEmail;
+            inp.focus();
+        }
+        return;
+    }
+    _closeForgotModal();
+});
 document.getElementById('modal-forgot-password')?.addEventListener('click', (e) => {
     if (e.target && e.target.id === 'modal-forgot-password') _closeForgotModal();
 });
@@ -451,16 +467,8 @@ function showStep2(msg, opts = {}) {
         if (titleEl) titleEl.textContent = opts.title || 'Atenção';
         if (closeBtn) {
             closeBtn.textContent = 'Tentar Novamente';
-            closeBtn.onclick = (ev) => {
-                ev.preventDefault();
-                if (step1) step1.style.display = 'block';
-                if (step2) step2.style.display = 'none';
-                const inp = document.getElementById('forgot-email');
-                if (inp) {
-                    if (opts.retryEmail) inp.value = opts.retryEmail;
-                    inp.focus();
-                }
-            };
+            closeBtn.dataset.mode = 'retry';
+            closeBtn.dataset.retryEmail = opts.retryEmail || '';
         }
     } else {
         if (iconEl) {
@@ -470,7 +478,8 @@ function showStep2(msg, opts = {}) {
         if (titleEl) titleEl.textContent = opts.title || 'E-mail enviado!';
         if (closeBtn) {
             closeBtn.textContent = 'Fechar';
-            closeBtn.onclick = null;
+            closeBtn.dataset.mode = 'close';
+            closeBtn.dataset.retryEmail = '';
         }
     }
 }
