@@ -6,7 +6,7 @@
     <title>Redefinir Senha — APP PONTO</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <link rel="stylesheet" href="css/styles.css?v=12">
+    <link rel="stylesheet" href="css/styles.css?v=13">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script>
         // Aplica tema e nome do sistema salvos imediatamente para evitar flash
@@ -14,8 +14,14 @@
             try {
                 var t = localStorage.getItem('user_theme') || 'light';
                 document.documentElement.setAttribute('data-theme', t);
+                var st = t === 'dark'
+                    ? (localStorage.getItem('user_theme_dark_style') || 'default-dark')
+                    : (localStorage.getItem('user_theme_light_style') || 'default-light');
+                document.documentElement.setAttribute('data-theme-style', st);
                 var c = localStorage.getItem('user_primary_color');
-                if (c) document.documentElement.style.setProperty('--primary-color', c);
+                if (c && (st === 'default-light' || st === 'default-dark' || localStorage.getItem('user_theme_use_custom_accent') === 'true')) {
+                    document.documentElement.style.setProperty('--primary-color', c);
+                }
                 var s = localStorage.getItem('user_system_name') || 'APP PONTO';
                 window.__resetSystemName = s;
                 document.title = 'Redefinir Senha — ' + s;
