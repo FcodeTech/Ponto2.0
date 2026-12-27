@@ -15,43 +15,16 @@
     <meta name="apple-mobile-web-app-title" content="Ponto">
     <meta name="theme-color" content="#0066cc">
     <!-- Styles -->
-    <link rel="stylesheet" href="css/styles.css?v=8">
+    <link rel="stylesheet" href="css/styles.css?v=9">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Supabase -->
     <!-- EmailJS -->
     <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
     <style>
-        /* Modal Recuperar Senha */
-        .modal-overlay {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: rgba(0,0,0,0.5);
-            z-index: 1000;
-            align-items: center;
-            justify-content: center;
-        }
-        .modal-overlay.active { display: flex; }
-        .modal-box {
-            background: var(--card-bg);
-            border-radius: 16px;
-            padding: 32px;
-            width: 100%;
-            max-width: 420px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            animation: slideUp 0.3s ease;
-        }
-        @keyframes slideUp {
-            from { transform: translateY(30px); opacity: 0; }
-            to   { transform: translateY(0);    opacity: 1; }
-        }
-        .modal-box h3 { margin-bottom: 8px; font-size: 1.25rem; }
-        .modal-box p  { margin-bottom: 20px; font-size: 0.9rem; color: var(--text-muted); }
-        .modal-close-row { display: flex; justify-content: flex-end; margin-bottom: 12px; }
-        .modal-close-row button { background: none; border: none; cursor: pointer; font-size: 1.2rem; color: var(--text-muted); }
-        .recovery-success { text-align: center; padding: 10px 0; }
-        .recovery-success i { font-size: 3rem; color: #28a745; margin-bottom: 12px; display: block; }
+        /* Sucesso Recuperação de Senha */
+        .recovery-success { text-align: center; padding: 14px 4px 6px; }
+        .recovery-success i { font-size: 3.1rem; color: #10b981; margin-bottom: 12px; display: block; }
     </style>
 </head>
 <body>
@@ -146,11 +119,23 @@
         <div class="modal-box">
             <!-- Passo 1: Digitar e-mail -->
             <div id="forgot-step-1">
-                <div class="modal-close-row">
-                    <button id="btn-close-forgot"><i class="fa-solid fa-xmark"></i></button>
+                <div class="std-modal-header">
+                    <div class="std-modal-header-top">
+                        <div class="std-card-brand">
+                            <div class="std-card-icon" style="--icon-bg: linear-gradient(135deg, var(--primary-color, #0066cc), #0ea5e9);">
+                                <i class="fa-solid fa-key"></i>
+                            </div>
+                            <div class="std-card-title-wrap">
+                                <h3>Recuperar Senha</h3>
+                                <div class="std-card-meta">
+                                    <span class="std-card-badge">Acesso Seguro</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="std-modal-close" id="btn-close-forgot" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                    <p>Digite o e-mail cadastrado. Enviaremos um link para você criar uma nova senha.</p>
                 </div>
-                <h3><i class="fa-solid fa-key"></i> Recuperar Senha</h3>
-                <p>Digite o e-mail cadastrado. Enviaremos um link para você criar uma nova senha.</p>
                 <form id="forgot-form">
                     <div class="input-group" style="margin-bottom: 16px;">
                         <i class="fa-solid fa-envelope"></i>
@@ -176,7 +161,7 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase.js"></script>
-    <script src="js/db.js?v=5"></script>
+    <script src="js/db.js?v=6"></script>
     <script src="js/auth.js?v=2"></script>
 </body>
 </html>

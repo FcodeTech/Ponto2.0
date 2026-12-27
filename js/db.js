@@ -2085,6 +2085,513 @@ window.removeUserAvatar = async function (userId) {
     }
 };
 
+// ─────────────────────────────────────────────
+// SISTEMA GLOBAL DE DROPDOWNS EXECUTIVOS (.ponto-select)
+// Substitui o menu nativo do navegador/OS por um modal organizado (Nome em cima + E-mail/detalhe abaixo)
+// ─────────────────────────────────────────────
+(function initGlobalPontoCustomSelects() {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    if (window.__pontoCustomSelectsReady) return;
+    window.__pontoCustomSelectsReady = true;
+
+    const nativeValueDesc = typeof HTMLSelectElement !== 'undefined'
+        ? Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')
+        : null;
+    const nativeIndexDesc = typeof HTMLSelectElement !== 'undefined'
+        ? Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'selectedIndex')
+        : null;
+
+    let activeInstance = null;
+
+    const CHEVRON_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+    const CHECK_SVG   = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+    const SEARCH_SVG  = '<svg class="ponto-select-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
+    const USERS_SVG   = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>';
+
+    function parseOptionMeta(opt) {
+        if (!opt) return { title: 'Selecione...', subtitle: '', badge: '', isUser: false, isAllUsers: false, avatarUrl: '', avatarColor: '' };
+        const ds = opt.dataset || {};
+        if (ds.title) {
+            return {
+                title: ds.title,
+                subtitle: ds.subtitle || '',
+                badge: ds.badge || '',
+                isUser: ds.isUser === '1',
+                isAllUsers: ds.isAllUsers === '1',
+                avatarUrl: ds.avatarUrl || '',
+                avatarColor: ds.avatarColor || '#0066cc'
+            };
+        }
+
+        const raw = String(opt.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!raw) return { title: '—', subtitle: '', badge: '', isUser: false, isAllUsers: false, avatarUrl: '', avatarColor: '' };
+
+        // Caso 1: "Todos (Visão Global)" ou "Todos"
+        if (/^todos\b/i.test(raw) && opt.value === 'all') {
+            const m = raw.match(/^(.+?)\s*\((.+)\)$/);
+            return {
+                title: m ? 'Todos os Funcionários' : 'Todos os Funcionários',
+                subtitle: m ? m[2] : 'Visão global consolidada',
+                badge: '',
+                isUser: false,
+                isAllUsers: true,
+                avatarUrl: '',
+                avatarColor: ''
+            };
+        }
+
+        // Caso 2: "Nome Sobrenome (email@dominio.com)" -> Nome em cima + E-mail abaixo
+        const emailMatch = raw.match(/^(.+?)\s*\(([^()]+\@[^()]+)\)$/);
+        if (emailMatch) {
+            return {
+                title: emailMatch[1].trim(),
+                subtitle: emailMatch[2].trim(),
+                badge: '',
+                isUser: true,
+                isAllUsers: false,
+                avatarUrl: '',
+                avatarColor: '#6366f1'
+            };
+        }
+
+        // Caso 3: "Nome Sobrenome (Mat: 1234)"
+        const matMatch = raw.match(/^(.+?)\s*\(Mat:\s*([^()]+)\)$/i);
+        if (matMatch) {
+            const matVal = matMatch[2].trim();
+            return {
+                title: matMatch[1].trim(),
+                subtitle: matVal && matVal !== '-' && matVal !== 'undefined' ? `Matrícula ${matVal}` : 'Colaborador',
+                badge: matVal && matVal !== '-' && matVal !== 'undefined' ? `#${matVal}` : '',
+                isUser: true,
+                isAllUsers: false,
+                avatarUrl: '',
+                avatarColor: '#0066cc'
+            };
+        }
+
+        // Caso 4: "Escala 5×2 — 42h semanais (08:24/dia • Vig. 16/12/2026)"
+        const parenMatch = raw.match(/^(.+?)\s*\(([^()]+)\)$/);
+        if (parenMatch) {
+            return {
+                title: parenMatch[1].trim(),
+                subtitle: parenMatch[2].trim(),
+                badge: '',
+                isUser: false,
+                isAllUsers: false,
+                avatarUrl: '',
+                avatarColor: ''
+            };
+        }
+
+        // Caso 5: "Jornada 08:24 — 16/12/2026"
+        const dashDateMatch = raw.match(/^(.+?)\s+[—–-]\s+(\d{2}\/\d{2}\/\d{4}.*)$/);
+        if (dashDateMatch) {
+            return {
+                title: dashDateMatch[1].trim(),
+                subtitle: `Vigência: ${dashDateMatch[2].trim()}`,
+                badge: '',
+                isUser: false,
+                isAllUsers: false,
+                avatarUrl: '',
+                avatarColor: ''
+            };
+        }
+
+        return { title: raw, subtitle: '', badge: '', isUser: false, isAllUsers: false, avatarUrl: '', avatarColor: '' };
+    }
+
+    function buildAvatarBoxHtml(meta, clsName) {
+        if (meta.isAllUsers) {
+            return `<span class="${clsName} is-all">${USERS_SVG}</span>`;
+        }
+        if (!meta.isUser) return '';
+        const color = _escapeHtmlAttr(meta.avatarColor || '#0066cc');
+        const inner = window.getAvatarInnerHTML(
+            { name: meta.title, avatarUrl: meta.avatarUrl || null },
+            'initials'
+        );
+        return `<span class="${clsName}${meta.avatarUrl ? ' has-photo' : ''}" style="background:${color};">${inner}</span>`;
+    }
+
+    function closeActiveDropdown() {
+        if (!activeInstance) return;
+        const inst = activeInstance;
+        activeInstance = null;
+        inst.wrapper.classList.remove('is-open');
+        inst.trigger.setAttribute('aria-expanded', 'false');
+        if (inst.portal && inst.portal.parentNode) {
+            inst.portal.parentNode.removeChild(inst.portal);
+        }
+        inst.portal = null;
+    }
+
+    function positionPortal(triggerEl, portalEl) {
+        if (!triggerEl || !portalEl) return;
+        const rect = triggerEl.getBoundingClientRect();
+        const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+        const vh = window.innerHeight || document.documentElement.clientHeight || 640;
+
+        const minWidth = Math.min(Math.max(rect.width, 280), vw - 20);
+        const maxWidth = Math.min(Math.max(rect.width, 360), vw - 20);
+        portalEl.style.minWidth = `${Math.round(minWidth)}px`;
+        portalEl.style.maxWidth = `${Math.round(maxWidth)}px`;
+        portalEl.style.width    = `${Math.round(Math.max(rect.width, Math.min(340, vw - 20)))}px`;
+
+        const portalWidth = portalEl.offsetWidth || minWidth;
+        let left = rect.left;
+        if (left + portalWidth > vw - 10) left = vw - portalWidth - 10;
+        if (left < 10) left = 10;
+        portalEl.style.left = `${Math.round(left)}px`;
+
+        const spaceBelow = vh - rect.bottom - 12;
+        const spaceAbove = rect.top - 12;
+        const listEl = portalEl.querySelector('.ponto-select-list');
+
+        if (spaceBelow >= 220 || spaceBelow >= spaceAbove) {
+            portalEl.style.top    = `${Math.round(rect.bottom + 6)}px`;
+            portalEl.style.bottom = 'auto';
+            if (listEl) listEl.style.maxHeight = `${Math.max(150, Math.min(292, spaceBelow - 56))}px`;
+        } else {
+            portalEl.style.top    = 'auto';
+            portalEl.style.bottom = `${Math.round(vh - rect.top + 6)}px`;
+            if (listEl) listEl.style.maxHeight = `${Math.max(150, Math.min(292, spaceAbove - 56))}px`;
+        }
+    }
+
+    function enhanceSelectElement(selectEl) {
+        if (!selectEl || selectEl.__pontoSelectInstance) return;
+        if (selectEl.multiple || (selectEl.size && selectEl.size > 1)) return;
+        if (selectEl.dataset && selectEl.dataset.noCustomSelect === 'true') return;
+        if (!selectEl.parentNode) return;
+
+        selectEl.classList.add('ponto-native-select-hidden');
+        selectEl.setAttribute('tabindex', '-1');
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'ponto-select';
+        if (selectEl.id) wrapper.dataset.forSelect = selectEl.id;
+
+        const trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'ponto-select-trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+
+        wrapper.appendChild(trigger);
+        selectEl.insertAdjacentElement('afterend', wrapper);
+
+        const inst = {
+            select: selectEl,
+            wrapper,
+            trigger,
+            portal: null,
+            sync() {
+                const isDisabled = !!selectEl.disabled;
+                trigger.disabled = isDisabled;
+                wrapper.classList.toggle('is-disabled', isDisabled);
+
+                const hideStyle = selectEl.style && selectEl.style.display === 'none';
+                wrapper.style.display = hideStyle ? 'none' : '';
+
+                const selectedOpt = selectEl.options[selectEl.selectedIndex] || selectEl.options[0] || null;
+                const meta = parseOptionMeta(selectedOpt);
+                // Em #perms-user-select já existe o avatar circular ao lado esquerdo, evita duplicar avatar no botão fechado
+                const showTriggerAvatar = (meta.isUser || meta.isAllUsers) && selectEl.id !== 'perms-user-select';
+                const avatarHtml = showTriggerAvatar ? buildAvatarBoxHtml(meta, 'ponto-trigger-avatar') : '';
+                const subHtml = meta.subtitle
+                    ? `<span class="ponto-trigger-sub">${_escapeHtmlAttr(meta.subtitle)}</span>`
+                    : '';
+
+                trigger.innerHTML = `
+                    ${avatarHtml}
+                    <span class="ponto-trigger-text">
+                        <span class="ponto-trigger-title">${_escapeHtmlAttr(meta.title)}</span>
+                        ${subHtml}
+                    </span>
+                    <span class="ponto-select-chevron">${CHEVRON_SVG}</span>
+                `;
+
+                if (inst.portal) {
+                    inst.renderPortalOptions(inst.searchInput ? inst.searchInput.value : '');
+                }
+            },
+            renderPortalOptions(filterTerm = '') {
+                if (!inst.listEl) return;
+                const term = String(filterTerm || '').trim().toLowerCase();
+                inst.listEl.innerHTML = '';
+                let visibleCount = 0;
+
+                const appendOptButton = (opt) => {
+                    const meta = parseOptionMeta(opt);
+                    if (term) {
+                        const hay = `${meta.title} ${meta.subtitle} ${meta.badge}`.toLowerCase();
+                        if (!hay.includes(term)) return;
+                    }
+                    visibleCount++;
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'ponto-select-option' + (opt.selected ? ' is-selected' : '');
+                    btn.setAttribute('role', 'option');
+                    btn.setAttribute('aria-selected', opt.selected ? 'true' : 'false');
+                    btn.disabled = !!opt.disabled;
+
+                    const avatarHtml = (meta.isUser || meta.isAllUsers) ? buildAvatarBoxHtml(meta, 'ponto-opt-avatar') : '';
+                    const subHtml = meta.subtitle
+                        ? `<span class="ponto-opt-sub">${_escapeHtmlAttr(meta.subtitle)}</span>`
+                        : '';
+                    const badgeHtml = meta.badge
+                        ? `<span class="ponto-opt-badge">${_escapeHtmlAttr(meta.badge)}</span>`
+                        : '';
+
+                    btn.innerHTML = `
+                        ${avatarHtml}
+                        <span class="ponto-opt-text">
+                            <span class="ponto-opt-title">${_escapeHtmlAttr(meta.title)}</span>
+                            ${subHtml}
+                        </span>
+                        ${badgeHtml}
+                        <span class="ponto-opt-check">${CHECK_SVG}</span>
+                    `;
+
+                    btn.addEventListener('click', (ev) => {
+                        ev.preventDefault();
+                        ev.stopPropagation();
+                        if (opt.disabled) return;
+                        const prevVal = selectEl.value;
+                        Array.from(selectEl.options || []).forEach(o => { o.selected = (o === opt); });
+                        if (nativeValueDesc && nativeValueDesc.set) {
+                            nativeValueDesc.set.call(selectEl, opt.value);
+                        } else {
+                            selectEl.value = opt.value;
+                        }
+                        inst.sync();
+                        closeActiveDropdown();
+                        trigger.focus();
+
+                        if (prevVal !== opt.value || true) {
+                            let changeEv;
+                            try {
+                                changeEv = new CustomEvent('change', { bubbles: true, detail: { userInitiated: true } });
+                            } catch (_) {
+                                changeEv = new Event('change', { bubbles: true });
+                                changeEv.detail = { userInitiated: true };
+                            }
+                            selectEl.dispatchEvent(changeEv);
+                        }
+                    });
+
+                    inst.listEl.appendChild(btn);
+                };
+
+                Array.from(selectEl.children).forEach(child => {
+                    if (!child) return;
+                    const tag = (child.tagName || '').toUpperCase();
+                    if (tag === 'OPTGROUP') {
+                        const groupOpts = Array.from(child.querySelectorAll('option'));
+                        const matching = term
+                            ? groupOpts.filter(o => {
+                                const m = parseOptionMeta(o);
+                                return `${m.title} ${m.subtitle} ${m.badge}`.toLowerCase().includes(term);
+                            })
+                            : groupOpts;
+                        if (matching.length > 0) {
+                            const lbl = document.createElement('div');
+                            lbl.className = 'ponto-select-group-label';
+                            lbl.textContent = child.label || 'Grupo';
+                            inst.listEl.appendChild(lbl);
+                            groupOpts.forEach(appendOptButton);
+                        }
+                    } else if (tag === 'OPTION') {
+                        appendOptButton(child);
+                    }
+                });
+
+                if (visibleCount === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'ponto-select-empty';
+                    empty.textContent = 'Nenhuma opção encontrada.';
+                    inst.listEl.appendChild(empty);
+                }
+            },
+            open() {
+                if (selectEl.disabled) return;
+                if (activeInstance === inst) {
+                    closeActiveDropdown();
+                    return;
+                }
+                closeActiveDropdown();
+
+                const portal = document.createElement('div');
+                portal.className = 'ponto-select-portal';
+                portal.setAttribute('role', 'listbox');
+
+                const totalOptions = selectEl.options ? selectEl.options.length : 0;
+                inst.searchInput = null;
+                if (totalOptions > 6) {
+                    const searchWrap = document.createElement('div');
+                    searchWrap.className = 'ponto-select-search-wrap';
+                    searchWrap.innerHTML = `${SEARCH_SVG}<input type="text" class="ponto-select-search" placeholder="Pesquisar opção..." autocomplete="off">`;
+                    inst.searchInput = searchWrap.querySelector('input');
+                    inst.searchInput.addEventListener('input', () => {
+                        inst.renderPortalOptions(inst.searchInput.value);
+                    });
+                    inst.searchInput.addEventListener('click', (e) => e.stopPropagation());
+                    portal.appendChild(searchWrap);
+                }
+
+                const listEl = document.createElement('div');
+                listEl.className = 'ponto-select-list';
+                portal.appendChild(listEl);
+
+                inst.portal = portal;
+                inst.listEl = listEl;
+                inst.renderPortalOptions('');
+
+                document.body.appendChild(portal);
+                positionPortal(trigger, portal);
+
+                wrapper.classList.add('is-open');
+                trigger.setAttribute('aria-expanded', 'true');
+                activeInstance = inst;
+
+                const selectedBtn = listEl.querySelector('.ponto-select-option.is-selected');
+                if (selectedBtn && typeof selectedBtn.scrollIntoView === 'function') {
+                    selectedBtn.scrollIntoView({ block: 'nearest' });
+                }
+                if (inst.searchInput && window.innerWidth > 640) {
+                    setTimeout(() => { if (inst.searchInput) inst.searchInput.focus(); }, 20);
+                }
+            }
+        };
+
+        selectEl.__pontoSelectInstance = inst;
+
+        // Intercepta select.value = ... e select.selectedIndex = ... programáticos
+        if (nativeValueDesc && nativeValueDesc.get && nativeValueDesc.set) {
+            try {
+                Object.defineProperty(selectEl, 'value', {
+                    configurable: true,
+                    get() { return nativeValueDesc.get.call(this); },
+                    set(v) {
+                        nativeValueDesc.set.call(this, v);
+                        inst.sync();
+                    }
+                });
+            } catch (_) {}
+        }
+        if (nativeIndexDesc && nativeIndexDesc.get && nativeIndexDesc.set) {
+            try {
+                Object.defineProperty(selectEl, 'selectedIndex', {
+                    configurable: true,
+                    get() { return nativeIndexDesc.get.call(this); },
+                    set(idx) {
+                        nativeIndexDesc.set.call(this, idx);
+                        inst.sync();
+                    }
+                });
+            } catch (_) {}
+        }
+
+        selectEl.addEventListener('change', () => inst.sync());
+
+        trigger.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            inst.open();
+        });
+
+        trigger.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'ArrowDown') {
+                ev.preventDefault();
+                inst.open();
+            } else if (ev.key === 'Escape') {
+                closeActiveDropdown();
+            }
+        });
+
+        if (typeof MutationObserver !== 'undefined') {
+            const mo = new MutationObserver(() => inst.sync());
+            mo.observe(selectEl, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                characterData: true
+            });
+            inst.observer = mo;
+        }
+
+        inst.sync();
+    }
+
+    window.refreshPontoCustomSelects = function (root = document) {
+        if (!root || typeof root.querySelectorAll !== 'function') return;
+        root.querySelectorAll('select').forEach(sel => {
+            if (sel.__pontoSelectInstance) sel.__pontoSelectInstance.sync();
+            else enhanceSelectElement(sel);
+        });
+    };
+
+    window.closePontoCustomSelect = closeActiveDropdown;
+
+    document.addEventListener('click', (ev) => {
+        if (!activeInstance) return;
+        const t = ev.target;
+        if (activeInstance.wrapper.contains(t)) return;
+        if (activeInstance.portal && activeInstance.portal.contains(t)) return;
+        closeActiveDropdown();
+    });
+
+    document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && activeInstance) {
+            const trig = activeInstance.trigger;
+            closeActiveDropdown();
+            if (trig) trig.focus();
+        }
+    });
+
+    document.addEventListener('reset', () => {
+        setTimeout(() => window.refreshPontoCustomSelects(document), 0);
+    });
+
+    window.addEventListener('resize', () => {
+        if (activeInstance && activeInstance.portal) {
+            positionPortal(activeInstance.trigger, activeInstance.portal);
+        }
+    });
+
+    window.addEventListener('scroll', (ev) => {
+        if (!activeInstance || !activeInstance.portal) return;
+        if (ev.target && activeInstance.portal.contains && activeInstance.portal.contains(ev.target)) return;
+        positionPortal(activeInstance.trigger, activeInstance.portal);
+    }, true);
+
+    const boot = () => {
+        window.refreshPontoCustomSelects(document);
+        if (typeof MutationObserver !== 'undefined' && document.body) {
+            const bodyMo = new MutationObserver((mutations) => {
+                for (const m of mutations) {
+                    if (!m.addedNodes) continue;
+                    m.addedNodes.forEach(node => {
+                        if (!node || node.nodeType !== 1) return;
+                        if (node.tagName === 'SELECT') enhanceSelectElement(node);
+                        else if (node.querySelectorAll) {
+                            node.querySelectorAll('select').forEach(enhanceSelectElement);
+                        }
+                    });
+                }
+            });
+            bodyMo.observe(document.body, { childList: true, subtree: true });
+        }
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
+    }
+})();
+
 
 
 

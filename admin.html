@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-title" content="Ponto">
     <meta name="theme-color" content="#0066cc">
     <!-- Styles -->
-    <link rel="stylesheet" href="css/styles.css?v=8">
+    <link rel="stylesheet" href="css/styles.css?v=9">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- SheetJS (Excel Backup) -->
@@ -1915,11 +1915,23 @@
     <!-- MODAL: Editar Usuário -->
     <div class="modal-overlay" id="modal-edit-user">
         <div class="modal-box">
-            <div class="modal-close-row">
-                <button id="btn-close-edit-user"><i class="fa-solid fa-xmark"></i></button>
+            <div class="std-modal-header">
+                <div class="std-modal-header-top">
+                    <div class="std-card-brand">
+                        <div class="std-card-icon" style="--icon-bg: linear-gradient(135deg, var(--primary-color, #0066cc), #6366f1);">
+                            <i class="fa-solid fa-user-pen"></i>
+                        </div>
+                        <div class="std-card-title-wrap">
+                            <h3>Editar Usuário</h3>
+                            <div class="std-card-meta">
+                                <span class="std-card-badge">Gestão de Conta</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="std-modal-close" id="btn-close-edit-user" title="Fechar"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <p>Atualize os dados cadastrais e o perfil de acesso do colaborador abaixo.</p>
             </div>
-            <h3><i class="fa-solid fa-user-pen"></i> Editar Usuário</h3>
-            <p>Atualize as informações do usuário abaixo.</p>
             <form id="form-edit-user">
                 <input type="hidden" id="edit-user-id">
                 <div class="input-group" style="margin-bottom: 12px;">
@@ -1959,10 +1971,10 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase.js"></script>
-    <script src="js/db.js?v=5"></script>
+    <script src="js/db.js?v=6"></script>
     <script src="js/auth.js?v=2"></script>
     <script src="js/app.js?v=6"></script>
-    <script src="js/admin.js?v=7"></script>
+    <script src="js/admin.js?v=8"></script>
     <script>
         // Chama initAdminPanel após initDashboard restaurar a sessão
         const _origInit = window.initDashboard;

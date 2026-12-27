@@ -20,17 +20,34 @@ window.loadReportsData = async function() {
         userMap = {};
 
         if (currentUser.role === 'admin') {
-            // Admin: popula o select com todos os usuários
+            // Admin: popula o select com todos os usuários (Nome em cima + E-mail abaixo)
             const users = await db.users.toArray();
-            select.innerHTML = '<option value="all">Todos</option>';
+            select.innerHTML = '';
+            const optAll = document.createElement('option');
+            optAll.value = 'all';
+            optAll.dataset.isAllUsers = '1';
+            optAll.dataset.title = 'Todos os Funcionários';
+            optAll.dataset.subtitle = 'Visão global de relatórios';
+            optAll.textContent = 'Todos';
+            select.appendChild(optAll);
+
             users.forEach(u => {
                 userMap[u.id] = u;
                 const opt = document.createElement('option');
                 opt.value = u.id;
-                opt.textContent = `${u.name} (Mat: ${u.matricula})`;
+                opt.dataset.isUser = '1';
+                opt.dataset.title = u.name || 'Sem nome';
+                opt.dataset.subtitle = u.email || (u.matricula ? `Matrícula ${u.matricula}` : 'E-mail não informado');
+                opt.dataset.badge = u.matricula ? `#${u.matricula}` : '';
+                opt.dataset.avatarUrl = u.avatarUrl || '';
+                opt.dataset.avatarColor = u.profileColor || '#0066cc';
+                opt.textContent = `${u.name} (${u.email || 'Mat: ' + (u.matricula || '-')})`;
                 select.appendChild(opt);
             });
             if (filterEmployeeGroup) filterEmployeeGroup.style.display = '';
+            if (typeof window.refreshPontoCustomSelects === 'function') {
+                window.refreshPontoCustomSelects();
+            }
         } else {
             // Funcionário: carrega apenas seu próprio dado no userMap e oculta o select
             userMap[currentUser.id] = currentUser;

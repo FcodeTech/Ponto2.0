@@ -173,15 +173,22 @@
             modal.className = 'modal-overlay active pwa-modal-overlay';
             modal.innerHTML = `
                 <div class="modal-box pwa-modal-box">
-                    <div class="modal-close-row">
-                        <button type="button" id="btn-close-pwa-modal" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
-                    </div>
-                    <div class="pwa-modal-header">
-                        <div class="pwa-modal-app-icon">
-                            <img src="apple-touch-icon.png" alt="Ponto" />
+                    <div class="std-modal-header">
+                        <div class="std-modal-header-top">
+                            <div class="std-card-brand">
+                                <div class="pwa-modal-app-icon" style="width:42px; height:42px; margin:0; flex-shrink:0;">
+                                    <img src="apple-touch-icon.png" alt="Ponto" style="width:100%; height:100%; border-radius:11px; object-fit:cover;" />
+                                </div>
+                                <div class="std-card-title-wrap">
+                                    <h3>Instalar Atalho no Celular</h3>
+                                    <div class="std-card-meta">
+                                        <span class="std-card-badge">App Nativo (PWA)</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button" class="std-modal-close" id="btn-close-pwa-modal" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
                         </div>
-                        <h3>Instalar Atalho no Celular</h3>
-                        <p class="subtitle">Adicione o Ponto à sua tela de início para abrir como um aplicativo nativo e bater ponto rapidamente.</p>
+                        <p>Adicione o Ponto à sua tela de início para abrir como um aplicativo nativo e bater ponto rapidamente.</p>
                     </div>
                     
                     <div class="pwa-steps-list">

@@ -308,8 +308,9 @@ const btnRetorno = document.getElementById('btn-reg-retorno');
 if(pontoJornada) {
     pontoJornada.addEventListener('change', (e) => {
         const type = e.target.value;
+        const isUserAction = !!(e.isTrusted || (e.detail && e.detail.userInitiated));
         // Persistir escolha apenas quando alterada pelo usuário (não ao carregar registro em edição)
-        if (e.isTrusted && !editingRecordId) {
+        if (isUserAction && !editingRecordId) {
             savePersistedJornada(type);
         }
         const blocoPauseSimples   = document.getElementById('bloco-pausa-simples');
@@ -352,7 +353,7 @@ if(pontoJornada) {
         if (containerTipoExtra) containerTipoExtra.style.display = 'block';
 
         // Recalcula imediatamente os cards de resultado se já houver horários preenchidos
-        if (e.isTrusted) {
+        if (isUserAction) {
             previewCurrentDayCalc();
         }
     });
@@ -1160,13 +1161,30 @@ window.initDashboardFilters = async function() {
             const users = await db.users.toArray();
             const select = document.getElementById('dash-filter-employee');
             if (select) {
-                select.innerHTML = '<option value="all">Todos (Visão Global)</option>';
+                select.innerHTML = '';
+                const optAll = document.createElement('option');
+                optAll.value = 'all';
+                optAll.dataset.isAllUsers = '1';
+                optAll.dataset.title = 'Todos os Funcionários';
+                optAll.dataset.subtitle = 'Visão global consolidada';
+                optAll.textContent = 'Todos (Visão Global)';
+                select.appendChild(optAll);
+
                 users.forEach(u => {
                     const opt = document.createElement('option');
                     opt.value = u.id;
-                    opt.textContent = `${u.name} (Mat: ${u.matricula || '-'})`;
+                    opt.dataset.isUser = '1';
+                    opt.dataset.title = u.name || 'Sem nome';
+                    opt.dataset.subtitle = u.email || (u.matricula ? `Matrícula ${u.matricula}` : 'E-mail não informado');
+                    opt.dataset.badge = u.matricula ? `#${u.matricula}` : '';
+                    opt.dataset.avatarUrl = u.avatarUrl || '';
+                    opt.dataset.avatarColor = u.profileColor || '#0066cc';
+                    opt.textContent = `${u.name} (${u.email || 'Mat: ' + (u.matricula || '-')})`;
                     select.appendChild(opt);
                 });
+                if (typeof window.refreshPontoCustomSelects === 'function') {
+                    window.refreshPontoCustomSelects();
+                }
             }
         } catch (e) {
             console.error('Erro ao carregar usuários no filtro do dashboard', e);

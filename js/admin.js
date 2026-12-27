@@ -771,11 +771,24 @@ async function initAdminPermissionsCard() {
 
     const prevSelected = selectEl ? selectEl.value : '';
     if (selectEl) {
-        selectEl.innerHTML = _permsCommonUsers.map(u =>
-            `<option value="${u.id}">${u.name} (${u.email || u.matricula || 'sem e-mail'})</option>`
-        ).join('');
+        selectEl.innerHTML = '';
+        _permsCommonUsers.forEach(u => {
+            const opt = document.createElement('option');
+            opt.value = u.id;
+            opt.dataset.isUser = '1';
+            opt.dataset.title = u.name || 'Sem nome';
+            opt.dataset.subtitle = u.email || (u.matricula ? `Matrícula ${u.matricula}` : 'E-mail não informado');
+            opt.dataset.badge = u.matricula ? `#${u.matricula}` : '';
+            opt.dataset.avatarUrl = u.avatarUrl || '';
+            opt.dataset.avatarColor = u.profileColor || '#6366f1';
+            opt.textContent = `${u.name} (${u.email || u.matricula || 'sem e-mail'})`;
+            selectEl.appendChild(opt);
+        });
         if (prevSelected && _permsCommonUsers.some(u => String(u.id) === String(prevSelected))) {
             selectEl.value = prevSelected;
+        }
+        if (typeof window.refreshPontoCustomSelects === 'function') {
+            window.refreshPontoCustomSelects();
         }
     }
 
