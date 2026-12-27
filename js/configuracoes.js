@@ -12,12 +12,72 @@
     // ── Init (chamado após initDashboard restaurar sessão) ────
     window.initConfiguracoes = async function () {
         await _loadCurrentSettings();
+        _bindCltAccordion();
+        _updateCltActiveCount();
         _bindColorButtons();
         _bindFileInput();
         _bindRemoveLogo();
         _bindSaveButton();
         _bindResetButton();
     };
+
+    // ─────────────────────────────────────────────────────────
+    // Acordeão: Cálculos Trabalhistas (CLT)
+    // ─────────────────────────────────────────────────────────
+    const _cltToggleIds = [
+        'checkbox-inss',
+        'checkbox-irrf',
+        'checkbox-noturno',
+        'checkbox-fgts',
+        'checkbox-13',
+        'checkbox-ferias'
+    ];
+    let _cltAccordionBound = false;
+
+    function _updateCltActiveCount() {
+        const badge = document.getElementById('clt-active-count');
+        if (!badge) return;
+        let active = 0;
+        _cltToggleIds.forEach(id => {
+            const el = document.getElementById(id);
+            if (el && el.checked) active++;
+        });
+        badge.textContent = `${active}/${_cltToggleIds.length} ativos`;
+    }
+
+    function _setCltPanelOpen(isOpen) {
+        const panel = document.getElementById('config-clt-panel');
+        const trigger = document.getElementById('btn-toggle-clt-panel');
+        const label = document.getElementById('clt-toggle-label');
+        if (!panel) return;
+        panel.classList.toggle('is-open', !!isOpen);
+        if (trigger) trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        if (label) label.textContent = isOpen ? 'Recolher' : 'Expandir';
+    }
+
+    function _bindCltAccordion() {
+        if (_cltAccordionBound) return;
+        _cltAccordionBound = true;
+
+        const trigger = document.getElementById('btn-toggle-clt-panel');
+        const panel = document.getElementById('config-clt-panel');
+        if (trigger && panel) {
+            const toggle = () => _setCltPanelOpen(!panel.classList.contains('is-open'));
+            trigger.addEventListener('click', toggle);
+            trigger.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggle();
+                }
+            });
+            _setCltPanelOpen(false);
+        }
+
+        _cltToggleIds.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('change', _updateCltActiveCount);
+        });
+    }
 
     // ─────────────────────────────────────────────────────────
     // Carregar configurações atuais e popular os campos
