@@ -62,14 +62,21 @@
 [data-theme="dark"] input:not(#ponto-entrada):not(#ponto-pausa):not(#ponto-retorno):not(#ponto-saida):not(.time-input):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
 [data-theme="dark"] select:not(#ponto-jornada-nao-existe),
 [data-theme="dark"] textarea {
-    border-color: rgba(255, 255, 255, 0.7) !important;
+    border-color: rgba(255, 255, 255, 0.28) !important;
+    background-color: rgba(15, 23, 42, 0.48);
+}
+
+[data-theme="dark"] input:not(#ponto-entrada):not(#ponto-pausa):not(#ponto-retorno):not(#ponto-saida):not(.time-input):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):hover,
+[data-theme="dark"] select:hover,
+[data-theme="dark"] textarea:hover {
+    border-color: rgba(255, 255, 255, 0.48) !important;
 }
 
 [data-theme="dark"] input:not(#ponto-entrada):not(#ponto-pausa):not(#ponto-retorno):not(#ponto-saida):not(.time-input):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus,
 [data-theme="dark"] select:focus,
 [data-theme="dark"] textarea:focus {
-    border-color: #ffffff !important;
-    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.15) !important;
+    border-color: var(--primary-color, #ffffff) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color, #ffffff) 26%, transparent) !important;
 }
 
 * {
@@ -238,81 +245,135 @@ h1, h2, h3, h4 {
 }
 .input-group input,
 .input-group select,
+.input-group textarea,
 .form-group .input-group input,
 .form-group .input-group select,
+.form-group .input-group textarea,
 .filter-group .input-group input,
 .filter-group .input-group select {
     width: 100%;
     padding: 0.75rem 2.75rem 0.75rem 2.75rem;
-    border: 1px solid var(--border-color);
-    border-radius: var(--border-radius);
+    border: 1.5px solid var(--border-color);
+    border-radius: 10px;
     background-color: var(--secondary-color);
     color: var(--text-color);
     font-family: inherit;
-    font-size: 1rem;
-    transition: border-color 0.2s;
+    font-size: 0.95rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
-.input-group input:focus, .input-group select:focus {
+.input-group input:hover,
+.input-group select:hover,
+.input-group textarea:hover {
+    border-color: color-mix(in srgb, var(--primary-color) 45%, var(--border-color));
+}
+.input-group input:focus,
+.input-group select:focus,
+.input-group textarea:focus {
     outline: none;
+    background-color: var(--card-bg);
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 25%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 22%, transparent);
 }
 
 .filter-group label {
     display: block;
-    margin-bottom: 0.5rem;
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: var(--text-color);
+    margin-bottom: 0.42rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--text-muted);
 }
 
-.filter-group input, .filter-group select {
+.filter-group input,
+.filter-group select,
+.filter-group textarea {
     width: 100%;
-    padding: 0.65rem 0.85rem;
-    border: 1px solid var(--border-color);
-    border-radius: var(--border-radius);
+    padding: 0.68rem 0.9rem;
+    border: 1.5px solid var(--border-color);
+    border-radius: 10px;
     background-color: var(--card-bg);
     color: var(--text-color);
-    font-size: 0.95rem;
+    font-size: 0.93rem;
     font-family: inherit;
-    transition: all 0.2s ease-in-out;
-    box-shadow: inset 0 1px 2px rgba(0,0,0,0.02);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.025);
 }
 
-.filter-group input:focus, .filter-group select:focus {
+.filter-group input:hover,
+.filter-group select:hover,
+.filter-group textarea:hover {
+    border-color: color-mix(in srgb, var(--primary-color) 45%, var(--border-color));
+}
+
+.filter-group input:focus,
+.filter-group select:focus,
+.filter-group textarea:focus {
     outline: none;
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 25%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 22%, transparent);
 }
 
 .form-group {
-    margin-bottom: 1rem;
+    margin-bottom: 1.1rem;
 }
 .form-group label {
     display: block;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.45rem;
     color: var(--text-color);
-    font-weight: 500;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
 }
-.form-group input, .form-group select {
+.form-group input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.time-input),
+.form-group select,
+.form-group textarea {
     width: 100%;
-    padding: 0.75rem;
-    border: 1px solid var(--border-color);
-    border-radius: var(--border-radius);
+    padding: 0.72rem 0.95rem;
+    border: 1.5px solid var(--border-color);
+    border-radius: 10px;
     background-color: var(--secondary-color);
     color: var(--text-color);
-    font-size: 1rem;
-    transition: all 0.2s ease;
+    font-family: inherit;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
-.form-group input:focus, .form-group select:focus {
+.form-group textarea {
+    min-height: 92px;
+    resize: vertical;
+}
+.form-group input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.time-input):hover,
+.form-group select:hover,
+.form-group textarea:hover {
+    border-color: color-mix(in srgb, var(--primary-color) 45%, var(--border-color));
+}
+.form-group input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.time-input):focus,
+.form-group select:focus,
+.form-group textarea:focus {
     outline: none;
+    background-color: var(--card-bg);
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 25%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 22%, transparent);
+}
+.form-group input:disabled,
+.form-group select:disabled,
+.form-group textarea:disabled {
+    opacity: 0.62;
+    cursor: not-allowed;
 }
 .form-group small {
     display: block;
-    margin-top: 5px;
+    margin-top: 6px;
+    font-size: 0.78rem;
     color: var(--text-muted);
+    line-height: 1.4;
+}
+.form-group input::placeholder,
+.form-group textarea::placeholder,
+.input-group input::placeholder,
+.filter-group input::placeholder {
+    color: var(--text-muted);
+    opacity: 0.75;
 }
 
 /* Toast Notificações */
@@ -1429,4 +1490,251 @@ input:checked + .slider:before { transform: translateX(20px); }
     color: #fff;
     border: none;
     box-shadow: 0 0 18px rgba(232, 121, 249, 0.35);
+}
+
+/* ============================================================================
+   CARDS MODERNOS DE FUNCIONÁRIOS (Desktop, Tablet & Mobile)
+   Mesmo padrão executivo de Painel Admin e Configurações
+   ============================================================================ */
+.employees-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 16px;
+}
+
+.emp-card {
+    position: relative;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.2s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+.emp-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--emp-color, var(--primary-color)), color-mix(in srgb, var(--emp-color, var(--primary-color)) 55%, #0ea5e9));
+}
+.emp-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: color-mix(in srgb, var(--emp-color, var(--primary-color)) 45%, var(--border-color));
+}
+
+.emp-card-header {
+    padding: 18px 18px 14px;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--emp-color, var(--primary-color)) 7%, transparent), transparent);
+}
+.emp-avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, var(--emp-color, var(--primary-color)), color-mix(in srgb, var(--emp-color, var(--primary-color)) 72%, #1e293b));
+    color: #fff;
+    font-weight: 800;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 6px 14px color-mix(in srgb, var(--emp-color, var(--primary-color)) 32%, transparent);
+    letter-spacing: 0.02em;
+}
+.emp-header-info {
+    min-width: 0;
+    flex: 1;
+}
+.emp-name {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-color);
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.emp-email {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.emp-badges-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 7px;
+}
+.emp-role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+.emp-role-badge.is-admin {
+    background: rgba(239, 68, 68, 0.14);
+    color: #dc2626;
+    border: 1px solid rgba(239, 68, 68, 0.30);
+}
+[data-theme="dark"] .emp-role-badge.is-admin {
+    color: #f87171;
+}
+.emp-role-badge.is-employee {
+    background: rgba(16, 185, 129, 0.14);
+    color: #059669;
+    border: 1px solid rgba(16, 185, 129, 0.30);
+}
+[data-theme="dark"] .emp-role-badge.is-employee {
+    color: #34d399;
+}
+
+.emp-card-meta {
+    padding: 0 18px 14px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+}
+.emp-meta-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 11px;
+    border-radius: 10px;
+    background: var(--secondary-color);
+    border: 1px solid var(--border-color);
+    font-size: 0.82rem;
+}
+.emp-meta-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+}
+.emp-meta-label i {
+    color: var(--emp-color, var(--primary-color));
+    font-size: 0.78rem;
+}
+.emp-meta-value {
+    color: var(--text-color);
+    font-weight: 650;
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.emp-card-footer {
+    margin-top: auto;
+    padding: 12px 18px 15px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    gap: 8px;
+}
+.emp-action-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 0.84rem;
+    font-weight: 650;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.15s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+}
+.emp-action-btn:hover {
+    transform: translateY(-1px);
+    opacity: 0.94;
+}
+.emp-action-edit {
+    background: var(--primary-color);
+    color: #fff;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--primary-color) 28%, transparent);
+}
+.emp-action-delete {
+    background: rgba(239, 68, 68, 0.14);
+    color: #dc2626;
+    border: 1px solid rgba(239, 68, 68, 0.28);
+}
+[data-theme="dark"] .emp-action-delete {
+    color: #f87171;
+}
+.emp-action-delete:hover {
+    background: #ef4444;
+    color: #fff;
+}
+
+.emp-empty-state {
+    grid-column: 1 / -1;
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--text-muted);
+    background: var(--secondary-color);
+    border: 1px dashed var(--border-color);
+    border-radius: 14px;
+}
+
+/* Seções modernas para formulário de Funcionário */
+.emp-form-panel {
+    position: relative;
+    overflow: hidden;
+    border-radius: 16px !important;
+}
+.emp-form-panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--primary-color), #6366f1, #10b981);
+}
+.emp-form-panel h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-color);
+    margin-bottom: 12px;
+}
+.emp-form-panel h3 i {
+    color: var(--primary-color);
+}
+
+@media (max-width: 520px) {
+    .employees-cards-grid {
+        grid-template-columns: 1fr;
+    }
+    .emp-card-header {
+        padding: 15px 15px 12px;
+    }
+    .emp-card-meta {
+        padding: 0 15px 12px;
+    }
+    .emp-card-footer {
+        padding: 11px 15px 14px;
+    }
 }

@@ -124,46 +124,75 @@ function updateColorSelector(color) {
 async function loadEmployees() {
     try {
         currentEmployees = await db.users.toArray();
-        const tbody = document.getElementById('employees-table-body');
-        if (!tbody) return;
+        const container = document.getElementById('employees-table-body');
+        if (!container) return;
         
-        tbody.innerHTML = '';
+        container.innerHTML = '';
         
         if (currentEmployees.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Nenhum funcionário encontrado.</td></tr>';
+            container.innerHTML = `
+                <div class="emp-empty-state">
+                    <i class="fa-solid fa-users-slash" style="font-size: 2rem; opacity: 0.45; display: block; margin-bottom: 10px;"></i>
+                    <strong>Nenhum funcionário encontrado.</strong>
+                    <div style="font-size: 0.85rem; margin-top: 4px;">Clique em "Novo Funcionário" para cadastrar o primeiro colaborador.</div>
+                </div>
+            `;
             return;
         }
 
         currentEmployees.forEach(emp => {
-            const tr = document.createElement('tr');
-            
-            // Badge color for name
             const color = emp.profileColor || '#0066cc';
-            const roleBadge = emp.role === 'admin'
-                ? '<span style="background: #dc3545; color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.8em;">Admin</span>'
-                : 'Funcionário';
-            
-            // Usa data-id para evitar problema com UUIDs em onclick inline
-            tr.innerHTML = `
-                <td data-label="Matrícula">${emp.matricula || '-'}</td>
-                <td data-label="Nome">
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <div style="width: 15px; height: 15px; border-radius: 50%; background-color: ${color};"></div>
-                        <span>${emp.name}</span>
+            const initials = (emp.name || '?')
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map(w => w[0])
+                .join('')
+                .toUpperCase();
+
+            const isAdminRole = emp.role === 'admin';
+            const roleBadge = isAdminRole
+                ? '<span class="emp-role-badge is-admin"><i class="fa-solid fa-shield-halved"></i> Admin</span>'
+                : '<span class="emp-role-badge is-employee"><i class="fa-solid fa-user"></i> Funcionário</span>';
+
+            const jornadaLabel = typeof window.getJornadaLabel === 'function'
+                ? window.getJornadaLabel(emp.hourType || '8h')
+                : (emp.hourType || '8h');
+
+            const card = document.createElement('article');
+            card.className = 'emp-card';
+            card.style.setProperty('--emp-color', color);
+            card.innerHTML = `
+                <div class="emp-card-header">
+                    <div class="emp-avatar">${initials}</div>
+                    <div class="emp-header-info">
+                        <h3 class="emp-name" title="${emp.name || ''}">${emp.name || 'Sem nome'}</h3>
+                        <div class="emp-email" title="${emp.email || ''}">${emp.email || 'E-mail não informado'}</div>
+                        <div class="emp-badges-row">
+                            ${roleBadge}
+                        </div>
                     </div>
-                </td>
-                <td data-label="Cargo">${roleBadge}</td>
-                <td data-label="Jornada">${typeof window.getJornadaLabel === 'function' ? window.getJornadaLabel(emp.hourType || '8h') : (emp.hourType || '8h')}</td>
-                <td data-label="Ações">
-                    <button class="btn btn-primary" style="padding: 5px 10px;" data-action="edit" data-id="${emp.id}" title="Editar funcionário">
-                        <i class="fa-solid fa-pen"></i>
+                </div>
+                <div class="emp-card-meta">
+                    <div class="emp-meta-item">
+                        <span class="emp-meta-label"><i class="fa-solid fa-hashtag"></i> Matrícula</span>
+                        <span class="emp-meta-value">${emp.matricula || '—'}</span>
+                    </div>
+                    <div class="emp-meta-item">
+                        <span class="emp-meta-label"><i class="fa-solid fa-clock"></i> Jornada</span>
+                        <span class="emp-meta-value" title="${jornadaLabel}">${jornadaLabel}</span>
+                    </div>
+                </div>
+                <div class="emp-card-footer">
+                    <button type="button" class="emp-action-btn emp-action-edit" data-action="edit" data-id="${emp.id}" title="Editar funcionário">
+                        <i class="fa-solid fa-pen"></i> Editar
                     </button>
-                    <button class="btn btn-danger" style="padding: 5px 10px; margin-left: 5px;" data-action="delete" data-id="${emp.id}" title="Excluir funcionário">
-                        <i class="fa-solid fa-trash"></i>
+                    <button type="button" class="emp-action-btn emp-action-delete" data-action="delete" data-id="${emp.id}" title="Excluir funcionário">
+                        <i class="fa-solid fa-trash"></i> Excluir
                     </button>
-                </td>
+                </div>
             `;
-            tbody.appendChild(tr);
+            container.appendChild(card);
         });
         
     } catch (e) {
