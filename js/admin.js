@@ -17,6 +17,7 @@ window.initAdminPanel = async function () {
     await renderAdminMetrics();
     await initAdminJornadasCard();
     await renderUsersTable();
+    await initAdminPermissionsCard();
     bindAdminSearch();
 };
 
@@ -179,6 +180,11 @@ async function renderUsersTable(searchTerm = '') {
                             </button>
                             <button class="btn btn-warning adm-action-btn" style="padding:5px 10px; font-size:0.82rem; background-color:#f59e0b; border-color:#f59e0b;" title="Rejeitar Usuário" onclick="window.rejectUser('${u.id}')">
                                 <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        ` : ''}
+                        ${u.role !== 'admin' ? `
+                            <button class="btn adm-action-btn" style="padding:5px 10px; font-size:0.82rem; background-color:#6366f1; border-color:#6366f1; color:#fff;" title="Permissões de Menus" onclick="window.focusUserPermissions('${u.id}')">
+                                <i class="fa-solid fa-user-shield"></i>
                             </button>
                         ` : ''}
                         <a href="relatorios.html?userId=${u.id}" class="btn btn-primary adm-action-btn" style="padding:5px 10px; font-size:0.82rem;" title="Ver Relatório do Usuário">
@@ -553,3 +559,252 @@ async function saveAllJornadasFromCard(isReset = false) {
         }
     }
 }
+
+// ─────────────────────────────────────────────
+// CARD DE PERMISSÕES DE MENUS POR USUÁRIO (ADMIN)
+// ─────────────────────────────────────────────
+let _permsCardBound = false;
+let _permsWorkingState = {};
+let _permsCommonUsers = [];
+
+function _getInitials(name) {
+    if (!name) return '??';
+    return String(name).trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+}
+
+function _buildPermCardHTML(def, enabled) {
+    return `
+        <label class="perm-card ${enabled ? 'is-enabled' : ''}" data-perm-key="${def.key}" style="--perm-color: ${def.color};" for="perm-toggle-${def.key}">
+            <div class="perm-card-left">
+                <div class="perm-icon"><i class="fa-solid ${def.icon}"></i></div>
+                <div class="perm-info">
+                    <div class="perm-name">${def.label}</div>
+                    <div class="perm-desc">${def.desc}</div>
+                    <span class="perm-state-txt">${enabled ? 'Liberado' : 'Bloqueado'}</span>
+                </div>
+            </div>
+            <span class="perm-switch">
+                <input type="checkbox" id="perm-toggle-${def.key}" data-perm-key="${def.key}" ${enabled ? 'checked' : ''}>
+                <span class="perm-slider"></span>
+            </span>
+        </label>
+    `;
+}
+
+function _renderPermissionsGrid() {
+    const gridDefault    = document.getElementById('perms-grid-default');
+    const gridRestricted = document.getElementById('perms-grid-restricted');
+    if (!gridDefault || !gridRestricted || !Array.isArray(window.MENU_PERMISSIONS_DEFS)) return;
+
+    const defaultDefs    = window.MENU_PERMISSIONS_DEFS.filter(d => d.group === 'default');
+    const restrictedDefs = window.MENU_PERMISSIONS_DEFS.filter(d => d.group === 'restricted');
+
+    gridDefault.innerHTML    = defaultDefs.map(d => _buildPermCardHTML(d, !!_permsWorkingState[d.key])).join('');
+    gridRestricted.innerHTML = restrictedDefs.map(d => _buildPermCardHTML(d, !!_permsWorkingState[d.key])).join('');
+
+    document.querySelectorAll('#adm-permissions-panel input[data-perm-key]').forEach(chk => {
+        chk.addEventListener('change', (e) => {
+            const key = e.target.dataset.permKey;
+            const checked = !!e.target.checked;
+            _permsWorkingState[key] = checked;
+
+            const card = e.target.closest('.perm-card');
+            if (card) {
+                card.classList.toggle('is-enabled', checked);
+                const stateTxt = card.querySelector('.perm-state-txt');
+                if (stateTxt) stateTxt.textContent = checked ? 'Liberado' : 'Bloqueado';
+            }
+            _updatePermissionsSummary();
+        });
+    });
+
+    _updatePermissionsSummary();
+}
+
+function _updatePermissionsSummary() {
+    const defs = window.MENU_PERMISSIONS_DEFS || [];
+    const total = defs.length;
+    const enabledCount = defs.reduce((acc, d) => acc + (_permsWorkingState[d.key] ? 1 : 0), 0);
+
+    const countEl = document.getElementById('perms-enabled-count');
+    if (countEl) countEl.textContent = String(enabledCount);
+
+    const selectEl = document.getElementById('perms-user-select');
+    const selectedId = selectEl ? selectEl.value : '';
+    const userObj = _permsCommonUsers.find(u => String(u.id) === String(selectedId));
+
+    const avatarEl = document.getElementById('perms-selected-avatar');
+    if (avatarEl) {
+        avatarEl.textContent = userObj ? _getInitials(userObj.name) : '--';
+        avatarEl.style.background = (userObj && userObj.profileColor) ? userObj.profileColor : '#6366f1';
+    }
+
+    const footerEl = document.getElementById('perms-footer-summary');
+    if (footerEl) {
+        if (!userObj) {
+            footerEl.textContent = 'Selecione um usuário comum para configurar os acessos.';
+        } else if (enabledCount === 0) {
+            footerEl.innerHTML = `<span style="color:#ef4444; font-weight:600;">Atenção: mantenha ao menos 1 menu liberado para ${userObj.name}.</span>`;
+        } else {
+            footerEl.innerHTML = `<strong>${enabledCount} de ${total}</strong> menus configurados para <strong>${userObj.name}</strong>.`;
+        }
+    }
+}
+
+function _loadSelectedUserPermsIntoCard(userId) {
+    if (!userId || typeof window.getUserMenuPermissions !== 'function') {
+        _permsWorkingState = window.getDefaultMenuPermissions ? window.getDefaultMenuPermissions() : {};
+    } else {
+        _permsWorkingState = { ...window.getUserMenuPermissions(String(userId)) };
+    }
+    _renderPermissionsGrid();
+}
+
+async function initAdminPermissionsCard() {
+    const panel = document.getElementById('adm-permissions-panel');
+    if (!panel) return;
+
+    if (typeof window.loadMenuPermissions === 'function') {
+        await window.loadMenuPermissions();
+    }
+
+    const users = allUsersData && allUsersData.length > 0 ? allUsersData : await db.users.toArray();
+    _permsCommonUsers = users.filter(u => u.role !== 'admin');
+
+    const selectEl   = document.getElementById('perms-user-select');
+    const bodyEl     = document.getElementById('perms-body');
+    const emptyEl    = document.getElementById('perms-empty-state');
+    const btnSave    = document.getElementById('btn-perms-save');
+    const btnDef     = document.getElementById('btn-perms-default');
+    const btnAll     = document.getElementById('btn-perms-allow-all');
+    const btnBulk    = document.getElementById('btn-perms-apply-all');
+
+    if (_permsCommonUsers.length === 0) {
+        if (selectEl) selectEl.innerHTML = '<option value="">Nenhum usuário comum</option>';
+        if (bodyEl) bodyEl.style.display = 'none';
+        if (emptyEl) emptyEl.style.display = 'block';
+        [btnSave, btnDef, btnAll, btnBulk].forEach(b => { if (b) b.disabled = true; });
+        _updatePermissionsSummary();
+        return;
+    }
+
+    if (bodyEl) bodyEl.style.display = 'flex';
+    if (emptyEl) emptyEl.style.display = 'none';
+    [btnSave, btnDef, btnAll, btnBulk].forEach(b => { if (b) b.disabled = false; });
+
+    const prevSelected = selectEl ? selectEl.value : '';
+    if (selectEl) {
+        selectEl.innerHTML = _permsCommonUsers.map(u =>
+            `<option value="${u.id}">${u.name} (${u.email || u.matricula || 'sem e-mail'})</option>`
+        ).join('');
+        if (prevSelected && _permsCommonUsers.some(u => String(u.id) === String(prevSelected))) {
+            selectEl.value = prevSelected;
+        }
+    }
+
+    _loadSelectedUserPermsIntoCard(selectEl ? selectEl.value : _permsCommonUsers[0].id);
+
+    if (_permsCardBound) return;
+    _permsCardBound = true;
+
+    if (selectEl) {
+        selectEl.addEventListener('change', () => {
+            _loadSelectedUserPermsIntoCard(selectEl.value);
+        });
+    }
+
+    if (btnDef) {
+        btnDef.addEventListener('click', () => {
+            _permsWorkingState = window.getDefaultMenuPermissions();
+            _renderPermissionsGrid();
+            showToast('Conjunto padrão carregado. Clique em "Salvar Permissões" para confirmar.', 'info');
+        });
+    }
+
+    if (btnAll) {
+        btnAll.addEventListener('click', () => {
+            const allOn = {};
+            window.MENU_PERMISSIONS_DEFS.forEach(d => { allOn[d.key] = true; });
+            _permsWorkingState = allOn;
+            _renderPermissionsGrid();
+            showToast('Todos os 9 menus marcados. Clique em "Salvar Permissões" para confirmar.', 'info');
+        });
+    }
+
+    if (btnBulk) {
+        btnBulk.addEventListener('click', async () => {
+            const enabledCount = Object.values(_permsWorkingState).filter(Boolean).length;
+            if (enabledCount === 0) {
+                showToast('Mantenha ao menos 1 menu liberado antes de aplicar a todos.', 'warning');
+                return;
+            }
+            if (!confirm(`Aplicar exatamente esta seleção (${enabledCount} menu(s) liberado(s)) para TODOS os ${_permsCommonUsers.length} usuário(s) comuns?`)) {
+                return;
+            }
+            btnBulk.disabled = true;
+            try {
+                const ids = _permsCommonUsers.map(u => u.id);
+                const res = await window.saveBulkMenuPermissions(ids, _permsWorkingState);
+                showToast(
+                    res.syncedRemote
+                        ? `Permissões aplicadas e salvas no Supabase para ${ids.length} usuário(s)!`
+                        : `Permissões aplicadas localmente para ${ids.length} usuário(s).`,
+                    'success'
+                );
+            } catch (e) {
+                console.error('[Permissões] Erro ao aplicar em lote:', e);
+                showToast('Erro ao aplicar permissões em lote.', 'error');
+            } finally {
+                btnBulk.disabled = false;
+            }
+        });
+    }
+
+    if (btnSave) {
+        btnSave.addEventListener('click', async () => {
+            const targetId = selectEl ? selectEl.value : '';
+            if (!targetId) {
+                showToast('Selecione um usuário comum.', 'warning');
+                return;
+            }
+            const enabledCount = Object.values(_permsWorkingState).filter(Boolean).length;
+            if (enabledCount === 0) {
+                showToast('Mantenha ao menos 1 menu liberado para não bloquear totalmente a conta.', 'warning');
+                return;
+            }
+
+            const origHtml = btnSave.innerHTML;
+            btnSave.disabled = true;
+            btnSave.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Salvando...';
+
+            try {
+                const userObj = _permsCommonUsers.find(u => String(u.id) === String(targetId));
+                const res = await window.saveUserMenuPermissions(targetId, _permsWorkingState);
+                showToast(
+                    res.syncedRemote
+                        ? `Permissões de ${userObj ? userObj.name : 'usuário'} salvas no Supabase!`
+                        : `Permissões de ${userObj ? userObj.name : 'usuário'} salvas localmente (verifique conexão com Supabase).`,
+                    res.syncedRemote ? 'success' : 'warning'
+                );
+            } catch (e) {
+                console.error('[Permissões] Erro ao salvar:', e);
+                showToast('Erro ao salvar permissões de menus.', 'error');
+            } finally {
+                btnSave.disabled = false;
+                btnSave.innerHTML = origHtml;
+            }
+        });
+    }
+}
+
+window.focusUserPermissions = function (userId) {
+    const panel = document.getElementById('adm-permissions-panel');
+    const selectEl = document.getElementById('perms-user-select');
+    if (!panel || !selectEl) return;
+
+    selectEl.value = String(userId);
+    _loadSelectedUserPermsIntoCard(userId);
+    panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    panel.style.boxShadow = '0 0 0 3px rgba(99, 102, 241, 0.45)';
+    setTimeout(() => { panel.style.boxShadow = ''; }, 1400);
+};

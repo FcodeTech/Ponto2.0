@@ -466,6 +466,375 @@
             color: var(--text-color);
         }
 
+        /* ── Card de Permissões de Menus por Usuário ─────────────────────── */
+        .perms-admin-panel {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+        .perms-panel-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(16, 185, 129, 0.05));
+        }
+        .perms-header-title-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .perms-header-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            box-shadow: 0 6px 16px rgba(99, 102, 241, 0.28);
+            flex-shrink: 0;
+        }
+        .perms-panel-header h3 {
+            margin: 0;
+            font-size: 1.12rem;
+            font-weight: 700;
+            color: var(--text-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .perms-sync-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            background: rgba(16, 185, 129, 0.14);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.28);
+        }
+        .perms-panel-header p {
+            margin: 3px 0 0;
+            font-size: 0.84rem;
+            color: var(--text-muted);
+        }
+        .perms-header-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .perms-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 13px;
+            border-radius: 9px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            border: 1px solid var(--border-color);
+            background: var(--secondary-color);
+            color: var(--text-color);
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+        }
+        .perms-btn:hover {
+            transform: translateY(-1px);
+            border-color: var(--primary-color);
+        }
+        .perms-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .perms-btn-primary {
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            color: #fff;
+            border: none;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
+            padding: 9px 18px;
+        }
+        .perms-btn-primary:hover {
+            box-shadow: 0 6px 18px rgba(79, 70, 229, 0.38);
+        }
+        .perms-btn-bulk {
+            background: rgba(14, 165, 233, 0.12);
+            color: #0284c7;
+            border-color: rgba(14, 165, 233, 0.32);
+        }
+        [data-theme="dark"] .perms-btn-bulk {
+            color: #38bdf8;
+        }
+
+        .perms-user-bar {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            background: var(--secondary-color);
+        }
+        .perms-user-select-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            min-width: 240px;
+        }
+        .perms-selected-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #6366f1;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+        }
+        .perms-select-col {
+            flex: 1;
+            min-width: 180px;
+        }
+        .perms-select-col label {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+        .perms-select-col select {
+            width: 100%;
+            max-width: 380px;
+            padding: 9px 12px;
+            border-radius: 9px;
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+            color: var(--text-color);
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .perms-counter-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+        }
+        .perms-counter-pill strong {
+            color: #6366f1;
+        }
+
+        .perms-body {
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .perms-group-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .perms-group-title {
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .perms-group-tag {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+        }
+        .perms-group-tag.tag-default {
+            background: rgba(16, 185, 129, 0.14);
+            color: #059669;
+        }
+        [data-theme="dark"] .perms-group-tag.tag-default { color: #34d399; }
+        .perms-group-tag.tag-restricted {
+            background: rgba(245, 158, 11, 0.14);
+            color: #d97706;
+        }
+        [data-theme="dark"] .perms-group-tag.tag-restricted { color: #fbbf24; }
+
+        .perms-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            gap: 12px;
+        }
+        .perm-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 13px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: var(--secondary-color);
+            cursor: pointer;
+            transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+        }
+        .perm-card:hover {
+            transform: translateY(-1px);
+            border-color: color-mix(in srgb, var(--perm-color, #6366f1) 50%, var(--border-color));
+        }
+        .perm-card.is-enabled {
+            background: color-mix(in srgb, var(--perm-color, #6366f1) 9%, var(--card-bg));
+            border-color: color-mix(in srgb, var(--perm-color, #6366f1) 45%, var(--border-color));
+            box-shadow: 0 4px 12px color-mix(in srgb, var(--perm-color, #6366f1) 12%, transparent);
+        }
+        .perm-card-left {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-width: 0;
+        }
+        .perm-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: color-mix(in srgb, var(--perm-color, #6366f1) 15%, transparent);
+            color: var(--perm-color, #6366f1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+        .perm-card.is-enabled .perm-icon {
+            background: var(--perm-color, #6366f1);
+            color: #fff;
+        }
+        .perm-info {
+            min-width: 0;
+        }
+        .perm-name {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text-color);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .perm-desc {
+            font-size: 0.74rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .perm-state-txt {
+            display: inline-block;
+            margin-top: 2px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+        }
+        .perm-card.is-enabled .perm-state-txt {
+            color: var(--perm-color, #6366f1);
+        }
+        .perm-switch {
+            position: relative;
+            width: 42px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+        .perm-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .perm-slider {
+            position: absolute;
+            inset: 0;
+            background: #cbd5e1;
+            border-radius: 999px;
+            transition: background 0.2s ease;
+        }
+        [data-theme="dark"] .perm-slider {
+            background: #334155;
+        }
+        .perm-slider::before {
+            content: '';
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            left: 3px;
+            top: 3px;
+            border-radius: 50%;
+            background: #fff;
+            transition: transform 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        .perm-switch input:checked + .perm-slider {
+            background: var(--perm-color, #6366f1);
+        }
+        .perm-switch input:checked + .perm-slider::before {
+            transform: translateX(18px);
+        }
+
+        .perms-footer {
+            padding: 15px 24px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: var(--secondary-color);
+        }
+        .perms-footer-note {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .perms-empty-state {
+            padding: 28px 20px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
         @media (max-width: 768px) {
             .admin-hero { flex-direction: column; align-items: flex-start; }
             .admin-hero-icon { display: none; }
@@ -474,6 +843,11 @@
             .jornadas-header-actions { width: 100%; }
             .jornadas-header-actions button { flex: 1; justify-content: center; }
             .jornadas-cards-grid { grid-template-columns: 1fr; padding: 16px; }
+            .perms-panel-header, .perms-user-bar, .perms-body, .perms-footer { padding: 16px; }
+            .perms-header-actions { width: 100%; }
+            .perms-header-actions .perms-btn { flex: 1; }
+            .perms-grid { grid-template-columns: 1fr; }
+            .perms-footer .perms-btn-primary { width: 100%; }
             .users-panel-header { flex-direction: column; align-items: flex-start; }
             #adm-search { width: 100%; }
         }
@@ -808,6 +1182,84 @@
                         </div>
                     </div>
 
+                    <!-- CARD DE PERMISSÕES DE MENUS POR USUÁRIO -->
+                    <div class="perms-admin-panel" id="adm-permissions-panel">
+                        <div class="perms-panel-header">
+                            <div class="perms-header-title-row">
+                                <div class="perms-header-icon">
+                                    <i class="fa-solid fa-user-shield"></i>
+                                </div>
+                                <div>
+                                    <h3>
+                                        Permissões de Menus por Usuário
+                                        <span class="perms-sync-badge"><i class="fa-solid fa-cloud-check fa-check"></i> Supabase</span>
+                                    </h3>
+                                    <p>Conceda ou retire acesso aos menus do sistema para cada usuário comum. O <strong>Painel Admin</strong> permanece exclusivo de administradores.</p>
+                                </div>
+                            </div>
+                            <div class="perms-header-actions">
+                                <button type="button" class="perms-btn" id="btn-perms-default" title="Aplicar conjunto padrão (5 menus básicos liberados)">
+                                    <i class="fa-solid fa-rotate-left"></i> Padrão
+                                </button>
+                                <button type="button" class="perms-btn" id="btn-perms-allow-all" title="Liberar todos os 9 menus para o usuário selecionado">
+                                    <i class="fa-solid fa-check-double"></i> Liberar Todos
+                                </button>
+                                <button type="button" class="perms-btn perms-btn-bulk" id="btn-perms-apply-all" title="Copiar estas permissões para todos os usuários comuns">
+                                    <i class="fa-solid fa-users-gear"></i> Aplicar a Todos
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="perms-user-bar">
+                            <div class="perms-user-select-wrap">
+                                <div class="perms-selected-avatar" id="perms-selected-avatar">--</div>
+                                <div class="perms-select-col">
+                                    <label for="perms-user-select">Selecionar Usuário Comum</label>
+                                    <select id="perms-user-select">
+                                        <option value="">Carregando usuários...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="perms-counter-pill">
+                                <i class="fa-solid fa-lock-open" style="color:#6366f1;"></i>
+                                <span><strong id="perms-enabled-count">5</strong> de 9 menus liberados</span>
+                            </div>
+                        </div>
+
+                        <div class="perms-body" id="perms-body">
+                            <div>
+                                <div class="perms-group-head">
+                                    <span class="perms-group-title"><i class="fa-solid fa-circle-check" style="color:#10b981;"></i> Menus Padrão</span>
+                                    <span class="perms-group-tag tag-default">Liberados ao criar conta</span>
+                                </div>
+                                <div class="perms-grid" id="perms-grid-default"></div>
+                            </div>
+
+                            <div>
+                                <div class="perms-group-head">
+                                    <span class="perms-group-title"><i class="fa-solid fa-shield-halved" style="color:#f59e0b;"></i> Menus Restritos (Liberação do Admin)</span>
+                                    <span class="perms-group-tag tag-restricted">Bloqueados por padrão</span>
+                                </div>
+                                <div class="perms-grid" id="perms-grid-restricted"></div>
+                            </div>
+                        </div>
+
+                        <div class="perms-empty-state" id="perms-empty-state" style="display: none;">
+                            <i class="fa-solid fa-user-slash" style="font-size:1.5rem; margin-bottom:8px; display:block; opacity:0.45;"></i>
+                            Nenhum usuário comum cadastrado no momento.
+                        </div>
+
+                        <div class="perms-footer">
+                            <div class="perms-footer-note">
+                                <i class="fa-solid fa-circle-info" style="color:#6366f1;"></i>
+                                <span id="perms-footer-summary">Selecione um usuário e clique em Salvar Permissões para aplicar imediatamente.</span>
+                            </div>
+                            <button type="button" class="perms-btn perms-btn-primary" id="btn-perms-save">
+                                <i class="fa-solid fa-floppy-disk"></i> Salvar Permissões
+                            </button>
+                        </div>
+                    </div>
+
                     <!-- TABELA DE USUÁRIOS -->
                     <div class="users-panel">
                         <div class="users-panel-header">
@@ -902,10 +1354,10 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase.js"></script>
-    <script src="js/db.js"></script>
+    <script src="js/db.js?v=3"></script>
     <script src="js/auth.js"></script>
-    <script src="js/app.js"></script>
-    <script src="js/admin.js"></script>
+    <script src="js/app.js?v=3"></script>
+    <script src="js/admin.js?v=3"></script>
     <script>
         // Chama initAdminPanel após initDashboard restaurar a sessão
         const _origInit = window.initDashboard;

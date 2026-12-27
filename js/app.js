@@ -178,6 +178,18 @@ async function initDashboard() {
             menu.style.display = 'none';
         }
     });
+
+    // Carregar e aplicar permissões individuais de menus por usuário (Supabase + cache local)
+    if (typeof window.loadMenuPermissions === 'function') {
+        await window.loadMenuPermissions();
+    }
+    if (typeof window.applyMenuPermissionsToDOM === 'function') {
+        window.applyMenuPermissionsToDOM();
+    }
+    if (typeof window.enforceCurrentPageMenuPermission === 'function') {
+        const allowed = window.enforceCurrentPageMenuPermission();
+        if (!allowed) return;
+    }
     
     // Config values
     const profileSalario = document.getElementById('profile-salario');

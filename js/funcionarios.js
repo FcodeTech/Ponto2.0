@@ -8,10 +8,16 @@ window.initEmployeesScreen = function() {
         window.location.href = 'login.html';
         return;
     }
-    // Somente administradores podem acessar a tela de funcionários
-    if (currentUser.role !== 'admin') {
-        showToast('Acesso restrito ao administrador.', 'error');
-        setTimeout(() => { window.location.href = 'index.html'; }, 1000);
+    // Administradores sempre podem acessar; usuários comuns apenas se liberado no Painel Admin
+    const canManageEmployees = (typeof window.canAccessMenu === 'function')
+        ? window.canAccessMenu('funcionarios', currentUser)
+        : (currentUser.role === 'admin');
+    if (!canManageEmployees) {
+        const fallback = (typeof window.getFirstAllowedMenuHref === 'function')
+            ? window.getFirstAllowedMenuHref(currentUser)
+            : 'index.html';
+        showToast('Acesso ao menu "Funcionários" não liberado pelo administrador.', 'error');
+        setTimeout(() => { window.location.href = fallback; }, 800);
         return;
     }
     if (typeof window.applyJornadaLabelsToDOM === 'function') {

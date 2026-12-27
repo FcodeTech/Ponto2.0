@@ -1575,4 +1575,233 @@ window.recalculateAllStoredRecords = async function () {
     }
 };
 
+// ─────────────────────────────────────────────────────────────────────────────
+// GERENCIADOR DE PERMISSÕES DE MENUS POR USUÁRIO (SUPABASE + CACHE LOCAL)
+// - Padrão para usuários comuns (novos e existentes sem regra salva):
+//   LIBERADOS: Dashboard, Registrar Ponto, Meus Relatórios, Configurações, Perfil
+//   BLOQUEADOS: IMC, Calculadora de Horas, FC Finanças, Funcionários
+// - Painel Admin (admin.html) permanece SEMPRE exclusivo de administradores.
+// - Administradores (role === 'admin') têm acesso irrestrito a todos os menus.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const MENU_PERMISSIONS_STORAGE_KEY = 'ponto_menu_permissions_v1';
+const MENU_PERMISSIONS_DB_ID = 'menu_permissions';
+
+window.MENU_PERMISSIONS_DEFS = [
+    { key: 'dashboard',         href: 'index.html',             label: 'Dashboard',             desc: 'Visão geral e gráficos',             icon: 'fa-chart-pie',   color: '#3b82f6', group: 'default',    defaultEnabled: true  },
+    { key: 'registrar_ponto',   href: 'registrar_ponto.html',   label: 'Registrar Ponto',       desc: 'Batidas diárias e pausas',           icon: 'fa-fingerprint', color: '#ec4899', group: 'default',    defaultEnabled: true  },
+    { key: 'relatorios',        href: 'relatorios.html',        label: 'Meus Relatórios',       desc: 'Espelho, PDF e Excel',               icon: 'fa-file-invoice',color: '#10b981', group: 'default',    defaultEnabled: true  },
+    { key: 'configuracoes',     href: 'configuracoes.html',     label: 'Configurações',         desc: 'Tema, logo e cálculos CLT',          icon: 'fa-gear',        color: '#64748b', group: 'default',    defaultEnabled: true  },
+    { key: 'perfil',            href: 'perfil.html',            label: 'Perfil',                desc: 'Dados pessoais e senha',             icon: 'fa-user-pen',    color: '#0ea5e9', group: 'default',    defaultEnabled: true  },
+    { key: 'imc',               href: 'imc.html',               label: 'IMC',                   desc: 'Acompanhamento de saúde',            icon: 'fa-weight-scale',color: '#f59e0b', group: 'restricted', defaultEnabled: false },
+    { key: 'calculadora_horas', href: 'calculadora_horas.html', label: 'Calculadora de Horas',  desc: 'Simulador CLT, extras e noturno',    icon: 'fa-calculator',  color: '#6366f1', group: 'restricted', defaultEnabled: false },
+    { key: 'fc_financas',       href: 'appFinances.html',       label: 'FC Finanças',           desc: 'Gestão financeira e IA',             icon: 'fa-chart-line',  color: '#14b8a6', group: 'restricted', defaultEnabled: false },
+    { key: 'funcionarios',      href: 'funcionarios.html',      label: 'Funcionários',          desc: 'Cadastro e gestão da equipe',        icon: 'fa-users',       color: '#8b5cf6', group: 'restricted', defaultEnabled: false }
+];
+
+let _menuPermissionsCache = null;
+
+window.getDefaultMenuPermissions = function () {
+    const map = {};
+    window.MENU_PERMISSIONS_DEFS.forEach(def => {
+        map[def.key] = !!def.defaultEnabled;
+    });
+    return map;
+};
+
+function _sanitizeSingleUserMenuPerms(raw) {
+    const defaults = window.getDefaultMenuPermissions();
+    if (!raw || typeof raw !== 'object') return defaults;
+    const clean = {};
+    window.MENU_PERMISSIONS_DEFS.forEach(def => {
+        clean[def.key] = typeof raw[def.key] === 'boolean' ? raw[def.key] : !!def.defaultEnabled;
+    });
+    return clean;
+}
+
+function _sanitizeAllMenuPermissions(rawAll) {
+    const cleanAll = {};
+    if (!rawAll || typeof rawAll !== 'object') return cleanAll;
+    Object.keys(rawAll).forEach(uid => {
+        if (uid && rawAll[uid] && typeof rawAll[uid] === 'object') {
+            cleanAll[String(uid)] = _sanitizeSingleUserMenuPerms(rawAll[uid]);
+        }
+    });
+    return cleanAll;
+}
+
+window.getMenuPermissionsMapSync = function () {
+    if (_menuPermissionsCache) return _menuPermissionsCache;
+    try {
+        const saved = localStorage.getItem(MENU_PERMISSIONS_STORAGE_KEY);
+        if (saved) {
+            _menuPermissionsCache = _sanitizeAllMenuPermissions(JSON.parse(saved));
+            return _menuPermissionsCache;
+        }
+    } catch (e) {
+        console.warn('[Permissões] Aviso ao ler cache local:', e);
+    }
+    _menuPermissionsCache = {};
+    return _menuPermissionsCache;
+};
+
+window.loadMenuPermissions = async function () {
+    try {
+        const { data, error } = await _supabase
+            .from('settings')
+            .select('reset_tokens')
+            .eq('id', MENU_PERMISSIONS_DB_ID)
+            .maybeSingle();
+
+        if (!error && data && data.reset_tokens) {
+            const parsed = JSON.parse(data.reset_tokens);
+            _menuPermissionsCache = _sanitizeAllMenuPermissions(parsed);
+            localStorage.setItem(MENU_PERMISSIONS_STORAGE_KEY, JSON.stringify(_menuPermissionsCache));
+        } else {
+            window.getMenuPermissionsMapSync();
+        }
+    } catch (e) {
+        console.warn('[Permissões] Usando cache local:', e);
+        window.getMenuPermissionsMapSync();
+    }
+    return _menuPermissionsCache;
+};
+
+async function _persistMenuPermissionsMap(cleanAll) {
+    _menuPermissionsCache = cleanAll;
+    const serialized = JSON.stringify(cleanAll);
+    try {
+        localStorage.setItem(MENU_PERMISSIONS_STORAGE_KEY, serialized);
+    } catch (_) {}
+
+    let syncedRemote = false;
+    try {
+        const { data: updated, error: updErr } = await _supabase
+            .from('settings')
+            .update({ reset_tokens: serialized })
+            .eq('id', MENU_PERMISSIONS_DB_ID)
+            .select();
+
+        if (updErr) throw updErr;
+
+        if (!updated || updated.length === 0) {
+            const { error: insErr } = await _supabase
+                .from('settings')
+                .insert({ id: MENU_PERMISSIONS_DB_ID, reset_tokens: serialized });
+            if (insErr) throw insErr;
+        }
+        syncedRemote = true;
+    } catch (e) {
+        console.warn('[Permissões] Aviso ao sincronizar no Supabase (mantido localmente):', e);
+    }
+    return { map: cleanAll, syncedRemote };
+}
+
+window.getUserMenuPermissions = function (userOrId) {
+    const userObj = (userOrId && typeof userOrId === 'object') ? userOrId : (window.currentUser || null);
+    const userId = (typeof userOrId === 'string' || typeof userOrId === 'number')
+        ? String(userOrId)
+        : (userObj && userObj.id ? String(userObj.id) : null);
+
+    // Administradores têm sempre todos os menus liberados
+    if (userObj && typeof userOrId === 'object' && userObj.role === 'admin') {
+        const all = {};
+        window.MENU_PERMISSIONS_DEFS.forEach(def => { all[def.key] = true; });
+        return all;
+    }
+
+    const map = window.getMenuPermissionsMapSync();
+    if (userId && map[userId]) {
+        return { ..._sanitizeSingleUserMenuPerms(map[userId]) };
+    }
+    return window.getDefaultMenuPermissions();
+};
+
+window.canAccessMenu = function (menuKey, user) {
+    const u = user || (typeof window !== 'undefined' ? window.currentUser : null);
+    if (!u) return false;
+    if (u.role === 'admin') return true;
+    if (menuKey === 'admin') return false;
+    const perms = window.getUserMenuPermissions(u);
+    return !!perms[menuKey];
+};
+
+window.getFirstAllowedMenuHref = function (user) {
+    const u = user || (typeof window !== 'undefined' ? window.currentUser : null);
+    if (!u) return 'login.html';
+    if (u.role === 'admin') return 'index.html';
+    const perms = window.getUserMenuPermissions(u);
+    const found = window.MENU_PERMISSIONS_DEFS.find(def => !!perms[def.key]);
+    return found ? found.href : 'perfil.html';
+};
+
+window.saveUserMenuPermissions = async function (userId, permsMap) {
+    if (!userId) throw new Error('Usuário inválido.');
+    const currentAll = { ...window.getMenuPermissionsMapSync() };
+    currentAll[String(userId)] = _sanitizeSingleUserMenuPerms(permsMap);
+    return _persistMenuPermissionsMap(currentAll);
+};
+
+window.saveBulkMenuPermissions = async function (userIds, permsMap) {
+    if (!Array.isArray(userIds) || userIds.length === 0) return { map: window.getMenuPermissionsMapSync(), syncedRemote: false };
+    const cleanPerms = _sanitizeSingleUserMenuPerms(permsMap);
+    const currentAll = { ...window.getMenuPermissionsMapSync() };
+    userIds.forEach(uid => {
+        if (uid) currentAll[String(uid)] = { ...cleanPerms };
+    });
+    return _persistMenuPermissionsMap(currentAll);
+};
+
+window.applyMenuPermissionsToDOM = function () {
+    if (typeof document === 'undefined') return;
+    const u = window.currentUser || null;
+    if (!u) return;
+
+    const defsByHref = {};
+    window.MENU_PERMISSIONS_DEFS.forEach(def => {
+        defsByHref[def.href.toLowerCase()] = def;
+    });
+
+    document.querySelectorAll('.sidebar-nav a.nav-item').forEach(link => {
+        const href = (link.getAttribute('href') || '').trim().toLowerCase();
+        if (!href || href === '#') return;
+
+        if (href === 'admin.html') {
+            link.style.display = (u.role === 'admin') ? 'flex' : 'none';
+            return;
+        }
+
+        const def = defsByHref[href];
+        if (!def) return;
+
+        link.style.display = window.canAccessMenu(def.key, u) ? 'flex' : 'none';
+    });
+};
+
+window.enforceCurrentPageMenuPermission = function () {
+    if (typeof window === 'undefined' || !window.currentUser) return true;
+    if (window.currentUser.role === 'admin') return true;
+
+    const path = (window.location.pathname || '').toLowerCase();
+    if (path.endsWith('login.html') || path.endsWith('reset-senha.html') || path.endsWith('admin.html')) {
+        return true;
+    }
+
+    const matched = window.MENU_PERMISSIONS_DEFS.find(def =>
+        path.endsWith(def.href.toLowerCase()) || (path === '/' && def.href === 'index.html')
+    );
+
+    if (matched && !window.canAccessMenu(matched.key, window.currentUser)) {
+        const fallbackHref = window.getFirstAllowedMenuHref(window.currentUser);
+        if (typeof window.showToast === 'function') {
+            window.showToast(`Acesso ao menu "${matched.label}" não liberado pelo administrador.`, 'error');
+        }
+        if (!path.endsWith(fallbackHref.toLowerCase())) {
+            setTimeout(() => { window.location.href = fallbackHref; }, 600);
+        }
+        return false;
+    }
+    return true;
+};
+
 
