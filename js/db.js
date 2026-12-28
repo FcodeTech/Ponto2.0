@@ -2609,7 +2609,8 @@ window.removeUserAvatar = async function (userId) {
 
 // ─────────────────────────────────────────────
 // SISTEMA GLOBAL DE CALENDÁRIO (date) E RELÓGIO (time) TEMATIZADOS
-// Herda todos os 24 temas (incluindo os 4 temas Vidro) sem quebrar digitação direta
+// Substitui 100% os popups nativos dos navegadores em todo o sistema
+// (herda todos os 24 temas, incluindo os 4 temas Vidro) sem quebrar lógica
 // ─────────────────────────────────────────────
 (function initGlobalPontoDateTimePickers() {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -2620,18 +2621,65 @@ window.removeUserAvatar = async function (userId) {
     const CLK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline></svg>';
     const PREV_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>';
     const NEXT_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+    const CHEV_DOWN_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>';
 
     const MONTHS_PT = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+    const MONTHS_SHORT_PT = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
     const WEEKDAYS_PT = ['D','S','T','Q','Q','S','S'];
+
+    const nativeValueDesc = (typeof HTMLInputElement !== 'undefined' && HTMLInputElement.prototype)
+        ? Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')
+        : null;
 
     let activePicker = null;
 
     function pad2(n) { return String(n).padStart(2, '0'); }
 
+    function formatDisplayValue(type, rawVal) {
+        const v = String(rawVal || '').trim();
+        if (!v) return '';
+        if (type === 'date') {
+            const m = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+            return v;
+        }
+        const m = v.match(/^(\d{2}):(\d{2})/);
+        if (m) return `${m[1]}:${m[2]}`;
+        return v;
+    }
+
+    function getNativeValue(input) {
+        if (nativeValueDesc && typeof nativeValueDesc.get === 'function') {
+            return nativeValueDesc.get.call(input);
+        }
+        return input.value;
+    }
+
+    function setNativeValue(input, nextVal) {
+        if (nativeValueDesc && typeof nativeValueDesc.set === 'function') {
+            nativeValueDesc.set.call(input, nextVal);
+        } else {
+            input.value = nextVal;
+        }
+        if (typeof input.__pontoSyncDisplay === 'function') {
+            input.__pontoSyncDisplay();
+        }
+    }
+
+    function getPickerRole(input) {
+        const id = String(input.id || '');
+        if (id === 'ponto-entrada') return 'entrada';
+        if (id === 'ponto-pausa' || id.startsWith('flex-pausa-') || id.startsWith('simple-pausa-')) return 'pausa';
+        if (id === 'ponto-retorno' || id.startsWith('flex-retorno-') || id.startsWith('simple-retorno-')) return 'retorno';
+        if (id === 'ponto-saida') return 'saida';
+        return '';
+    }
+
     function closeActivePicker() {
         if (!activePicker) return;
         const p = activePicker;
         activePicker = null;
+        if (p.displayEl) p.displayEl.classList.remove('is-picker-open');
         if (p.backdrop && p.backdrop.parentNode) p.backdrop.parentNode.removeChild(p.backdrop);
         if (p.modal && p.modal.parentNode) p.modal.parentNode.removeChild(p.modal);
     }
@@ -2649,9 +2697,8 @@ window.removeUserAvatar = async function (userId) {
         const vh = window.innerHeight || document.documentElement.clientHeight || 640;
         const rect = anchorEl.getBoundingClientRect();
         const mw = modalEl.offsetWidth || 310;
-        const mh = modalEl.offsetHeight || 350;
+        const mh = modalEl.offsetHeight || 360;
 
-        // Em telas estreitas centraliza na viewport para melhor usabilidade
         if (vw <= 540) {
             modalEl.style.left = `${Math.max(12, Math.round((vw - mw) / 2))}px`;
             modalEl.style.top = `${Math.max(12, Math.round((vh - mh) / 2))}px`;
@@ -2671,14 +2718,16 @@ window.removeUserAvatar = async function (userId) {
         modalEl.style.top = `${Math.round(Math.max(12, top))}px`;
     }
 
-    function openDatePicker(input, anchorEl) {
+    function openDatePicker(input, anchorEl, displayEl) {
         closeActivePicker();
 
         const today = new Date();
         const todayStr = `${today.getFullYear()}-${pad2(today.getMonth() + 1)}-${pad2(today.getDate())}`;
-        let selectedStr = /^\d{4}-\d{2}-\d{2}$/.test(input.value) ? input.value : '';
+        const rawCur = String(getNativeValue(input) || '');
+        const selectedStr = /^\d{4}-\d{2}-\d{2}$/.test(rawCur) ? rawCur : '';
         let viewYear = selectedStr ? parseInt(selectedStr.slice(0, 4), 10) : today.getFullYear();
         let viewMonth = selectedStr ? parseInt(selectedStr.slice(5, 7), 10) - 1 : today.getMonth();
+        let mode = 'days'; // 'days' | 'ym'
 
         const backdrop = document.createElement('div');
         backdrop.className = 'ponto-picker-backdrop';
@@ -2689,7 +2738,55 @@ window.removeUserAvatar = async function (userId) {
         modal.setAttribute('role', 'dialog');
         modal.setAttribute('aria-label', 'Selecionar data');
 
+        function commitDate(val) {
+            setNativeValue(input, val);
+            dispatchValueEvents(input, false);
+            closeActivePicker();
+        }
+
         function render() {
+            if (mode === 'ym') {
+                modal.innerHTML = `
+                    <div class="ponto-picker-header">
+                        <button type="button" class="ponto-picker-title-btn" data-act="toggle-ym" title="Voltar aos dias">
+                            ${MONTHS_PT[viewMonth]} de ${viewYear} ${CHEV_DOWN_SVG}
+                        </button>
+                        <button type="button" class="ponto-picker-nav-btn" data-act="close" title="Fechar">&times;</button>
+                    </div>
+                    <div class="ponto-cal-ym-panel">
+                        <div class="ponto-cal-year-row">
+                            <button type="button" class="ponto-picker-nav-btn" data-act="prev-year" title="Ano anterior">${PREV_SVG}</button>
+                            <span class="ponto-cal-year-label">${viewYear}</span>
+                            <button type="button" class="ponto-picker-nav-btn" data-act="next-year" title="Próximo ano">${NEXT_SVG}</button>
+                        </div>
+                        <div class="ponto-cal-months-grid">
+                            ${MONTHS_SHORT_PT.map((label, idx) =>
+                                `<button type="button" class="ponto-cal-month-btn${idx === viewMonth ? ' is-selected' : ''}" data-month="${idx}">${label}</button>`
+                            ).join('')}
+                        </div>
+                    </div>
+                    <div class="ponto-picker-footer">
+                        <button type="button" class="ponto-picker-foot-btn" data-act="clear">Limpar</button>
+                        <button type="button" class="ponto-picker-foot-btn is-primary" data-act="today">Hoje</button>
+                    </div>
+                `;
+
+                modal.querySelector('[data-act="toggle-ym"]').addEventListener('click', () => { mode = 'days'; render(); });
+                modal.querySelector('[data-act="close"]').addEventListener('click', closeActivePicker);
+                modal.querySelector('[data-act="prev-year"]').addEventListener('click', () => { viewYear--; render(); });
+                modal.querySelector('[data-act="next-year"]').addEventListener('click', () => { viewYear++; render(); });
+                modal.querySelector('[data-act="clear"]').addEventListener('click', () => commitDate(''));
+                modal.querySelector('[data-act="today"]').addEventListener('click', () => commitDate(todayStr));
+                modal.querySelectorAll('[data-month]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        viewMonth = Number(btn.getAttribute('data-month'));
+                        mode = 'days';
+                        render();
+                    });
+                });
+                return;
+            }
+
             const firstDay = new Date(viewYear, viewMonth, 1).getDay();
             const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
             const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
@@ -2717,7 +2814,9 @@ window.removeUserAvatar = async function (userId) {
 
             modal.innerHTML = `
                 <div class="ponto-picker-header">
-                    <span class="ponto-picker-title">${MONTHS_PT[viewMonth]} de ${viewYear}</span>
+                    <button type="button" class="ponto-picker-title-btn" data-act="toggle-ym" title="Selecionar mês e ano">
+                        ${MONTHS_PT[viewMonth]} de ${viewYear} ${CHEV_DOWN_SVG}
+                    </button>
                     <div class="ponto-picker-nav">
                         <button type="button" class="ponto-picker-nav-btn" data-act="prev" title="Mês anterior">${PREV_SVG}</button>
                         <button type="button" class="ponto-picker-nav-btn" data-act="next" title="Próximo mês">${NEXT_SVG}</button>
@@ -2733,6 +2832,7 @@ window.removeUserAvatar = async function (userId) {
                 </div>
             `;
 
+            modal.querySelector('[data-act="toggle-ym"]').addEventListener('click', () => { mode = 'ym'; render(); });
             modal.querySelector('[data-act="prev"]').addEventListener('click', () => {
                 viewMonth--;
                 if (viewMonth < 0) { viewMonth = 11; viewYear--; }
@@ -2743,40 +2843,30 @@ window.removeUserAvatar = async function (userId) {
                 if (viewMonth > 11) { viewMonth = 0; viewYear++; }
                 render();
             });
-            modal.querySelector('[data-act="clear"]').addEventListener('click', () => {
-                input.value = '';
-                dispatchValueEvents(input, false);
-                closeActivePicker();
-            });
-            modal.querySelector('[data-act="today"]').addEventListener('click', () => {
-                input.value = todayStr;
-                dispatchValueEvents(input, false);
-                closeActivePicker();
-            });
+            modal.querySelector('[data-act="clear"]').addEventListener('click', () => commitDate(''));
+            modal.querySelector('[data-act="today"]').addEventListener('click', () => commitDate(todayStr));
             modal.querySelectorAll('.ponto-cal-day').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    input.value = btn.getAttribute('data-date');
-                    dispatchValueEvents(input, false);
-                    closeActivePicker();
-                });
+                btn.addEventListener('click', () => commitDate(btn.getAttribute('data-date')));
             });
         }
 
+        if (displayEl) displayEl.classList.add('is-picker-open');
         document.body.appendChild(backdrop);
         document.body.appendChild(modal);
         render();
         positionModal(anchorEl, modal);
-        activePicker = { backdrop, modal, anchorEl };
+        activePicker = { backdrop, modal, anchorEl, displayEl };
     }
 
-    function openTimePicker(input, anchorEl) {
+    function openTimePicker(input, anchorEl, displayEl) {
         closeActivePicker();
 
         const now = new Date();
         let selH = now.getHours();
         let selM = now.getMinutes();
-        if (/^\d{2}:\d{2}/.test(input.value)) {
-            const parts = input.value.split(':');
+        const rawCur = String(getNativeValue(input) || '');
+        if (/^\d{2}:\d{2}/.test(rawCur)) {
+            const parts = rawCur.split(':');
             selH = parseInt(parts[0], 10);
             selM = parseInt(parts[1], 10);
         }
@@ -2805,6 +2895,7 @@ window.removeUserAvatar = async function (userId) {
             <div class="ponto-time-display">
                 <span id="ptp-h">${pad2(selH)}</span><span class="sep">:</span><span id="ptp-m">${pad2(selM)}</span>
             </div>
+            <input type="text" id="ptp-manual" class="ponto-time-manual-input" inputmode="numeric" maxlength="5" placeholder="HH:MM" value="${pad2(selH)}:${pad2(selM)}" aria-label="Digitar horário">
             <div class="ponto-time-cols">
                 <div class="ponto-time-col-wrap">
                     <span class="ponto-time-col-label">Hora</span>
@@ -2825,11 +2916,16 @@ window.removeUserAvatar = async function (userId) {
             </div>
         `;
 
-        const syncUI = (scrollToSel) => {
+        const manualInput = modal.querySelector('#ptp-manual');
+
+        const syncUI = (scrollToSel, skipManual) => {
             const hEl = modal.querySelector('#ptp-h');
             const mEl = modal.querySelector('#ptp-m');
             if (hEl) hEl.textContent = pad2(selH);
             if (mEl) mEl.textContent = pad2(selM);
+            if (!skipManual && manualInput) {
+                manualInput.value = `${pad2(selH)}:${pad2(selM)}`;
+            }
             modal.querySelectorAll('[data-h]').forEach(b => b.classList.toggle('is-selected', Number(b.getAttribute('data-h')) === selH));
             modal.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('is-selected', Number(b.getAttribute('data-m')) === selM));
             if (scrollToSel) {
@@ -2840,36 +2936,58 @@ window.removeUserAvatar = async function (userId) {
             }
         };
 
+        const commitTime = (val, isConfirm) => {
+            setNativeValue(input, val);
+            dispatchValueEvents(input, isConfirm && input.id === 'ponto-saida');
+            closeActivePicker();
+        };
+
+        if (manualInput) {
+            manualInput.addEventListener('input', () => {
+                const digits = manualInput.value.replace(/\D/g, '').slice(0, 4);
+                const formatted = digits.length > 2 ? `${digits.slice(0, 2)}:${digits.slice(2)}` : digits;
+                manualInput.value = formatted;
+                if (digits.length === 4) {
+                    const h = parseInt(digits.slice(0, 2), 10);
+                    const m = parseInt(digits.slice(2, 4), 10);
+                    if (h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+                        selH = h;
+                        selM = m;
+                        syncUI(true, true);
+                    }
+                }
+            });
+            manualInput.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter') {
+                    ev.preventDefault();
+                    commitTime(`${pad2(selH)}:${pad2(selM)}`, true);
+                }
+            });
+        }
+
         modal.querySelectorAll('[data-h]').forEach(b => {
-            b.addEventListener('click', () => { selH = Number(b.getAttribute('data-h')); syncUI(false); });
+            b.addEventListener('click', () => { selH = Number(b.getAttribute('data-h')); syncUI(false, false); });
         });
         modal.querySelectorAll('[data-m]').forEach(b => {
-            b.addEventListener('click', () => { selM = Number(b.getAttribute('data-m')); syncUI(false); });
+            b.addEventListener('click', () => { selM = Number(b.getAttribute('data-m')); syncUI(false, false); });
         });
         modal.querySelector('[data-act="now"]').addEventListener('click', () => {
-            const n = new Date(); selH = n.getHours(); selM = n.getMinutes(); syncUI(true);
+            const n = new Date(); selH = n.getHours(); selM = n.getMinutes(); syncUI(true, false);
         });
         modal.querySelector('[data-act="plus15"]').addEventListener('click', () => {
             const tot = (selH * 60 + selM + 15) % 1440;
-            selH = Math.floor(tot / 60); selM = tot % 60; syncUI(true);
+            selH = Math.floor(tot / 60); selM = tot % 60; syncUI(true, false);
         });
         modal.querySelector('[data-act="close"]').addEventListener('click', closeActivePicker);
-        modal.querySelector('[data-act="clear"]').addEventListener('click', () => {
-            input.value = '';
-            dispatchValueEvents(input, false);
-            closeActivePicker();
-        });
-        modal.querySelector('[data-act="ok"]').addEventListener('click', () => {
-            input.value = `${pad2(selH)}:${pad2(selM)}`;
-            dispatchValueEvents(input, input.id === 'ponto-saida');
-            closeActivePicker();
-        });
+        modal.querySelector('[data-act="clear"]').addEventListener('click', () => commitTime('', false));
+        modal.querySelector('[data-act="ok"]').addEventListener('click', () => commitTime(`${pad2(selH)}:${pad2(selM)}`, true));
 
+        if (displayEl) displayEl.classList.add('is-picker-open');
         document.body.appendChild(backdrop);
         document.body.appendChild(modal);
         positionModal(anchorEl, modal);
-        syncUI(true);
-        activePicker = { backdrop, modal, anchorEl };
+        syncUI(true, false);
+        activePicker = { backdrop, modal, anchorEl, displayEl };
     }
 
     function enhanceDateOrTimeInput(input) {
@@ -2884,6 +3002,24 @@ window.removeUserAvatar = async function (userId) {
         input.parentNode.insertBefore(wrap, input);
         wrap.appendChild(input);
 
+        // Oculta completamente o input nativo para impedir popups do navegador
+        input.classList.add('ponto-picker-native');
+        input.setAttribute('tabindex', '-1');
+        input.setAttribute('aria-hidden', 'true');
+
+        // Campo visual espelhado que mantém o exato layout do sistema
+        const display = document.createElement('input');
+        display.type = 'text';
+        display.readOnly = true;
+        display.autocomplete = 'off';
+        display.placeholder = type === 'date' ? 'dd/mm/aaaa' : '--:--';
+        display.setAttribute('aria-label', type === 'date' ? 'Selecionar data' : 'Selecionar horário');
+        display.className = `${input.className.replace(/\bponto-picker-native\b/g, '').trim()} ponto-picker-display`.trim();
+        const role = getPickerRole(input);
+        if (role) display.setAttribute('data-picker-role', role);
+        if (input.style && input.style.width) display.style.width = input.style.width;
+        display.disabled = !!input.disabled;
+
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'ponto-picker-btn';
@@ -2891,20 +3027,70 @@ window.removeUserAvatar = async function (userId) {
         btn.setAttribute('aria-label', type === 'date' ? 'Abrir calendário' : 'Abrir seletor de horário');
         btn.innerHTML = type === 'date' ? CAL_SVG : CLK_SVG;
         btn.disabled = !!input.disabled;
+
+        wrap.appendChild(display);
         wrap.appendChild(btn);
 
-        btn.addEventListener('click', (ev) => {
-            ev.preventDefault();
-            ev.stopPropagation();
+        const syncDisplay = () => {
+            display.value = formatDisplayValue(type, getNativeValue(input));
+            display.disabled = !!input.disabled;
+            btn.disabled = !!input.disabled;
+        };
+        input.__pontoSyncDisplay = syncDisplay;
+        syncDisplay();
+
+        // Intercepta qualquer atribuição direta `input.value = ...` feita por outros scripts
+        if (nativeValueDesc && nativeValueDesc.get && nativeValueDesc.set) {
+            try {
+                Object.defineProperty(input, 'value', {
+                    configurable: true,
+                    enumerable: true,
+                    get() { return nativeValueDesc.get.call(this); },
+                    set(v) {
+                        nativeValueDesc.set.call(this, v);
+                        syncDisplay();
+                    }
+                });
+            } catch (e) {
+                // fallback caso o runtime não permita redefinir a propriedade
+            }
+        }
+
+        const open = (ev) => {
+            if (ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+            }
             if (input.disabled) return;
-            if (type === 'date') openDatePicker(input, wrap);
-            else openTimePicker(input, wrap);
+            if (type === 'date') openDatePicker(input, wrap, display);
+            else openTimePicker(input, wrap, display);
+        };
+
+        // Sobrescreve showPicker() nativo
+        try {
+            input.showPicker = () => open();
+        } catch (e) {}
+
+        display.addEventListener('click', open);
+        display.addEventListener('keydown', (ev) => {
+            if (ev.key === 'Enter' || ev.key === ' ') open(ev);
+        });
+        btn.addEventListener('click', open);
+
+        // Mantém sincronizado em eventos externos (ex.: reset de formulário ou listeners)
+        input.addEventListener('change', syncDisplay);
+        input.addEventListener('input', syncDisplay);
+        input.addEventListener('invalid', () => {
+            if (display && display.focus) display.focus();
+            open();
         });
 
-        // Permite sincronizar o estado disabled do botão com o input
+        // Sincroniza estado disabled dinâmico
         if (typeof MutationObserver !== 'undefined') {
-            new MutationObserver(() => { btn.disabled = !!input.disabled; })
-                .observe(input, { attributes: true, attributeFilter: ['disabled'] });
+            new MutationObserver(() => {
+                display.disabled = !!input.disabled;
+                btn.disabled = !!input.disabled;
+            }).observe(input, { attributes: true, attributeFilter: ['disabled'] });
         }
     }
 

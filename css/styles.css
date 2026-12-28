@@ -330,7 +330,7 @@ h1, h2, h3, h4 {
     letter-spacing: 0.01em;
 }
 .form-group > input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.time-input),
-.form-group > .ponto-picker-wrap > input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not(.time-input),
+.form-group > .ponto-picker-wrap > input.ponto-picker-display:not(.time-input):not(.calc-time-input),
 .form-group > select,
 .form-group > textarea {
     width: 100%;
@@ -3270,14 +3270,39 @@ input:checked + .slider:before { transform: translateX(20px); }
     width: 100%;
     box-sizing: border-box;
 }
-.ponto-picker-wrap > input[type="date"],
-.ponto-picker-wrap > input[type="time"] {
+.ponto-picker-native {
+    position: absolute !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+}
+.ponto-picker-wrap > input.ponto-picker-display {
     width: 100%;
     box-sizing: border-box;
     padding-right: 40px !important;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    caret-color: transparent;
 }
-.form-group > .ponto-picker-wrap > input[type="date"],
-.form-group > .ponto-picker-wrap > input[type="time"]:not(.time-input):not(.calc-time-input) {
+.ponto-picker-wrap > input.ponto-picker-display:disabled {
+    cursor: not-allowed;
+    opacity: 0.62;
+}
+.ponto-picker-wrap > input.ponto-picker-display::placeholder {
+    color: var(--text-muted);
+    opacity: 0.72;
+}
+.form-group > .ponto-picker-wrap > input.ponto-picker-display:not(.time-input):not(.calc-time-input) {
     padding: 0.68rem 0.9rem;
     padding-right: 40px !important;
     border: 1.5px solid var(--border-color);
@@ -3290,17 +3315,27 @@ input:checked + .slider:before { transform: translateX(20px); }
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.025);
     transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
-.ponto-picker-wrap > input.time-input,
-.ponto-picker-wrap > input.calc-time-input {
+.ponto-picker-wrap > input.ponto-picker-display.time-input,
+.ponto-picker-wrap > input.ponto-picker-display.calc-time-input {
     padding-left: 40px !important;
     padding-right: 40px !important;
+    font-variant-numeric: tabular-nums;
+}
+/* Preserva bordas coloridas dos campos de ponto (#ponto-entrada/pausa/retorno/saida e flex) */
+.ponto-picker-wrap > input.ponto-picker-display[data-picker-role="entrada"] { border: 2px solid var(--primary-color) !important; }
+.ponto-picker-wrap > input.ponto-picker-display[data-picker-role="pausa"]   { border: 2px solid var(--warning-color) !important; }
+.ponto-picker-wrap > input.ponto-picker-display[data-picker-role="retorno"] { border: 2px solid var(--info-color) !important; }
+.ponto-picker-wrap > input.ponto-picker-display[data-picker-role="saida"]   { border: 2px solid var(--danger-color) !important; }
+
+.ponto-picker-wrap > input.ponto-picker-display.is-picker-open {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 22%, transparent);
 }
 .ponto-picker-wrap > input[type="date"]::-webkit-calendar-picker-indicator,
 .ponto-picker-wrap > input[type="time"]::-webkit-calendar-picker-indicator {
+    display: none !important;
     opacity: 0 !important;
     pointer-events: none !important;
-    position: absolute;
-    right: 0;
     width: 0;
     height: 0;
 }
@@ -3390,6 +3425,95 @@ input:checked + .slider:before { transform: translateX(20px); }
     color: var(--text-color);
     text-transform: capitalize;
     letter-spacing: -0.01em;
+}
+button.ponto-picker-title-btn {
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-color);
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 750;
+    padding: 5px 9px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    text-transform: capitalize;
+    letter-spacing: -0.01em;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+button.ponto-picker-title-btn:hover {
+    background: color-mix(in srgb, var(--primary-color, #0066cc) 12%, transparent);
+    border-color: color-mix(in srgb, var(--primary-color, #0066cc) 25%, transparent);
+    color: var(--primary-color, #0066cc);
+}
+.ponto-cal-ym-panel {
+    padding: 12px 14px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.ponto-cal-year-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.ponto-cal-year-label {
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: var(--text-color);
+    font-variant-numeric: tabular-nums;
+}
+.ponto-cal-months-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+.ponto-cal-month-btn {
+    height: 36px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--surface-overlay-sub, #f1f5f9);
+    color: var(--text-color);
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+.ponto-cal-month-btn:hover {
+    background: color-mix(in srgb, var(--primary-color, #0066cc) 14%, transparent);
+    border-color: color-mix(in srgb, var(--primary-color, #0066cc) 34%, transparent);
+}
+.ponto-cal-month-btn.is-selected {
+    background: linear-gradient(135deg, var(--primary-color, #0066cc), color-mix(in srgb, var(--primary-color, #0066cc) 65%, #6366f1));
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--primary-color, #0066cc) 32%, transparent);
+}
+.ponto-time-manual-input {
+    width: 112px;
+    margin: 0 auto 10px;
+    padding: 6px 10px;
+    display: block;
+    text-align: center;
+    font-family: inherit;
+    font-size: 1.05rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.08em;
+    border: 1.5px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--surface-overlay-sub, #f1f5f9);
+    color: var(--text-color);
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.ponto-time-manual-input:focus {
+    border-color: var(--primary-color, #0066cc);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color, #0066cc) 20%, transparent);
 }
 .ponto-picker-nav {
     display: inline-flex;
@@ -3628,7 +3752,7 @@ input:checked + .slider:before { transform: translateX(20px); }
     [data-theme="light"][data-theme-style="crystal-frost"],
     [data-theme="light"][data-theme-style="liquid-glass-pearl"],
     [data-theme="light"][data-theme-style="liquid-glass-ice"]
-) :is(.ponto-picker-nav-btn, .ponto-time-col, .ponto-picker-foot-btn:not(.is-primary)) {
+) :is(.ponto-picker-nav-btn, .ponto-time-col, .ponto-picker-foot-btn:not(.is-primary), .ponto-cal-month-btn:not(.is-selected), .ponto-time-manual-input) {
     background: rgba(255, 255, 255, 0.56);
     border-color: rgba(255, 255, 255, 0.84);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
