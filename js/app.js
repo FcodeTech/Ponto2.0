@@ -385,3 +385,250 @@ updateClock();
 // Placeholder for updateDashboardStats (Will be implemented in timeTracker.js)
 window.updateDashboardStats = window.updateDashboardStats || function() {};
 window.loadReportsData = window.loadReportsData || function() {};
+
+// --- PERSISTÊNCIA HÍBRIDA DE INPUTS E FILTROS (localStorage + Supabase settings.filters) ---
+(function () {
+    const PERSIST_STORAGE_PREFIX = 'ponto_persisted_inputs_';
+    const PERSIST_SAVE_DEBOUNCE_MS = 500;
+    let _remoteSyncTimer = null;
+    let _pendingRemotePatch = {};
+    let _pendingMirrorFilters = {};
+    let _initialized = false;
+
+    // Mapa explícito e seguro: exclui senhas, uploads, IDs ocultos, modais de edição e ponto-data (sempre hoje)
+    const PERSISTED_FIELDS = [
+        // Dashboard
+        { id: 'dash-filter-employee',   mirrorKey: 'dashFilterEmp',     adminOnly: true },
+        { id: 'dash-filter-date-start', mirrorKey: 'dashFilterStart' },
+        { id: 'dash-filter-date-end',   mirrorKey: 'dashFilterEnd' },
+        // Relatórios
+        { id: 'filter-employee',        mirrorKey: 'relFilterEmployee', adminOnly: true },
+        { id: 'filter-date-start',      mirrorKey: 'relFilterStart' },
+        { id: 'filter-date-end',        mirrorKey: 'relFilterEnd' },
+        // Registrar Ponto (ponto-data é intencionalmente excluído para abrir sempre hoje)
+        { id: 'ponto-jornada',          mirrorKey: 'pontoSelectedJornada', customStoragePrefix: 'ponto_selected_jornada_' },
+        { id: 'ponto-tipo-extra',       mirrorKey: 'pontoTipoExtra' },
+        // Calculadora de Horas
+        { id: 'calc-salario',           group: 'calc' },
+        { id: 'calc-escala',            group: 'calc' },
+        { id: 'calc-divisor',           group: 'calc' },
+        { id: 'calc-inicio',            group: 'calc' },
+        { id: 'calc-pausa',             group: 'calc' },
+        { id: 'calc-retorno',           group: 'calc' },
+        { id: 'calc-fim',               group: 'calc' },
+        { id: 'calc-tipo-extra',        group: 'calc' },
+        { id: 'calc-noturno-switch',    group: 'calc', isCheckbox: true },
+        // Painel Admin (busca e seleção de permissões — sem rascunhos de modal)
+        { id: 'adm-search',             adminOnly: true },
+        { id: 'perms-user-select',      adminOnly: true }
+    ];
+
+    function getUid() {
+        const u = window.currentUser || (typeof currentUser !== 'undefined' ? currentUser : null);
+        return u && u.id ? String(u.id) : null;
+    }
+
+    function isAdmin() {
+        const u = window.currentUser || (typeof currentUser !== 'undefined' ? currentUser : null);
+        return !!(u && u.role === 'admin');
+    }
+
+    function getLocalKey(uid) {
+        return uid ? `${PERSIST_STORAGE_PREFIX}${uid}` : null;
+    }
+
+    function readLocalMap(uid) {
+        const key = getLocalKey(uid);
+        if (!key) return {};
+        try {
+            const raw = localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : {};
+        } catch (_) {
+            return {};
+        }
+    }
+
+    function writeLocalMap(uid, map) {
+        const key = getLocalKey(uid);
+        if (!key) return;
+        try {
+            localStorage.setItem(key, JSON.stringify(map || {}));
+        } catch (_) {}
+    }
+
+    function getElementValue(el, def) {
+        if (!el) return undefined;
+        if (def.isCheckbox || el.type === 'checkbox') return !!el.checked;
+        return el.value;
+    }
+
+    function applyElementValue(el, val, def) {
+        if (!el || val === undefined || val === null) return false;
+        if (def.isCheckbox || el.type === 'checkbox') {
+            const boolVal = !!val;
+            if (el.checked === boolVal) return false;
+            el.checked = boolVal;
+            return true;
+        }
+        const strVal = String(val);
+        if (el.tagName === 'SELECT') {
+            const exists = Array.from(el.options).some(opt => opt.value === strVal);
+            if (!exists) return false;
+        }
+        if (el.value === strVal) return false;
+        el.value = strVal;
+        return true;
+    }
+
+    function scheduleRemoteSync() {
+        if (_remoteSyncTimer) clearTimeout(_remoteSyncTimer);
+        _remoteSyncTimer = setTimeout(async () => {
+            _remoteSyncTimer = null;
+            const uid = getUid();
+            if (!uid || typeof db === 'undefined' || !db.settings) return;
+            const patch = { ..._pendingRemotePatch };
+            const mirrors = { ..._pendingMirrorFilters };
+            _pendingRemotePatch = {};
+            _pendingMirrorFilters = {};
+            if (Object.keys(patch).length === 0 && Object.keys(mirrors).length === 0) return;
+
+            try {
+                const settings = await db.settings.get('global') || {};
+                const filters = { ...(settings.filters || {}) };
+                const persistedInputs = { ...(filters.persistedInputs || {}) };
+                Object.assign(persistedInputs, patch);
+                filters.persistedInputs = persistedInputs;
+                Object.assign(filters, mirrors);
+                await db.settings.update('global', { filters });
+            } catch (err) {
+                console.warn('[Persistence] Falha ao sincronizar com Supabase:', err);
+            }
+        }, PERSIST_SAVE_DEBOUNCE_MS);
+    }
+
+    function saveField(def, el) {
+        const uid = getUid();
+        if (!uid || !el) return;
+        if (def.adminOnly && !isAdmin()) return;
+        if (el.type === 'password' || el.type === 'file' || el.type === 'hidden') return;
+
+        const val = getElementValue(el, def);
+        const map = readLocalMap(uid);
+        map[def.id] = val;
+        writeLocalMap(uid, map);
+
+        if (def.customStoragePrefix && val) {
+            try { localStorage.setItem(`${def.customStoragePrefix}${uid}`, String(val)); } catch (_) {}
+        }
+
+        _pendingRemotePatch[def.id] = val;
+        if (def.mirrorKey) {
+            _pendingMirrorFilters[def.mirrorKey] = val;
+        }
+        scheduleRemoteSync();
+    }
+
+    async function restoreFields() {
+        const uid = getUid();
+        if (!uid) return;
+
+        const localMap = readLocalMap(uid);
+        let remoteFilters = {};
+        try {
+            if (typeof db !== 'undefined' && db.settings) {
+                const settings = await db.settings.get('global') || {};
+                remoteFilters = settings.filters || {};
+            }
+        } catch (_) {}
+
+        const remotePersisted = (remoteFilters && typeof remoteFilters.persistedInputs === 'object')
+            ? remoteFilters.persistedInputs
+            : {};
+
+        let calcChanged = false;
+        const mergedLocal = { ...localMap };
+
+        PERSISTED_FIELDS.forEach(def => {
+            if (def.adminOnly && !isAdmin()) return;
+            const el = document.getElementById(def.id);
+            if (!el) return;
+
+            // Prioridade: valor salvo localmente -> espelho remoto legado -> persistedInputs remoto
+            let valueToApply;
+            if (Object.prototype.hasOwnProperty.call(localMap, def.id)) {
+                valueToApply = localMap[def.id];
+            } else if (def.mirrorKey && Object.prototype.hasOwnProperty.call(remoteFilters, def.mirrorKey)) {
+                valueToApply = remoteFilters[def.mirrorKey];
+            } else if (Object.prototype.hasOwnProperty.call(remotePersisted, def.id)) {
+                valueToApply = remotePersisted[def.id];
+            } else if (def.customStoragePrefix) {
+                try {
+                    const customVal = localStorage.getItem(`${def.customStoragePrefix}${uid}`);
+                    if (customVal) valueToApply = customVal;
+                } catch (_) {}
+            }
+
+            if (valueToApply !== undefined && valueToApply !== null && valueToApply !== '') {
+                const changed = applyElementValue(el, valueToApply, def);
+                mergedLocal[def.id] = valueToApply;
+                if (changed && def.group === 'calc') calcChanged = true;
+                if (changed && (def.id === 'ponto-jornada' || def.id === 'ponto-tipo-extra')) {
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            }
+        });
+
+        writeLocalMap(uid, mergedLocal);
+
+        if (typeof window.refreshPontoCustomSelects === 'function') {
+            window.refreshPontoCustomSelects();
+        }
+        if (calcChanged) {
+            const triggerEl = document.getElementById('calc-salario') || document.getElementById('calc-divisor');
+            if (triggerEl) triggerEl.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+    }
+
+    function bindFields() {
+        PERSISTED_FIELDS.forEach(def => {
+            const el = document.getElementById(def.id);
+            if (!el || el.dataset.pontoPersistBound === '1') return;
+            if (def.type === 'password' || el.type === 'password' || el.type === 'file' || el.type === 'hidden') return;
+            el.dataset.pontoPersistBound = '1';
+
+            const isTextLike = el.tagName === 'INPUT' && ['text', 'number', 'search', 'email', 'tel'].includes(el.type);
+            el.addEventListener('change', () => saveField(def, el));
+            if (isTextLike) {
+                el.addEventListener('input', () => saveField(def, el));
+            }
+        });
+    }
+
+    window.initHybridInputPersistence = async function () {
+        bindFields();
+        await restoreFields();
+        // Aguarda pequeno atraso para selects populados assincronamente (funcionários, etc.)
+        if (!_initialized) {
+            _initialized = true;
+            setTimeout(() => {
+                bindFields();
+                restoreFields();
+            }, 600);
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        bindFields();
+        // Aguarda currentUser ficar disponível (auth.js)
+        let tries = 0;
+        const timer = setInterval(async () => {
+            tries++;
+            if (getUid()) {
+                clearInterval(timer);
+                await window.initHybridInputPersistence();
+            } else if (tries >= 20) {
+                clearInterval(timer);
+            }
+        }, 200);
+    });
+})();

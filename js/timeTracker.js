@@ -15,7 +15,10 @@ function clearTimeInputs(keepSummary = false) {
     if (editingRecordId) return; // Não limpa em modo de edição
     ['ponto-entrada', 'ponto-pausa', 'ponto-retorno', 'ponto-saida'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.value = '';
+        if (el) {
+            el.value = '';
+            delete el.dataset.lastManualAutoSaved;
+        }
     });
     // Limpa pausas flexíveis
     const container = document.getElementById('pausas-flexiveis-container');
@@ -455,6 +458,7 @@ function addSimpleExtraPausa(pausaVal = '', retornoVal = '') {
         inp.addEventListener('change', (ev) => {
             if (!editingRecordId && currentDayCompletedRecord && ev.target.value) notifyExistingCompletedDay();
         });
+        attachManualAutoSave(inp, inp.classList.contains('simple-extra-retorno') ? 'Retorno extra' : 'Pausa extra');
     });
 
     container.appendChild(wrapper);
@@ -550,6 +554,8 @@ function addFlexPausa(pausaVal = '', retornoVal = '') {
         inp.addEventListener('change', (ev) => {
             if (!editingRecordId && currentDayCompletedRecord && ev.target.value) notifyExistingCompletedDay();
         });
+        const isRetorno = inp.id && inp.id.startsWith('flex-retorno-');
+        attachManualAutoSave(inp, isRetorno ? `Retorno ${idx}` : `Pausa ${idx}`);
     });
 
     container.appendChild(wrapper);
@@ -641,7 +647,48 @@ document.getElementById('btn-reg-pausa')?.addEventListener('click',    () => set
 document.getElementById('btn-reg-retorno')?.addEventListener('click',  () => setCurrentTime('ponto-retorno', 'Retorno 1'));
 document.getElementById('btn-reg-saida')?.addEventListener('click',    () => setCurrentTime('ponto-saida',   'Saída'));
 
+// Nova regra aditiva: auto-save ao digitar manualmente um horário válido (sem alterar regras existentes de Saída / Modo Edição / Botão Salvar)
+function attachManualAutoSave(inputEl, label) {
+    if (!inputEl || inputEl.id === 'ponto-saida' || inputEl.dataset.manualAutoSaveBound === '1') return;
+    inputEl.dataset.manualAutoSaveBound = '1';
+
+    let _manualSaveTimer = null;
+
+    const triggerAutoSave = (ev) => {
+        if (editingRecordId) return; // Modo Edição mantém salvamento apenas ao clicar em Atualizar Registro
+        const rel = ev && ev.relatedTarget;
+        if (rel && typeof rel.closest === 'function' && rel.closest('#btn-save-ponto, #btn-reg-entrada, #btn-reg-pausa, #btn-reg-retorno, #btn-reg-saida, .btn-reg-simple-pausa, .btn-reg-simple-retorno')) {
+            return; // Deixa o clique do botão tratar o salvamento uma única vez
+        }
+        if (_manualSaveTimer) clearTimeout(_manualSaveTimer);
+        _manualSaveTimer = setTimeout(async () => {
+            _manualSaveTimer = null;
+            if (editingRecordId || _isSavingPonto) return;
+            const val = inputEl.value || '';
+            if (!/^\d{2}:\d{2}$/.test(val)) return;
+            if (currentDayCompletedRecord) {
+                notifyExistingCompletedDay();
+                return;
+            }
+            if (inputEl.dataset.lastManualAutoSaved === val) return;
+            inputEl.dataset.lastManualAutoSaved = val;
+            await persistCurrentDayRecord(label || 'Horário', {
+                silentIfEmpty: true,
+                fromManualAutoSave: true
+            });
+        }, 180);
+    };
+
+    inputEl.addEventListener('change', triggerAutoSave);
+    inputEl.addEventListener('blur', triggerAutoSave);
+}
+
 // Preview ao vivo ao digitar manualmente nos inputs principais + bloqueio em dia já finalizado
+const MANUAL_LABELS = {
+    'ponto-entrada': 'Entrada',
+    'ponto-pausa': 'Pausa 1',
+    'ponto-retorno': 'Retorno 1'
+};
 ['ponto-entrada', 'ponto-pausa', 'ponto-retorno', 'ponto-saida'].forEach(id => {
     const inputEl = document.getElementById(id);
     if (!inputEl) return;
@@ -652,6 +699,7 @@ document.getElementById('btn-reg-saida')?.addEventListener('click',    () => set
                 notifyExistingCompletedDay();
             }
         });
+        attachManualAutoSave(inputEl, MANUAL_LABELS[id] || 'Horário');
     }
 });
 
