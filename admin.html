@@ -1749,6 +1749,15 @@
                                 <div class="perms-grid" id="perms-grid-default"></div>
                             </div>
 
+                            <div id="perms-config-cards-section" style="padding: 14px 16px; border-radius: 14px; border: 1px dashed rgba(99, 102, 241, 0.45); background: rgba(99, 102, 241, 0.05);">
+                                <div class="perms-group-head" style="margin-bottom: 10px;">
+                                    <span class="perms-group-title"><i class="fa-solid fa-sliders" style="color:#6366f1;"></i> Cards do Menu Configurações</span>
+                                    <span class="perms-group-tag" id="perms-config-cards-count" style="background: rgba(99, 102, 241, 0.14); color: #6366f1; border: 1px solid rgba(99, 102, 241, 0.3);">2 de 4 liberados</span>
+                                </div>
+                                <p style="margin: 0 0 12px; font-size: 0.78rem; color: var(--text-muted);">Escolha exatamente quais cards ficam visíveis para este usuário dentro do menu <strong>Configurações</strong>.</p>
+                                <div class="perms-grid" id="perms-grid-config-cards"></div>
+                            </div>
+
                             <div>
                                 <div class="perms-group-head">
                                     <span class="perms-group-title"><i class="fa-solid fa-shield-halved" style="color:#f59e0b;"></i> Menus Restritos (Liberação do Admin)</span>
@@ -1972,10 +1981,10 @@
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase.js"></script>
-    <script src="js/db.js?v=9"></script>
+    <script src="js/db.js?v=10"></script>
     <script src="js/auth.js?v=2"></script>
     <script src="js/app.js?v=10"></script>
-    <script src="js/admin.js?v=8"></script>
+    <script src="js/admin.js?v=9"></script>
     <script>
         // Chama initAdminPanel após initDashboard restaurar a sessão
         const _origInit = window.initDashboard;

@@ -625,6 +625,7 @@ async function saveAllJornadasFromCard(isReset = false) {
 // ─────────────────────────────────────────────
 let _permsCardBound = false;
 let _permsWorkingState = {};
+let _configCardsWorkingState = {};
 let _permsCommonUsers = [];
 
 function _getInitials(name) {
@@ -651,6 +652,62 @@ function _buildPermCardHTML(def, enabled) {
     `;
 }
 
+function _buildConfigCardPermHTML(def, enabled) {
+    return `
+        <label class="perm-card ${enabled ? 'is-enabled' : ''}" data-cfg-card-key="${def.key}" style="--perm-color: ${def.color};" for="cfg-card-toggle-${def.key}">
+            <div class="perm-card-left">
+                <div class="perm-icon"><i class="fa-solid ${def.icon}"></i></div>
+                <div class="perm-info">
+                    <div class="perm-name">${def.label}</div>
+                    <div class="perm-desc">${def.desc}</div>
+                    <span class="perm-state-txt">${enabled ? 'Liberado' : 'Bloqueado'}</span>
+                </div>
+            </div>
+            <span class="perm-switch">
+                <input type="checkbox" id="cfg-card-toggle-${def.key}" data-cfg-card-key="${def.key}" ${enabled ? 'checked' : ''}>
+                <span class="perm-slider"></span>
+            </span>
+        </label>
+    `;
+}
+
+function _renderConfigCardsGrid() {
+    const section = document.getElementById('perms-config-cards-section');
+    const gridCfg = document.getElementById('perms-grid-config-cards');
+    const badgeEl = document.getElementById('perms-config-cards-count');
+    if (!gridCfg || !Array.isArray(window.CONFIG_CARDS_DEFS)) return;
+
+    if (section) {
+        section.style.display = _permsWorkingState.configuracoes ? '' : 'none';
+    }
+
+    const enabledCount = window.CONFIG_CARDS_DEFS.reduce((acc, d) => acc + (_configCardsWorkingState[d.key] ? 1 : 0), 0);
+    if (badgeEl) {
+        badgeEl.textContent = `${enabledCount} de ${window.CONFIG_CARDS_DEFS.length} liberados`;
+    }
+
+    gridCfg.innerHTML = window.CONFIG_CARDS_DEFS.map(d => _buildConfigCardPermHTML(d, !!_configCardsWorkingState[d.key])).join('');
+
+    gridCfg.querySelectorAll('input[data-cfg-card-key]').forEach(chk => {
+        chk.addEventListener('change', (e) => {
+            const key = e.target.dataset.cfgCardKey;
+            const checked = !!e.target.checked;
+            _configCardsWorkingState[key] = checked;
+
+            const card = e.target.closest('.perm-card');
+            if (card) {
+                card.classList.toggle('is-enabled', checked);
+                const stateTxt = card.querySelector('.perm-state-txt');
+                if (stateTxt) stateTxt.textContent = checked ? 'Liberado' : 'Bloqueado';
+            }
+            const curEnabled = window.CONFIG_CARDS_DEFS.reduce((acc, d) => acc + (_configCardsWorkingState[d.key] ? 1 : 0), 0);
+            if (badgeEl) {
+                badgeEl.textContent = `${curEnabled} de ${window.CONFIG_CARDS_DEFS.length} liberados`;
+            }
+        });
+    });
+}
+
 function _renderPermissionsGrid() {
     const gridDefault    = document.getElementById('perms-grid-default');
     const gridRestricted = document.getElementById('perms-grid-restricted');
@@ -674,10 +731,15 @@ function _renderPermissionsGrid() {
                 const stateTxt = card.querySelector('.perm-state-txt');
                 if (stateTxt) stateTxt.textContent = checked ? 'Liberado' : 'Bloqueado';
             }
+            if (key === 'configuracoes') {
+                const section = document.getElementById('perms-config-cards-section');
+                if (section) section.style.display = checked ? '' : 'none';
+            }
             _updatePermissionsSummary();
         });
     });
 
+    _renderConfigCardsGrid();
     _updatePermissionsSummary();
 }
 
@@ -731,8 +793,12 @@ function _updatePermissionsSummary() {
 function _loadSelectedUserPermsIntoCard(userId) {
     if (!userId || typeof window.getUserMenuPermissions !== 'function') {
         _permsWorkingState = window.getDefaultMenuPermissions ? window.getDefaultMenuPermissions() : {};
+        _configCardsWorkingState = window.getDefaultConfigCardsPermissions ? window.getDefaultConfigCardsPermissions() : {};
     } else {
         _permsWorkingState = { ...window.getUserMenuPermissions(String(userId)) };
+        _configCardsWorkingState = window.getUserConfigCardsPermissions
+            ? { ...window.getUserConfigCardsPermissions(String(userId)) }
+            : (window.getDefaultConfigCardsPermissions ? window.getDefaultConfigCardsPermissions() : {});
     }
     _renderPermissionsGrid();
 }
@@ -806,8 +872,9 @@ async function initAdminPermissionsCard() {
     if (btnDef) {
         btnDef.addEventListener('click', () => {
             _permsWorkingState = window.getDefaultMenuPermissions();
+            _configCardsWorkingState = window.getDefaultConfigCardsPermissions ? window.getDefaultConfigCardsPermissions() : {};
             _renderPermissionsGrid();
-            showToast('Conjunto padrão carregado. Clique em "Salvar Permissões" para confirmar.', 'info');
+            showToast('Conjunto padrão carregado (inclui cards de Configurações). Clique em "Salvar Permissões" para confirmar.', 'info');
         });
     }
 
@@ -816,8 +883,11 @@ async function initAdminPermissionsCard() {
             const allOn = {};
             window.MENU_PERMISSIONS_DEFS.forEach(d => { allOn[d.key] = true; });
             _permsWorkingState = allOn;
+            const allCfgOn = {};
+            (window.CONFIG_CARDS_DEFS || []).forEach(d => { allCfgOn[d.key] = true; });
+            _configCardsWorkingState = allCfgOn;
             _renderPermissionsGrid();
-            showToast('Todos os 9 menus marcados. Clique em "Salvar Permissões" para confirmar.', 'info');
+            showToast('Todos os menus e cards de Configurações marcados. Clique em "Salvar Permissões" para confirmar.', 'info');
         });
     }
 
@@ -834,7 +904,8 @@ async function initAdminPermissionsCard() {
             btnBulk.disabled = true;
             try {
                 const ids = _permsCommonUsers.map(u => u.id);
-                const res = await window.saveBulkMenuPermissions(ids, _permsWorkingState);
+                const payload = { ..._permsWorkingState, configCards: { ..._configCardsWorkingState } };
+                const res = await window.saveBulkMenuPermissions(ids, payload);
                 showToast(
                     res.syncedRemote
                         ? `Permissões aplicadas e salvas no Supabase para ${ids.length} usuário(s)!`
@@ -869,7 +940,8 @@ async function initAdminPermissionsCard() {
 
             try {
                 const userObj = _permsCommonUsers.find(u => String(u.id) === String(targetId));
-                const res = await window.saveUserMenuPermissions(targetId, _permsWorkingState);
+                const payload = { ..._permsWorkingState, configCards: { ..._configCardsWorkingState } };
+                const res = await window.saveUserMenuPermissions(targetId, payload);
                 showToast(
                     res.syncedRemote
                         ? `Permissões de ${userObj ? userObj.name : 'usuário'} salvas no Supabase!`

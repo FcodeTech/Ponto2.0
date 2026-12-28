@@ -1641,7 +1641,33 @@ window.MENU_PERMISSIONS_DEFS = [
     { key: 'funcionarios',      href: 'funcionarios.html',      label: 'Funcionários',          desc: 'Cadastro e gestão da equipe',        icon: 'fa-users',       color: '#8b5cf6', group: 'restricted', defaultEnabled: false }
 ];
 
+// Controle granular de cards exclusivamente para o menu Configurações
+window.CONFIG_CARDS_DEFS = [
+    { key: 'name',  panelId: 'config-name-panel',  label: 'Nome do Sistema',             desc: 'Renomear título da marca e sistema', icon: 'fa-signature',     color: '#6366f1', defaultEnabled: false },
+    { key: 'photo', panelId: 'config-photo-panel', label: 'Foto de Perfil',              desc: 'Upload e remoção de avatar pessoal', icon: 'fa-camera',        color: '#ec4899', defaultEnabled: true  },
+    { key: 'theme', panelId: 'config-theme-panel', label: 'Tema e Cores',                desc: 'Temas claro/escuro e cor principal', icon: 'fa-palette',       color: '#0ea5e9', defaultEnabled: true  },
+    { key: 'clt',   panelId: 'config-clt-panel',   label: 'Cálculos Trabalhistas (CLT)', desc: 'INSS, IRRF, Noturno, FGTS, 13º...',  icon: 'fa-scale-balanced',color: '#10b981', defaultEnabled: false }
+];
+
 let _menuPermissionsCache = null;
+
+window.getDefaultConfigCardsPermissions = function () {
+    const map = {};
+    window.CONFIG_CARDS_DEFS.forEach(def => {
+        map[def.key] = !!def.defaultEnabled;
+    });
+    return map;
+};
+
+function _sanitizeSingleUserConfigCards(raw) {
+    const defaults = window.getDefaultConfigCardsPermissions();
+    if (!raw || typeof raw !== 'object') return defaults;
+    const clean = {};
+    window.CONFIG_CARDS_DEFS.forEach(def => {
+        clean[def.key] = typeof raw[def.key] === 'boolean' ? raw[def.key] : !!def.defaultEnabled;
+    });
+    return clean;
+}
 
 window.getDefaultMenuPermissions = function () {
     const map = {};
@@ -1653,11 +1679,14 @@ window.getDefaultMenuPermissions = function () {
 
 function _sanitizeSingleUserMenuPerms(raw) {
     const defaults = window.getDefaultMenuPermissions();
-    if (!raw || typeof raw !== 'object') return defaults;
+    if (!raw || typeof raw !== 'object') {
+        return { ...defaults, configCards: window.getDefaultConfigCardsPermissions() };
+    }
     const clean = {};
     window.MENU_PERMISSIONS_DEFS.forEach(def => {
         clean[def.key] = typeof raw[def.key] === 'boolean' ? raw[def.key] : !!def.defaultEnabled;
     });
+    clean.configCards = _sanitizeSingleUserConfigCards(raw.configCards);
     return clean;
 }
 
@@ -1739,6 +1768,70 @@ async function _persistMenuPermissionsMap(cleanAll) {
     return { map: cleanAll, syncedRemote };
 }
 
+window.getUserConfigCardsPermissions = function (userOrId) {
+    const userObj = (userOrId && typeof userOrId === 'object') ? userOrId : (window.currentUser || null);
+    const userId = (typeof userOrId === 'string' || typeof userOrId === 'number')
+        ? String(userOrId)
+        : (userObj && userObj.id ? String(userObj.id) : null);
+
+    // Administradores têm sempre todos os cards de Configurações liberados
+    if (userObj && typeof userOrId === 'object' && userObj.role === 'admin') {
+        const all = {};
+        window.CONFIG_CARDS_DEFS.forEach(def => { all[def.key] = true; });
+        return all;
+    }
+
+    const map = window.getMenuPermissionsMapSync();
+    if (userId && map[userId] && map[userId].configCards) {
+        return _sanitizeSingleUserConfigCards(map[userId].configCards);
+    }
+    return window.getDefaultConfigCardsPermissions();
+};
+
+window.hasAnyAllowedConfigCard = function (userOrId) {
+    const cards = window.getUserConfigCardsPermissions(userOrId);
+    return window.CONFIG_CARDS_DEFS.some(def => !!cards[def.key]);
+};
+
+window.applyConfigCardsPermissionsToDOM = function () {
+    if (typeof document === 'undefined') return;
+    const u = window.currentUser || null;
+    if (!u) return;
+
+    const isAdmin = u.role === 'admin';
+    const cardPerms = isAdmin ? null : window.getUserConfigCardsPermissions(u);
+    let visibleCount = 0;
+
+    window.CONFIG_CARDS_DEFS.forEach(def => {
+        const el = document.getElementById(def.panelId);
+        if (!el) return;
+        const allowed = isAdmin ? true : !!cardPerms[def.key];
+        el.style.display = allowed ? '' : 'none';
+        if (allowed) visibleCount++;
+    });
+
+    // Também oculta botão global de salvar se nenhum card estiver visível
+    const saveWrap = document.getElementById('btn-save-config')?.closest('.form-actions, .config-save-bar, .panel-footer');
+    const existingNotice = document.getElementById('config-cards-restricted-notice');
+    if (!isAdmin && visibleCount === 0 && document.getElementById('config-name-panel')) {
+        if (saveWrap) saveWrap.style.display = 'none';
+        if (!existingNotice) {
+            const container = document.getElementById('config-name-panel').parentElement;
+            if (container) {
+                const notice = document.createElement('div');
+                notice.id = 'config-cards-restricted-notice';
+                notice.className = 'panel';
+                notice.style.cssText = 'padding: 28px; text-align: center; border-radius: 16px; margin-top: 12px;';
+                notice.innerHTML = '<i class="fa-solid fa-lock" style="font-size: 2rem; color: #f59e0b; margin-bottom: 10px; display: block;"></i><h3 style="margin: 0 0 6px;">Acesso Restrito</h3><p style="margin: 0; color: var(--text-muted);">Nenhum card de Configuração foi liberado para sua conta pelo administrador.</p>';
+                container.insertBefore(notice, document.getElementById('config-name-panel'));
+            }
+        }
+    } else {
+        if (saveWrap) saveWrap.style.display = '';
+        if (existingNotice) existingNotice.remove();
+    }
+};
+
 window.getUserMenuPermissions = function (userOrId) {
     const userObj = (userOrId && typeof userOrId === 'object') ? userOrId : (window.currentUser || null);
     const userId = (typeof userOrId === 'string' || typeof userOrId === 'number')
@@ -1754,7 +1847,9 @@ window.getUserMenuPermissions = function (userOrId) {
 
     const map = window.getMenuPermissionsMapSync();
     if (userId && map[userId]) {
-        return { ..._sanitizeSingleUserMenuPerms(map[userId]) };
+        const sanitized = _sanitizeSingleUserMenuPerms(map[userId]);
+        delete sanitized.configCards; // mantém compatibilidade: retorno contém apenas chaves booleanas de menu
+        return sanitized;
     }
     return window.getDefaultMenuPermissions();
 };
@@ -1765,6 +1860,9 @@ window.canAccessMenu = function (menuKey, user) {
     if (u.role === 'admin') return true;
     if (menuKey === 'admin') return false;
     const perms = window.getUserMenuPermissions(u);
+    if (menuKey === 'configuracoes' && perms.configuracoes && !window.hasAnyAllowedConfigCard(u)) {
+        return false;
+    }
     return !!perms[menuKey];
 };
 

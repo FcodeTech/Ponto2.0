@@ -18,6 +18,9 @@
 
     // ── Init (chamado após initDashboard restaurar sessão) ────
     window.initConfiguracoes = async function () {
+        if (typeof window.applyConfigCardsPermissionsToDOM === 'function') {
+            window.applyConfigCardsPermissionsToDOM();
+        }
         await _loadCurrentSettings();
         _bindThemeAccordion();
         _renderThemeCards();
