@@ -722,8 +722,11 @@
 
         .perms-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
             gap: 12px;
+            width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
         }
         .perm-card {
             display: flex;
@@ -735,6 +738,11 @@
             border: 1px solid var(--border-color);
             background: var(--secondary-color);
             cursor: pointer;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+            overflow: hidden;
             transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
         }
         .perm-card:hover {
@@ -751,6 +759,20 @@
             align-items: center;
             gap: 11px;
             min-width: 0;
+            flex: 1 1 auto;
+            overflow: hidden;
+        }
+        .perm-info {
+            min-width: 0;
+            flex: 1 1 auto;
+            overflow: hidden;
+        }
+        .perm-name,
+        .perm-desc {
+            overflow-wrap: anywhere;
+        }
+        .perm-switch {
+            flex-shrink: 0;
         }
         .perm-icon {
             width: 38px;
@@ -1749,7 +1771,7 @@
                                 <div class="perms-grid" id="perms-grid-default"></div>
                             </div>
 
-                            <div id="perms-config-cards-section" style="padding: 14px 16px; border-radius: 14px; border: 1px dashed rgba(99, 102, 241, 0.45); background: rgba(99, 102, 241, 0.05);">
+                            <div id="perms-config-cards-section" style="padding: 14px 16px; border-radius: 14px; border: 1px dashed rgba(99, 102, 241, 0.45); background: rgba(99, 102, 241, 0.05); width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden;">
                                 <div class="perms-group-head" style="margin-bottom: 10px;">
                                     <span class="perms-group-title"><i class="fa-solid fa-sliders" style="color:#6366f1;"></i> Cards do Menu Configurações</span>
                                     <span class="perms-group-tag" id="perms-config-cards-count" style="background: rgba(99, 102, 241, 0.14); color: #6366f1; border: 1px solid rgba(99, 102, 241, 0.3);">2 de 4 liberados</span>
