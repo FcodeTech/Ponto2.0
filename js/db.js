@@ -2607,6 +2607,346 @@ window.removeUserAvatar = async function (userId) {
     }
 })();
 
+// ─────────────────────────────────────────────
+// SISTEMA GLOBAL DE CALENDÁRIO (date) E RELÓGIO (time) TEMATIZADOS
+// Herda todos os 24 temas (incluindo os 4 temas Vidro) sem quebrar digitação direta
+// ─────────────────────────────────────────────
+(function initGlobalPontoDateTimePickers() {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    if (window.__pontoDateTimePickersReady) return;
+    window.__pontoDateTimePickersReady = true;
+
+    const CAL_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>';
+    const CLK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline></svg>';
+    const PREV_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>';
+    const NEXT_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+
+    const MONTHS_PT = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+    const WEEKDAYS_PT = ['D','S','T','Q','Q','S','S'];
+
+    let activePicker = null;
+
+    function pad2(n) { return String(n).padStart(2, '0'); }
+
+    function closeActivePicker() {
+        if (!activePicker) return;
+        const p = activePicker;
+        activePicker = null;
+        if (p.backdrop && p.backdrop.parentNode) p.backdrop.parentNode.removeChild(p.backdrop);
+        if (p.modal && p.modal.parentNode) p.modal.parentNode.removeChild(p.modal);
+    }
+
+    function dispatchValueEvents(input, triggerBlur) {
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        if (triggerBlur) {
+            input.dispatchEvent(new FocusEvent('blur', { bubbles: false }));
+        }
+    }
+
+    function positionModal(anchorEl, modalEl) {
+        const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+        const vh = window.innerHeight || document.documentElement.clientHeight || 640;
+        const rect = anchorEl.getBoundingClientRect();
+        const mw = modalEl.offsetWidth || 310;
+        const mh = modalEl.offsetHeight || 350;
+
+        // Em telas estreitas centraliza na viewport para melhor usabilidade
+        if (vw <= 540) {
+            modalEl.style.left = `${Math.max(12, Math.round((vw - mw) / 2))}px`;
+            modalEl.style.top = `${Math.max(12, Math.round((vh - mh) / 2))}px`;
+            return;
+        }
+
+        let left = rect.left;
+        if (left + mw > vw - 12) left = vw - mw - 12;
+        if (left < 12) left = 12;
+
+        const spaceBelow = vh - rect.bottom - 12;
+        const top = (spaceBelow >= mh || spaceBelow >= rect.top)
+            ? Math.min(vh - mh - 12, rect.bottom + 8)
+            : Math.max(12, rect.top - mh - 8);
+
+        modalEl.style.left = `${Math.round(left)}px`;
+        modalEl.style.top = `${Math.round(Math.max(12, top))}px`;
+    }
+
+    function openDatePicker(input, anchorEl) {
+        closeActivePicker();
+
+        const today = new Date();
+        const todayStr = `${today.getFullYear()}-${pad2(today.getMonth() + 1)}-${pad2(today.getDate())}`;
+        let selectedStr = /^\d{4}-\d{2}-\d{2}$/.test(input.value) ? input.value : '';
+        let viewYear = selectedStr ? parseInt(selectedStr.slice(0, 4), 10) : today.getFullYear();
+        let viewMonth = selectedStr ? parseInt(selectedStr.slice(5, 7), 10) - 1 : today.getMonth();
+
+        const backdrop = document.createElement('div');
+        backdrop.className = 'ponto-picker-backdrop';
+        backdrop.addEventListener('click', closeActivePicker);
+
+        const modal = document.createElement('div');
+        modal.className = 'ponto-picker-modal';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-label', 'Selecionar data');
+
+        function render() {
+            const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+            const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+            const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
+
+            const cells = [];
+            for (let i = firstDay - 1; i >= 0; i--) {
+                const d = prevMonthDays - i;
+                const dt = new Date(viewYear, viewMonth - 1, d);
+                const val = `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+                cells.push(`<button type="button" class="ponto-cal-day is-outside" data-date="${val}">${d}</button>`);
+            }
+            for (let d = 1; d <= daysInMonth; d++) {
+                const val = `${viewYear}-${pad2(viewMonth + 1)}-${pad2(d)}`;
+                const cls = ['ponto-cal-day'];
+                if (val === todayStr) cls.push('is-today');
+                if (val === selectedStr) cls.push('is-selected');
+                cells.push(`<button type="button" class="${cls.join(' ')}" data-date="${val}">${d}</button>`);
+            }
+            const totalCells = Math.ceil(cells.length / 7) * 7;
+            for (let d = 1; cells.length < totalCells; d++) {
+                const dt = new Date(viewYear, viewMonth + 1, d);
+                const val = `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+                cells.push(`<button type="button" class="ponto-cal-day is-outside" data-date="${val}">${d}</button>`);
+            }
+
+            modal.innerHTML = `
+                <div class="ponto-picker-header">
+                    <span class="ponto-picker-title">${MONTHS_PT[viewMonth]} de ${viewYear}</span>
+                    <div class="ponto-picker-nav">
+                        <button type="button" class="ponto-picker-nav-btn" data-act="prev" title="Mês anterior">${PREV_SVG}</button>
+                        <button type="button" class="ponto-picker-nav-btn" data-act="next" title="Próximo mês">${NEXT_SVG}</button>
+                    </div>
+                </div>
+                <div class="ponto-cal-body">
+                    <div class="ponto-cal-weekdays">${WEEKDAYS_PT.map(w => `<span>${w}</span>`).join('')}</div>
+                    <div class="ponto-cal-grid">${cells.join('')}</div>
+                </div>
+                <div class="ponto-picker-footer">
+                    <button type="button" class="ponto-picker-foot-btn" data-act="clear">Limpar</button>
+                    <button type="button" class="ponto-picker-foot-btn is-primary" data-act="today">Hoje</button>
+                </div>
+            `;
+
+            modal.querySelector('[data-act="prev"]').addEventListener('click', () => {
+                viewMonth--;
+                if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+                render();
+            });
+            modal.querySelector('[data-act="next"]').addEventListener('click', () => {
+                viewMonth++;
+                if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+                render();
+            });
+            modal.querySelector('[data-act="clear"]').addEventListener('click', () => {
+                input.value = '';
+                dispatchValueEvents(input, false);
+                closeActivePicker();
+            });
+            modal.querySelector('[data-act="today"]').addEventListener('click', () => {
+                input.value = todayStr;
+                dispatchValueEvents(input, false);
+                closeActivePicker();
+            });
+            modal.querySelectorAll('.ponto-cal-day').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    input.value = btn.getAttribute('data-date');
+                    dispatchValueEvents(input, false);
+                    closeActivePicker();
+                });
+            });
+        }
+
+        document.body.appendChild(backdrop);
+        document.body.appendChild(modal);
+        render();
+        positionModal(anchorEl, modal);
+        activePicker = { backdrop, modal, anchorEl };
+    }
+
+    function openTimePicker(input, anchorEl) {
+        closeActivePicker();
+
+        const now = new Date();
+        let selH = now.getHours();
+        let selM = now.getMinutes();
+        if (/^\d{2}:\d{2}/.test(input.value)) {
+            const parts = input.value.split(':');
+            selH = parseInt(parts[0], 10);
+            selM = parseInt(parts[1], 10);
+        }
+
+        const backdrop = document.createElement('div');
+        backdrop.className = 'ponto-picker-backdrop';
+        backdrop.addEventListener('click', closeActivePicker);
+
+        const modal = document.createElement('div');
+        modal.className = 'ponto-picker-modal';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-label', 'Selecionar horário');
+
+        const hoursHtml = Array.from({ length: 24 }, (_, h) =>
+            `<button type="button" class="ponto-time-item${h === selH ? ' is-selected' : ''}" data-h="${h}">${pad2(h)}</button>`
+        ).join('');
+        const minsHtml = Array.from({ length: 60 }, (_, m) =>
+            `<button type="button" class="ponto-time-item${m === selM ? ' is-selected' : ''}" data-m="${m}">${pad2(m)}</button>`
+        ).join('');
+
+        modal.innerHTML = `
+            <div class="ponto-picker-header">
+                <span class="ponto-picker-title">Selecionar Horário</span>
+                <button type="button" class="ponto-picker-nav-btn" data-act="close" title="Fechar">&times;</button>
+            </div>
+            <div class="ponto-time-display">
+                <span id="ptp-h">${pad2(selH)}</span><span class="sep">:</span><span id="ptp-m">${pad2(selM)}</span>
+            </div>
+            <div class="ponto-time-cols">
+                <div class="ponto-time-col-wrap">
+                    <span class="ponto-time-col-label">Hora</span>
+                    <div class="ponto-time-col" id="ptp-col-h">${hoursHtml}</div>
+                </div>
+                <div class="ponto-time-col-wrap">
+                    <span class="ponto-time-col-label">Minuto</span>
+                    <div class="ponto-time-col" id="ptp-col-m">${minsHtml}</div>
+                </div>
+            </div>
+            <div class="ponto-time-quick">
+                <button type="button" class="ponto-picker-foot-btn" data-act="now">Agora</button>
+                <button type="button" class="ponto-picker-foot-btn" data-act="plus15">+15 min</button>
+            </div>
+            <div class="ponto-picker-footer">
+                <button type="button" class="ponto-picker-foot-btn" data-act="clear">Limpar</button>
+                <button type="button" class="ponto-picker-foot-btn is-primary" data-act="ok">Confirmar</button>
+            </div>
+        `;
+
+        const syncUI = (scrollToSel) => {
+            const hEl = modal.querySelector('#ptp-h');
+            const mEl = modal.querySelector('#ptp-m');
+            if (hEl) hEl.textContent = pad2(selH);
+            if (mEl) mEl.textContent = pad2(selM);
+            modal.querySelectorAll('[data-h]').forEach(b => b.classList.toggle('is-selected', Number(b.getAttribute('data-h')) === selH));
+            modal.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('is-selected', Number(b.getAttribute('data-m')) === selM));
+            if (scrollToSel) {
+                const activeH = modal.querySelector('[data-h].is-selected');
+                const activeM = modal.querySelector('[data-m].is-selected');
+                if (activeH && activeH.scrollIntoView) activeH.scrollIntoView({ block: 'center' });
+                if (activeM && activeM.scrollIntoView) activeM.scrollIntoView({ block: 'center' });
+            }
+        };
+
+        modal.querySelectorAll('[data-h]').forEach(b => {
+            b.addEventListener('click', () => { selH = Number(b.getAttribute('data-h')); syncUI(false); });
+        });
+        modal.querySelectorAll('[data-m]').forEach(b => {
+            b.addEventListener('click', () => { selM = Number(b.getAttribute('data-m')); syncUI(false); });
+        });
+        modal.querySelector('[data-act="now"]').addEventListener('click', () => {
+            const n = new Date(); selH = n.getHours(); selM = n.getMinutes(); syncUI(true);
+        });
+        modal.querySelector('[data-act="plus15"]').addEventListener('click', () => {
+            const tot = (selH * 60 + selM + 15) % 1440;
+            selH = Math.floor(tot / 60); selM = tot % 60; syncUI(true);
+        });
+        modal.querySelector('[data-act="close"]').addEventListener('click', closeActivePicker);
+        modal.querySelector('[data-act="clear"]').addEventListener('click', () => {
+            input.value = '';
+            dispatchValueEvents(input, false);
+            closeActivePicker();
+        });
+        modal.querySelector('[data-act="ok"]').addEventListener('click', () => {
+            input.value = `${pad2(selH)}:${pad2(selM)}`;
+            dispatchValueEvents(input, input.id === 'ponto-saida');
+            closeActivePicker();
+        });
+
+        document.body.appendChild(backdrop);
+        document.body.appendChild(modal);
+        positionModal(anchorEl, modal);
+        syncUI(true);
+        activePicker = { backdrop, modal, anchorEl };
+    }
+
+    function enhanceDateOrTimeInput(input) {
+        if (!input || input.__pontoPickerReady) return;
+        const type = input.type;
+        if (type !== 'date' && type !== 'time') return;
+        if (!input.parentNode) return;
+        input.__pontoPickerReady = true;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'ponto-picker-wrap';
+        input.parentNode.insertBefore(wrap, input);
+        wrap.appendChild(input);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ponto-picker-btn';
+        btn.setAttribute('tabindex', '-1');
+        btn.setAttribute('aria-label', type === 'date' ? 'Abrir calendário' : 'Abrir seletor de horário');
+        btn.innerHTML = type === 'date' ? CAL_SVG : CLK_SVG;
+        btn.disabled = !!input.disabled;
+        wrap.appendChild(btn);
+
+        btn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (input.disabled) return;
+            if (type === 'date') openDatePicker(input, wrap);
+            else openTimePicker(input, wrap);
+        });
+
+        // Permite sincronizar o estado disabled do botão com o input
+        if (typeof MutationObserver !== 'undefined') {
+            new MutationObserver(() => { btn.disabled = !!input.disabled; })
+                .observe(input, { attributes: true, attributeFilter: ['disabled'] });
+        }
+    }
+
+    function scan(root = document) {
+        if (!root || !root.querySelectorAll) return;
+        root.querySelectorAll('input[type="date"], input[type="time"]').forEach(enhanceDateOrTimeInput);
+    }
+
+    document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && activePicker) closeActivePicker();
+    });
+
+    window.addEventListener('resize', () => {
+        if (activePicker) positionModal(activePicker.anchorEl, activePicker.modal);
+    });
+
+    const boot = () => {
+        scan(document);
+        if (typeof MutationObserver !== 'undefined' && document.body) {
+            new MutationObserver((mutations) => {
+                for (const m of mutations) {
+                    if (!m.addedNodes) continue;
+                    m.addedNodes.forEach(node => {
+                        if (!node || node.nodeType !== 1) return;
+                        if (node.tagName === 'INPUT' && (node.type === 'date' || node.type === 'time')) {
+                            enhanceDateOrTimeInput(node);
+                        } else if (node.querySelectorAll) {
+                            scan(node);
+                        }
+                    });
+                }
+            }).observe(document.body, { childList: true, subtree: true });
+        }
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+    } else {
+        boot();
+    }
+})();
+
 
 
 
