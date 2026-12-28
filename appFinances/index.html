@@ -6,19 +6,28 @@
   <meta name="theme-color" content="#070b14">
   <title>FC Finanças • Cotações, Dividendos &amp; Analista IA</title>
   <script>
-    // Inicialização ultra-rápida de tema sem flash
+    // Inicialização ultra-rápida de tema + estilo + cor principal sem flash
     (function() {
       let t = 'dark';
+      let styleId = '';
       try {
-        const stored = localStorage.getItem('user_theme');
-        if (stored === 'light' || stored === 'dark') {
-          t = stored;
-        } else if (window.parent && window.parent !== window) {
-          const pt = window.parent.document.documentElement.getAttribute('data-theme');
+        if (window.parent && window.parent !== window && window.parent.document) {
+          const pRoot = window.parent.document.documentElement;
+          const pt = pRoot.getAttribute('data-theme');
+          const ps = pRoot.getAttribute('data-theme-style');
           if (pt === 'light' || pt === 'dark') t = pt;
+          if (ps) styleId = ps;
+        }
+        const stored = localStorage.getItem('user_theme');
+        if (!styleId && (stored === 'light' || stored === 'dark')) {
+          t = stored;
+          styleId = stored === 'dark'
+            ? (localStorage.getItem('user_theme_dark_style') || 'default-dark')
+            : (localStorage.getItem('user_theme_light_style') || 'default-light');
         }
       } catch (e) {}
       document.documentElement.setAttribute('data-theme', t);
+      if (styleId) document.documentElement.setAttribute('data-theme-style', styleId);
     })();
   </script>
   <style>
@@ -3598,6 +3607,261 @@
       color: #0f172a;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
     }
+    /* =====================================================================
+       HERANÇA DE TEMA + PADRÃO EXECUTIVO DE CARDS (Configurações / Admin)
+       Aditivo e não destrutivo: preserva IDs, grids e responsividade.
+    ===================================================================== */
+    :root {
+      --fc-primary: var(--accent, #0066cc);
+      --fc-primary-hover: var(--accent, #0052a3);
+      --fc-card-radius: 16px;
+      --fc-header-tint: linear-gradient(135deg, color-mix(in srgb, var(--fc-primary) 8%, transparent), rgba(16, 185, 129, 0.045));
+      --fc-accent-bar: linear-gradient(90deg, var(--fc-primary), #10b981);
+      --fc-body-bg-image: none;
+    }
+
+    body {
+      background-image: var(--fc-body-bg-image);
+      background-attachment: fixed;
+      background-size: cover;
+      background-repeat: no-repeat;
+    }
+
+    /* Suporte automático a efeito vidro para temas Glass do Ponto 2.0 */
+    :is([data-theme-style="aurora-glass"], [data-theme-style="crystal-frost"], [data-theme-style="liquid-glass-pearl"], [data-theme-style="liquid-glass-ice"]) :is(.api-card, .kpi-card, .controls-bar, .quarantine-panel-header, .quarantine-section, .substitutes-box, .ai-container, .memoria-modal-card, .topbar) {
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+    }
+
+    /* --- Superfície padrão dos blocos principais (padrão Configurações & Admin) --- */
+    .api-card,
+    .quarantine-panel-header,
+    .quarantine-section,
+    .substitutes-box,
+    .ai-container,
+    .memoria-modal-card,
+    #panel-mercado .controls-bar {
+      position: relative;
+      border-radius: var(--fc-card-radius) !important;
+      border: 1px solid var(--border) !important;
+      box-shadow: var(--card-shadow) !important;
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .api-card::before,
+    .quarantine-panel-header::before,
+    .quarantine-section::before,
+    .substitutes-box::before,
+    .ai-container::before,
+    .memoria-modal-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--fc-accent-bar);
+      opacity: 0.9;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .api-card:hover,
+    .quarantine-panel-header:hover,
+    .quarantine-section:hover,
+    .substitutes-box:hover,
+    .ai-container:hover {
+      border-color: color-mix(in srgb, var(--fc-primary) 42%, var(--border)) !important;
+    }
+
+    /* Cabeçalho executivo: Finanças IA (.api-card) */
+    .api-card {
+      background: var(--bg-card) !important;
+      padding: 0 !important;
+    }
+    .api-card-header {
+      padding: 16px 20px 14px !important;
+      margin: 0 !important;
+      border-bottom: 1px solid var(--border) !important;
+      background: var(--fc-header-tint) !important;
+      gap: 12px !important;
+    }
+    .api-card .api-icon-wrap {
+      width: 42px !important;
+      height: 42px !important;
+      border-radius: 12px !important;
+      background: linear-gradient(135deg, var(--fc-primary), #10b981) !important;
+      color: #ffffff !important;
+      box-shadow: 0 6px 16px color-mix(in srgb, var(--fc-primary) 32%, transparent) !important;
+      flex-shrink: 0;
+    }
+    .api-card .api-icon-wrap svg {
+      width: 19px !important;
+      height: 19px !important;
+    }
+    .api-title-main {
+      font-size: 1.02rem !important;
+      font-weight: 750 !important;
+      letter-spacing: -0.01em !important;
+      color: var(--text-primary) !important;
+    }
+    .api-title-sub {
+      font-size: 0.78rem !important;
+      color: var(--text-secondary) !important;
+    }
+    .api-input-row {
+      padding: 14px 20px 10px !important;
+    }
+    .api-card-footer {
+      padding: 0 20px 14px !important;
+    }
+
+    /* KPIs (Carteira Ativa & Quarentena) no estilo executivo */
+    #panel-mercado .kpi-card,
+    .q-kpi-grid .kpi-card {
+      position: relative;
+      border-radius: var(--fc-card-radius) !important;
+      border: 1px solid var(--border) !important;
+      background: var(--bg-card) !important;
+      box-shadow: var(--card-shadow) !important;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    #panel-mercado .kpi-card::before,
+    .q-kpi-grid .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--fc-accent-bar);
+      opacity: 0.75;
+    }
+    #panel-mercado .kpi-card:hover,
+    .q-kpi-grid .kpi-card:hover {
+      border-color: color-mix(in srgb, var(--fc-primary) 45%, var(--border)) !important;
+      transform: translateY(-2px);
+    }
+
+    /* Barra de busca e filtros da Carteira Ativa */
+    #panel-mercado .controls-bar {
+      background: var(--bg-card) !important;
+      padding: 14px 16px !important;
+    }
+    #panel-mercado .tab-filter.active,
+    .portfolio-view-btn.active,
+    .q-seg-btn.active {
+      background: var(--fc-primary) !important;
+      color: var(--btn-accent-text, #ffffff) !important;
+      border-color: var(--fc-primary) !important;
+    }
+
+    /* Quarentena Inteligente: cabeçalho e seções Isolados / Substitutos */
+    .quarantine-panel-header {
+      background: var(--fc-header-tint), var(--bg-card) !important;
+      padding: 18px 22px 16px !important;
+    }
+    .quarantine-panel-header .q-icon-wrap {
+      width: 42px !important;
+      height: 42px !important;
+      border-radius: 12px !important;
+      background: linear-gradient(135deg, var(--fc-primary), #f59e0b) !important;
+      color: #ffffff !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      box-shadow: 0 6px 16px color-mix(in srgb, var(--fc-primary) 28%, transparent) !important;
+      flex-shrink: 0;
+    }
+    .quarantine-panel-header .q-title {
+      font-size: 1.05rem !important;
+      font-weight: 750 !important;
+      letter-spacing: -0.01em !important;
+      color: var(--text-primary) !important;
+    }
+    .quarantine-panel-header .q-subtitle {
+      color: var(--text-secondary) !important;
+      font-size: 0.83rem !important;
+      line-height: 1.48 !important;
+    }
+
+    .quarantine-section,
+    .substitutes-box {
+      background: var(--bg-card) !important;
+      padding: 0 !important;
+    }
+    .quarantine-section > .q-section-header,
+    .substitutes-box > .q-section-header {
+      padding: 16px 20px 14px !important;
+      margin: 0 !important;
+      border-bottom: 1px solid var(--border) !important;
+      background: var(--fc-header-tint) !important;
+    }
+    .quarantine-section .q-sec-icon-pill,
+    .substitutes-box .q-sec-icon-pill {
+      width: 42px !important;
+      height: 42px !important;
+      border-radius: 12px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      font-size: 1.15rem !important;
+      flex-shrink: 0;
+    }
+    .quarantine-section .quarantine-smart-grid,
+    .substitutes-box .sub-grid {
+      padding: 16px 20px 20px !important;
+    }
+
+    /* Analista IA (.ai-container) */
+    .ai-container {
+      background: var(--bg-card) !important;
+    }
+    .ai-container .ai-top {
+      padding: 15px 18px 13px !important;
+      border-bottom: 1px solid var(--border) !important;
+      background: var(--fc-header-tint) !important;
+    }
+    .ai-container .ai-avatar-icon {
+      width: 38px !important;
+      height: 38px !important;
+      border-radius: 12px !important;
+      background: linear-gradient(135deg, var(--fc-primary), var(--ai-primary, #a855f7)) !important;
+      color: #ffffff !important;
+      box-shadow: 0 6px 16px color-mix(in srgb, var(--fc-primary) 30%, transparent) !important;
+    }
+    .ai-container .ai-title-text {
+      font-size: 1.02rem !important;
+      font-weight: 750 !important;
+      letter-spacing: -0.01em !important;
+      color: var(--text-primary) !important;
+    }
+
+    /* Modal Cérebro Cognitivo (.memoria-modal-card) */
+    .memoria-modal-card {
+      background: var(--bg-card) !important;
+    }
+    .memoria-modal-header {
+      padding: 18px 22px 15px !important;
+      border-bottom: 1px solid var(--border) !important;
+      background: var(--fc-header-tint) !important;
+    }
+    .memoria-icon-badge {
+      width: 42px !important;
+      height: 42px !important;
+      border-radius: 12px !important;
+      background: linear-gradient(135deg, var(--fc-primary), var(--ai-primary, #a855f7)) !important;
+      color: #ffffff !important;
+      box-shadow: 0 6px 16px color-mix(in srgb, var(--fc-primary) 30%, transparent) !important;
+    }
+    .memoria-modal-header h3 {
+      font-size: 1.05rem !important;
+      font-weight: 750 !important;
+      letter-spacing: -0.01em !important;
+      color: var(--text-primary) !important;
+    }
   </style>
 </head>
 <body data-tab-ativa="mercado">
@@ -4278,7 +4542,88 @@
       }, 2400);
     }
 
-    // ================= SINCRONIZAÇÃO DE TEMA (CLARO / ESCURO) =================
+    // ================= SINCRONIZAÇÃO COMPLETA DE TEMA (CLARO/ESCURO + 22 ESTILOS + CORES) =================
+    function _fcComputeContrastText(hexOrRgb) {
+      if (!hexOrRgb) return '#ffffff';
+      let r = 0, g = 102, b = 204;
+      const s = String(hexOrRgb).trim();
+      const hexMatch = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+      if (hexMatch) {
+        let h = hexMatch[1];
+        if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+        r = parseInt(h.slice(0, 2), 16);
+        g = parseInt(h.slice(2, 4), 16);
+        b = parseInt(h.slice(4, 6), 16);
+      } else {
+        const rgbMatch = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+        if (rgbMatch) {
+          r = Number(rgbMatch[1]);
+          g = Number(rgbMatch[2]);
+          b = Number(rgbMatch[3]);
+        } else {
+          return '#ffffff';
+        }
+      }
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      return lum > 0.62 ? '#0f172a' : '#ffffff';
+    }
+
+    function aplicarVariaveisTemaPai(styleId, vars, theme) {
+      const root = document.documentElement;
+      if (styleId) {
+        root.setAttribute('data-theme-style', styleId);
+      }
+      if (!vars || typeof vars !== 'object') return;
+
+      const setIf = (prop, val) => {
+        if (val && typeof val === 'string' && val.trim()) {
+          root.style.setProperty(prop, val.trim());
+        }
+      };
+
+      const isDark = theme === 'dark';
+      setIf('--bg-base', vars.bgColor);
+      setIf('--bg-card', vars.cardBg);
+      setIf('--bg-elevated', vars.surfaceOverlayBg || vars.cardBg);
+      setIf('--bg-input', vars.secondaryColor || vars.surfaceOverlaySub);
+      setIf('--bg-card-hover', vars.secondaryColor || vars.cardBg);
+      setIf('--text-primary', vars.textColor);
+      setIf('--text-secondary', vars.textMuted);
+      setIf('--text-muted', vars.textMuted);
+      setIf('--border', vars.borderColor);
+      setIf('--border-strong', vars.borderColor);
+      setIf('--topbar-bg', vars.surfaceOverlayBg || vars.cardBg);
+      setIf('--bottombar-bg', vars.surfaceOverlayBg || vars.cardBg);
+
+      if (vars.primaryColor) {
+        setIf('--accent', vars.primaryColor);
+        setIf('--fc-primary', vars.primaryColor);
+        setIf('--fc-primary-hover', vars.primaryHover || vars.primaryColor);
+        root.style.setProperty('--accent-glow', `color-mix(in srgb, ${vars.primaryColor} ${isDark ? '24%' : '14%'}, transparent)`);
+        root.style.setProperty('--btn-accent-text', _fcComputeContrastText(vars.primaryColor));
+      }
+
+      if (vars.bgImage && vars.bgImage !== 'none') {
+        root.style.setProperty('--fc-body-bg-image', vars.bgImage);
+      } else {
+        root.style.setProperty('--fc-body-bg-image', 'none');
+      }
+
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme && vars.bgColor) metaTheme.content = vars.bgColor;
+    }
+
+    function aplicarTemaConfig(payload, salvar = false) {
+      if (!payload) return;
+      if (typeof payload === 'string') {
+        aplicarTema(payload, salvar);
+        return;
+      }
+      const theme = payload.theme === 'light' || payload.theme === 'dark' ? payload.theme : (document.documentElement.getAttribute('data-theme') || 'dark');
+      aplicarTema(theme, salvar);
+      aplicarVariaveisTemaPai(payload.styleId || '', payload.vars || null, theme);
+    }
+
     function aplicarTema(theme, salvar = true) {
       if (theme !== 'light' && theme !== 'dark') theme = 'dark';
       document.documentElement.setAttribute('data-theme', theme);
@@ -4324,7 +4669,7 @@
     // Ouvir mensagens de sincronização do Ponto 2.0 pai
     window.addEventListener('message', async (e) => {
       if (e.data && (e.data.type === 'SET_THEME' || e.data.type === 'THEME_CHANGE')) {
-        aplicarTema(e.data.theme, false);
+        aplicarTemaConfig(e.data, false);
       }
       if (e.data && e.data.type === 'SET_USER_CONTEXT' && e.data.user && e.data.user.id) {
         const incomingId = String(e.data.user.id);

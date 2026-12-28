@@ -82,6 +82,67 @@ window.applyThemeVisuals = function (mode, prefs, fallbackPrimaryColor) {
 
     const themeSwitch = document.getElementById('checkbox-theme');
     if (themeSwitch) themeSwitch.checked = (resolvedMode === 'dark');
+
+    if (typeof window.syncFinanceFrameThemeIfPresent === 'function') {
+        window.syncFinanceFrameThemeIfPresent(resolvedMode);
+    }
+};
+
+window.buildFinanceThemePayload = function (modeOverride) {
+    const root = document.documentElement;
+    const theme = modeOverride === 'dark' || modeOverride === 'light'
+        ? modeOverride
+        : (root.getAttribute('data-theme') || localStorage.getItem('user_theme') || 'light');
+    const styleId = root.getAttribute('data-theme-style')
+        || (theme === 'dark' ? localStorage.getItem('user_theme_dark_style') : localStorage.getItem('user_theme_light_style'))
+        || (theme === 'dark' ? 'default-dark' : 'default-light');
+
+    const rootCS = getComputedStyle(root);
+    const bodyEl = document.body;
+    const mainEl = document.querySelector('.main-content');
+    const bodyCS = bodyEl ? getComputedStyle(bodyEl) : null;
+    const mainCS = mainEl ? getComputedStyle(mainEl) : null;
+
+    const readVar = (name) => (rootCS.getPropertyValue(name) || '').trim();
+    const bgImage = (mainCS && mainCS.backgroundImage && mainCS.backgroundImage !== 'none')
+        ? mainCS.backgroundImage
+        : (bodyCS && bodyCS.backgroundImage && bodyCS.backgroundImage !== 'none' ? bodyCS.backgroundImage : 'none');
+
+    return {
+        type: 'SET_THEME',
+        theme,
+        styleId,
+        vars: {
+            primaryColor: readVar('--primary-color'),
+            primaryHover: readVar('--primary-hover'),
+            bgColor: readVar('--bg-color'),
+            cardBg: readVar('--card-bg'),
+            secondaryColor: readVar('--secondary-color'),
+            textColor: readVar('--text-color'),
+            textMuted: readVar('--text-muted'),
+            borderColor: readVar('--border-color'),
+            surfaceOverlayBg: readVar('--surface-overlay-bg'),
+            surfaceOverlaySub: readVar('--surface-overlay-sub'),
+            bgImage
+        }
+    };
+};
+
+window.syncFinanceFrameThemeIfPresent = function (modeOverride) {
+    const frame = document.getElementById('frame-app-finances');
+    if (!frame) return;
+    try {
+        const payload = window.buildFinanceThemePayload(modeOverride);
+        if (frame.contentWindow) {
+            frame.contentWindow.postMessage(payload, '*');
+        }
+        if (frame.contentDocument && frame.contentDocument.documentElement) {
+            frame.contentDocument.documentElement.setAttribute('data-theme', payload.theme);
+            if (payload.styleId) {
+                frame.contentDocument.documentElement.setAttribute('data-theme-style', payload.styleId);
+            }
+        }
+    } catch (_) {}
 };
 
 // Aplica estilo salvo imediatamente antes mesmo do DOMContentLoaded para evitar flicker
@@ -349,13 +410,8 @@ if (themeSwitch) {
         }
 
         const financeFrame = document.getElementById('frame-app-finances');
-        if (financeFrame && financeFrame.contentWindow) {
-            try {
-                financeFrame.contentWindow.postMessage({ type: 'SET_THEME', theme }, '*');
-                if (financeFrame.contentDocument) {
-                    financeFrame.contentDocument.documentElement.setAttribute('data-theme', theme);
-                }
-            } catch (err) {}
+        if (financeFrame && typeof window.syncFinanceFrameThemeIfPresent === 'function') {
+            window.syncFinanceFrameThemeIfPresent(theme);
         }
 
         try {
@@ -546,6 +602,8 @@ window.loadReportsData = window.loadReportsData || function() {};
             : {};
 
         let calcChanged = false;
+        let dashFilterChanged = false;
+        let relFilterChanged = false;
         const mergedLocal = { ...localMap };
 
         PERSISTED_FIELDS.forEach(def => {
@@ -572,6 +630,8 @@ window.loadReportsData = window.loadReportsData || function() {};
                 const changed = applyElementValue(el, valueToApply, def);
                 mergedLocal[def.id] = valueToApply;
                 if (changed && def.group === 'calc') calcChanged = true;
+                if (changed && def.id.startsWith('dash-filter-')) dashFilterChanged = true;
+                if (changed && def.id.startsWith('filter-')) relFilterChanged = true;
                 if (changed && (def.id === 'ponto-jornada' || def.id === 'ponto-tipo-extra')) {
                     el.dispatchEvent(new Event('change', { bubbles: true }));
                 }
@@ -586,6 +646,12 @@ window.loadReportsData = window.loadReportsData || function() {};
         if (calcChanged) {
             const triggerEl = document.getElementById('calc-salario') || document.getElementById('calc-divisor');
             if (triggerEl) triggerEl.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (dashFilterChanged && typeof window.updateDashboardStats === 'function') {
+            window.updateDashboardStats();
+        }
+        if (relFilterChanged && typeof applyReportFilters === 'function') {
+            applyReportFilters();
         }
     }
 
