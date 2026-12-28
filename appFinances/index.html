@@ -3862,6 +3862,130 @@
       letter-spacing: -0.01em !important;
       color: var(--text-primary) !important;
     }
+
+    /* =====================================================================
+       TODOS OS DEMAIS CARDS NO PADRÃO EXECUTIVO (Configurações / Admin)
+    ===================================================================== */
+    :is([data-theme-style="aurora-glass"], [data-theme-style="crystal-frost"], [data-theme-style="liquid-glass-pearl"], [data-theme-style="liquid-glass-ice"]) :is(.asset-card, .q-smart-card, .sub-card, .memoria-card-item, .state-box) {
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+    }
+
+    .asset-card,
+    .q-smart-card,
+    .sub-card,
+    .memoria-card-item,
+    .state-box,
+    #panel-mercado .controls-bar {
+      position: relative;
+      border-radius: var(--fc-card-radius) !important;
+      border: 1px solid var(--border) !important;
+      box-shadow: var(--card-shadow) !important;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .asset-card::before,
+    .q-smart-card::before,
+    .sub-card::before,
+    .memoria-card-item::before,
+    .state-box::before,
+    #panel-mercado .controls-bar::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--fc-accent-bar);
+      opacity: 0.9;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .q-smart-card.em-recuperacao::before {
+      background: linear-gradient(90deg, #10b981, var(--fc-primary));
+    }
+
+    .asset-card:hover,
+    .q-smart-card:hover,
+    .sub-card:hover,
+    .memoria-card-item:hover,
+    #panel-mercado .controls-bar:hover {
+      border-color: color-mix(in srgb, var(--fc-primary) 46%, var(--border)) !important;
+    }
+
+    .asset-card:hover,
+    .q-smart-card:hover,
+    .sub-card:hover {
+      transform: translateY(-2px);
+    }
+
+    /* Card de Ativo (ALLD3, BAZA3, etc.) com faixa tintada no topo */
+    .asset-card {
+      background: var(--bg-card) !important;
+      padding: 0 !important;
+      gap: 0 !important;
+      display: flex;
+      flex-direction: column;
+    }
+    .asset-card > div:first-child {
+      padding: 16px 18px 12px !important;
+      background: var(--fc-header-tint) !important;
+      border-bottom: 1px solid var(--border) !important;
+    }
+    .asset-card .card-top {
+      margin-bottom: 6px !important;
+    }
+    .asset-card .ticker-symbol {
+      font-weight: 800 !important;
+      letter-spacing: -0.02em !important;
+      color: var(--text-primary) !important;
+    }
+    .asset-card .asset-desc {
+      margin: 0 !important;
+      color: var(--text-secondary) !important;
+    }
+    .asset-card .card-actions-top button {
+      border-radius: 10px !important;
+      border-color: var(--border) !important;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+    .asset-card .card-actions-top button:hover {
+      border-color: color-mix(in srgb, var(--fc-primary) 55%, var(--border)) !important;
+      color: var(--fc-primary) !important;
+    }
+    .asset-card .card-hero-metrics {
+      margin: 14px 18px 12px !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 12px !important;
+      background: color-mix(in srgb, var(--fc-primary) 4%, var(--bg-input)) !important;
+    }
+    .asset-card .card-indicators-grid {
+      margin: 0 18px 14px !important;
+    }
+    .asset-card .ind-card {
+      border: 1px solid var(--border) !important;
+      border-radius: 10px !important;
+      background: color-mix(in srgb, var(--bg-input) 88%, transparent) !important;
+      transition: border-color 0.2s ease;
+    }
+    .asset-card .ind-card:hover {
+      border-color: color-mix(in srgb, var(--fc-primary) 40%, var(--border)) !important;
+    }
+    .asset-card .card-meta {
+      margin: 0 !important;
+      padding: 10px 18px 13px !important;
+      border-top: 1px solid var(--border) !important;
+    }
+
+    /* Quarentena smart card, Substituto e Memória */
+    .q-smart-card,
+    .sub-card,
+    .memoria-card-item,
+    .state-box {
+      background: var(--bg-card) !important;
+    }
   </style>
 </head>
 <body data-tab-ativa="mercado">
