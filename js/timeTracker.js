@@ -59,11 +59,27 @@ function notifyExistingCompletedDay(completedRec) {
     showToast('Já existe registro finalizado neste dia. Só é possível editar o registro existente.', 'warning');
 }
 
+function getTodayLocalDateStr() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function fillPontoDataToday(pontoData) {
+    if (!pontoData) return;
+    pontoData.value = getTodayLocalDateStr();
+    if (typeof pontoData.__pontoSyncDisplay === 'function') {
+        pontoData.__pontoSyncDisplay();
+    }
+}
+
 // Pre-fill Date
 document.addEventListener('DOMContentLoaded', () => {
     const pontoData = document.getElementById('ponto-data');
     if (pontoData) {
-        pontoData.valueAsDate = new Date();
+        fillPontoDataToday(pontoData);
         pontoData.addEventListener('change', async (e) => {
             if (editingRecordId) return;
             await loadDayRecordForDate(e.target.value);
@@ -128,6 +144,9 @@ window.initTimeTrackerDefaults = async function() {
         await loadRecordForEdit(editId);
     } else {
         const pontoData = document.getElementById('ponto-data');
+        if (pontoData && !pontoData.value) {
+            fillPontoDataToday(pontoData);
+        }
         if (pontoData && pontoData.value) {
             await loadDayRecordForDate(pontoData.value);
         }

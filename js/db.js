@@ -2728,6 +2728,9 @@ window.removeUserAvatar = async function (userId) {
     const nativeValueDesc = (typeof HTMLInputElement !== 'undefined' && HTMLInputElement.prototype)
         ? Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')
         : null;
+    const nativeValueAsDateDesc = (typeof HTMLInputElement !== 'undefined' && HTMLInputElement.prototype)
+        ? Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'valueAsDate')
+        : null;
 
     let activePicker = null;
 
@@ -3146,6 +3149,23 @@ window.removeUserAvatar = async function (userId) {
                     get() { return nativeValueDesc.get.call(this); },
                     set(v) {
                         nativeValueDesc.set.call(this, v);
+                        syncDisplay();
+                    }
+                });
+            } catch (e) {
+                // fallback caso o runtime não permita redefinir a propriedade
+            }
+        }
+
+        // Intercepta também `input.valueAsDate = ...` em campos de data
+        if (type === 'date' && nativeValueAsDateDesc && nativeValueAsDateDesc.get && nativeValueAsDateDesc.set) {
+            try {
+                Object.defineProperty(input, 'valueAsDate', {
+                    configurable: true,
+                    enumerable: true,
+                    get() { return nativeValueAsDateDesc.get.call(this); },
+                    set(v) {
+                        nativeValueAsDateDesc.set.call(this, v);
                         syncDisplay();
                     }
                 });
